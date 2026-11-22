@@ -1,0 +1,21 @@
+meta {
+  name: 04 Participant cannot trigger randomization
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/organizer/assignments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

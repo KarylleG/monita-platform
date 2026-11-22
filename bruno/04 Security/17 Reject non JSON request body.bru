@@ -1,0 +1,22 @@
+meta {
+  name: 17 Reject non JSON request body
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/participants
+  body: text
+  auth: none
+}
+
+body:text {
+  fullName=Ana&email=ana@example.com
+}
+
+tests {
+  test("responds 415 UNSUPPORTED_MEDIA_TYPE", function () {
+    expect(res.status).to.equal(415);
+    expect(res.body.data.code).to.equal("UNSUPPORTED_MEDIA_TYPE");
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: 01 Reset assignments
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/api/organizer/assignments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{organizerKey}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: 02 Organizer endpoint with wrong key
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/assignments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: definitely-not-the-organizer-key-0123456789
+}
+
+tests {
+  test("responds 401 and reveals no assignments", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body).to.not.have.property("assignments");
+  });
+}

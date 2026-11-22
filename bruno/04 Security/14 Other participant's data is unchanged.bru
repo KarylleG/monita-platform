@@ -1,0 +1,22 @@
+meta {
+  name: 14 Other participant's data is unchanged
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/participants/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{benToken}}
+}
+
+tests {
+  test("Ben still exists with his own wishlist", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.participant.wishlist).to.equal("Coffee mug");
+  });
+}

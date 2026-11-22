@@ -1,0 +1,22 @@
+meta {
+  name: 03 Participant token cannot list participants
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/participants
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("responds 401 because participants are not organizers", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body).to.not.have.property("participants");
+  });
+}
