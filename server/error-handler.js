@@ -1,0 +1,49 @@
+import { send, setResponseHeaders, setResponseStatus } from 'h3'
+
+/**
+ * Error handler for /api routes, registered ahead of Nuxt's own handler
+ * (see the `nitro:config` hook in nuxt.config.js).
+ *
+ * - Always responds with a compact JSON body: { error, statusCode, message, data? }.
+ * - Never includes stack traces, file paths or internal error messages, in
+ *   development or production.
+ * - Unexpected (5xx) errors are logged server-side and reported to the
+ *   client only as a generic message.
+ * - Non-API requests are left untouched so Nuxt can render its error page.
+ */
+const API_PREFIX = '/api'
+
+function isApiRequest(event) {
+  const path = (event.path || '').split('?')[0].toLowerCase().replace(/\/{2,}/g, '/')
+  return path === API_PREFIX || path.startsWith(`${API_PREFIX}/`)
+}
+
+export default async function apiErrorHandler(error, event) {
+  if (!isApiRequest(event)) return
+
+  const status = Number(error?.statusCode)
+  const statusCode = Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500
+
+  // 4xx errors and our own deliberate 503s are safe to describe; anything
+  // else is an unexpected failure whose details must stay on the server.
+  const expose = statusCode < 500 || error?.data?.code === 'SERVICE_UNAVAILABLE'
+
+  if (!expose) {
+    console.error(`[api] ${event.method} ${event.path} failed:`, error?.cause ?? error)
+  }
+
+  const body = {
+    error: true,
+    statusCode,
+    message: expose ? error.message || error.statusMessage || 'Request failed' : 'Internal server error'
+  }
+  if (expose && error?.data && typeof error.data === 'object') body.data = error.data
+
+  setResponseStatus(event, statusCode)
+  setResponseHeaders(event, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  })
+  await send(event, JSON.stringify(body))
+}

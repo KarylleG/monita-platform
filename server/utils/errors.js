@@ -33,5 +33,11 @@ export const conflict = (code, message) =>
 export const unprocessable = (code, message, details) =>
   httpError(422, code, message, details)
 
-export const serviceUnavailable = (message = 'Service unavailable') =>
+export const payloadTooLarge = (message = 'Request body is too large') =>
+  httpError(413, 'PAYLOAD_TOO_LARGE', message)
+
+export const unsupportedMediaType = (message = 'Unsupported media type') =>
+  httpError(415, 'UNSUPPORTED_MEDIA_TYPE', message)
+
+export const serviceUnavailable =(message = 'Service unavailable') =>
   httpError(503, 'SERVICE_UNAVAILABLE', message)
