@@ -4,6 +4,16 @@
  */
 
 export const ABSOLUTE_MIN_PARTICIPANTS = 3
+export const MIN_ORGANIZER_KEY_LENGTH = 32
+
+/**
+ * Organizer API key from NUXT_ORGANIZER_API_KEY.
+ * Returns null when unset or too short to be safe, so callers fail closed.
+ */
+export function getOrganizerApiKey() {
+  const key = String(useRuntimeConfig().organizerApiKey ?? '').trim()
+  return key.length >= MIN_ORGANIZER_KEY_LENGTH ? key : null
+}
 
 /**
  * Minimum participants required to generate assignments.
