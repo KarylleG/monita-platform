@@ -4,6 +4,7 @@ import {
 } from '../repositories/participant-repository.js'
 import { conflict, notFound } from '../utils/errors.js'
 import { generateAccessToken, hashToken } from '../utils/tokens.js'
+import { isDrawFinalized } from './assignment-service.js'
 
 /**
  * Participant business logic.
@@ -27,6 +28,13 @@ export function toPublicParticipant(record) {
  * The plain token is returned exactly once and never stored.
  */
 export async function registerParticipant(data) {
+  // A finalized draw must stay complete: nobody may join until it is reset.
+  if (await isDrawFinalized()) {
+    throw conflict(
+      'REGISTRATION_CLOSED',
+      'Registration is closed because assignments have been finalized'
+    )
+  }
   if (await participantRepository.findByEmail(data.email)) throw emailTaken()
 
   const accessToken = generateAccessToken()
@@ -74,6 +82,13 @@ export async function updateParticipant(id, changes) {
 }
 
 export async function deleteParticipant(id) {
+  // Removing someone would leave a giver without a recipient (and vice versa).
+  if (await isDrawFinalized()) {
+    throw conflict(
+      'ASSIGNMENTS_FINALIZED',
+      'Participants cannot be removed while assignments are finalized'
+    )
+  }
   const deleted = await participantRepository.delete(id)
   if (!deleted) throw notFound('Participant not found')
 }

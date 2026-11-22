@@ -64,6 +64,22 @@ export async function generateAssignments() {
   }
 }
 
+/**
+ * Discards the finalized draw so registration reopens and a new draw can
+ * be generated. Organizer-only.
+ * @throws 409 when there is nothing to reset.
+ */
+export async function resetAssignments() {
+  if (generationInProgress) {
+    throw conflict('ASSIGNMENT_GENERATION_IN_PROGRESS', 'Assignments are currently being generated')
+  }
+  if (!(await isDrawFinalized())) {
+    throw conflict('ASSIGNMENTS_NOT_GENERATED', 'There are no assignments to reset')
+  }
+  const removedAssignments = await assignmentRepository.clear()
+  return { reset: true, removedAssignments }
+}
+
 const summarize = (participant) =>
   participant
     ? { id: participant.id, fullName: participant.fullName, email: participant.email }
