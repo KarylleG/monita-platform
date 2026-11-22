@@ -1,0 +1,13 @@
+docs {
+  # Monita API test collection
+
+  Run against a running server (`npm run dev`), folders in order.
+  The collection registers its own participants with unique emails
+  (`runId`) and removes them again in `05 Cleanup`, so it can be re-run.
+
+  It assumes no other participants are registered, because the
+  insufficient-participants test expects fewer than 3.
+
+  `organizerKey` is a secret variable. Supply it with
+  `--env-var organizerKey=...` or simply run `npm run test:api`.
+}

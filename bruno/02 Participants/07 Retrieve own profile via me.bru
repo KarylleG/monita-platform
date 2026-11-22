@@ -1,0 +1,22 @@
+meta {
+  name: 07 Retrieve own profile via me
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/participants/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("resolves the token to the same participant", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.participant.id).to.equal(bru.getVar("anaId"));
+  });
+}

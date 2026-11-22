@@ -1,0 +1,22 @@
+meta {
+  name: 13 Deleted participant token is rejected
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/participants/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tessToken}}
+}
+
+tests {
+  test("responds 401 once the participant is gone", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.data.code).to.equal("UNAUTHORIZED");
+  });
+}

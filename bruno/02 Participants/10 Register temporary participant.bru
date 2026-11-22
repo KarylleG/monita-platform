@@ -1,0 +1,31 @@
+meta {
+  name: 10 Register temporary participant
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/participants
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fullName": "Tess Temporary",
+    "email": "tess.{{runId}}@example.com"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("tessId", res.body.participant.id);
+    bru.setVar("tessToken", res.body.accessToken);
+  }
+}
+
+tests {
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+}

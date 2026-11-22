@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "Monita API",
+  "type": "collection",
+  "ignore": ["node_modules", ".git", "results"]
+}

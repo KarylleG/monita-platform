@@ -10,11 +10,15 @@
     "preview": "nuxt preview",
     "generate": "nuxt generate",
     "postinstall": "nuxt prepare",
-    "test:unit": "node --test tests/"
+    "test:unit": "node --test tests/",
+    "test:api": "node scripts/run-api-tests.mjs"
   },
   "dependencies": {
     "nuxt": "^3.21.11",
     "vue": "^3.5.46",
     "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@usebruno/cli": "^4.3.0"
   }
 }

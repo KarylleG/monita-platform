@@ -1,0 +1,28 @@
+meta {
+  name: 11 Reject update to a taken email
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/api/participants/{{tessId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tessToken}}
+}
+
+body:json {
+  {
+    "email": "{{anaEmail}}"
+  }
+}
+
+tests {
+  test("responds 409 EMAIL_ALREADY_REGISTERED", function () {
+    expect(res.status).to.equal(409);
+    expect(res.body.data.code).to.equal("EMAIL_ALREADY_REGISTERED");
+  });
+}
