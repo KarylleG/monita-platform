@@ -1,0 +1,21 @@
+meta {
+  name: 03 No assignment before randomization
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/participants/{{anaId}}/assignment
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("responds 404 while no draw exists", function () {
+    expect(res.status).to.equal(404);
+  });
+}

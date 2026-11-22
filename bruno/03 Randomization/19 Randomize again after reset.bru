@@ -1,0 +1,28 @@
+meta {
+  name: 19 Randomize again after reset
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/organizer/assignments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{organizerKey}}
+}
+
+tests {
+  test("responds 201 because the reset reopened the draw", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.assignmentCount).to.equal(4);
+  });
+
+  test("the new draw is still a valid derangement", function () {
+    const a = res.body.assignments;
+    a.forEach(function (x) { expect(x.receiver.id).to.not.equal(x.giver.id); });
+    expect(new Set(a.map(function (x) { return x.receiver.id; })).size).to.equal(4);
+  });
+}

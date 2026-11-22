@@ -1,0 +1,22 @@
+meta {
+  name: 18 Reject reset without assignments
+  type: http
+  seq: 18
+}
+
+delete {
+  url: {{baseUrl}}/api/organizer/assignments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{organizerKey}}
+}
+
+tests {
+  test("responds 409 ASSIGNMENTS_NOT_GENERATED", function () {
+    expect(res.status).to.equal(409);
+    expect(res.body.data.code).to.equal("ASSIGNMENTS_NOT_GENERATED");
+  });
+}
