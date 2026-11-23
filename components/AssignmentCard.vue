@@ -17,7 +17,7 @@ defineProps({
       </div>
       <div>
         <p class="recipient-kicker">You are the Monito/Monita of</p>
-        <h2 id="recipient-name" class="recipient-name">{{ recipient.fullName }}</h2>
+        <h2 id="recipient-name" class="recipient-name" tabindex="-1">{{ recipient.fullName }}</h2>
         <p v-if="finalizedAt" class="recipient-meta muted">Drawn on {{ formatDateTime(finalizedAt) }}</p>
       </div>
     </div>
