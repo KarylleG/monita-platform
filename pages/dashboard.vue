@@ -6,26 +6,102 @@ const api = useApi()
 const auth = useAuth()
 const notify = useNotify()
 
+const router = useRouter()
+
 const loading = ref(true)
 const loadError = ref('')
 // 'pending' (no draw yet), 'ready' (assignment available) or 'unknown'.
 const assignmentStatus = ref('unknown')
-const assignmentMessage = ref('')
 
 const participant = computed(() => auth.participant.value)
+
+// Editing
+const editing = ref(false)
+const saving = ref(false)
+const editErrors = ref({})
+const editError = ref('')
+
+// Withdrawal
+const confirmWithdraw = ref(false)
+const withdrawing = ref(false)
 
 async function loadAssignmentStatus() {
   try {
     await api.participants.myAssignment(auth.participantToken.value)
     assignmentStatus.value = 'ready'
-    assignmentMessage.value = ''
   } catch (error) {
     if (error.status === 404) {
       assignmentStatus.value = 'pending'
-      assignmentMessage.value = error.message
       return
     }
     throw error
+  }
+}
+
+function startEditing() {
+  editErrors.value = {}
+  editError.value = ''
+  editing.value = true
+}
+
+async function saveChanges(payload) {
+  if (saving.value) return
+  // Send only what changed; the backend rejects empty updates.
+  const changes = Object.fromEntries(
+    Object.entries(payload).filter(([field, value]) => value !== (participant.value[field] ?? ''))
+  )
+  if (Object.keys(changes).length === 0) {
+    editing.value = false
+    notify.info('Nothing changed.')
+    return
+  }
+
+  saving.value = true
+  editErrors.value = {}
+  editError.value = ''
+  try {
+    const { participant: updated } = await api.participants.update(
+      auth.participantToken.value,
+      participant.value.id,
+      changes
+    )
+    auth.participant.value = updated
+    editing.value = false
+    notify.success('Your registration has been updated.')
+  } catch (error) {
+    if (await auth.handleAuthError(error, 'participant')) return
+    if (error.code === 'VALIDATION_ERROR') {
+      editErrors.value = fieldErrorsFromApi(error.details)
+      editError.value = 'Please fix the highlighted fields.'
+    } else if (error.code === 'EMAIL_ALREADY_REGISTERED') {
+      editErrors.value = { email: 'This email address is already used by another participant.' }
+    } else {
+      editError.value = error.message
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
+async function withdraw() {
+  if (withdrawing.value) return
+  withdrawing.value = true
+  try {
+    await api.participants.withdraw(auth.participantToken.value, participant.value.id)
+    confirmWithdraw.value = false
+    auth.logoutParticipant()
+    notify.info('Your registration has been withdrawn. We hope to see you next time!')
+    await router.push('/')
+  } catch (error) {
+    if (await auth.handleAuthError(error, 'participant')) return
+    confirmWithdraw.value = false
+    notify.error(
+      error.code === 'ASSIGNMENTS_FINALIZED'
+        ? 'Names have already been drawn, so you can no longer withdraw. Please contact the organizer.'
+        : error.message
+    )
+  } finally {
+    withdrawing.value = false
   }
 }
 
@@ -86,7 +162,7 @@ onMounted(load)
             Names have been drawn! Your Monito or Monita is waiting.
           </p>
           <p v-else class="status-meta muted">
-            {{ assignmentMessage || 'The organizer has not drawn names yet.' }} Check back soon!
+            The organizer hasn't drawn names yet. Check back soon!
           </p>
           <BaseButton v-if="assignmentStatus === 'ready'" to="/reveal" size="sm">Reveal my Monito/Monita 🎁</BaseButton>
         </BaseCard>
@@ -94,9 +170,30 @@ onMounted(load)
 
       <BaseCard padding="lg" ribbon class="profile-card">
         <template #header>
-          <h2>My registration</h2>
+          <h2>{{ editing ? 'Edit my registration' : 'My registration' }}</h2>
+          <BaseButton v-if="!editing" variant="secondary" size="sm" @click="startEditing">
+            ✏️ Edit details
+          </BaseButton>
         </template>
 
+        <template v-if="editing">
+          <AlertMessage v-if="editError" tone="error" class="dash-alert">{{ editError }}</AlertMessage>
+          <ParticipantForm
+            id-prefix="edit"
+            :initial-values="participant"
+            :server-errors="editErrors"
+            :loading="saving"
+            submit-label="Save changes"
+            loading-label="Saving…"
+            @submit="saveChanges"
+          >
+            <template #secondary-action>
+              <BaseButton variant="ghost" size="lg" :disabled="saving" @click="editing = false">Cancel</BaseButton>
+            </template>
+          </ParticipantForm>
+        </template>
+
+        <template v-else>
         <dl class="profile-facts">
           <div>
             <dt>Full name</dt>
@@ -117,7 +214,38 @@ onMounted(load)
           :dislikes="participant.dislikes"
           :notes="participant.notes"
         />
+        </template>
+
+        <template v-if="!editing" #footer>
+          <p class="withdraw-text muted">
+            Can't take part after all?
+            <span v-if="assignmentStatus === 'ready'">Names have been drawn, so please contact the organizer.</span>
+          </p>
+          <BaseButton
+            v-if="assignmentStatus !== 'ready'"
+            variant="danger"
+            size="sm"
+            @click="confirmWithdraw = true"
+          >
+            Withdraw registration
+          </BaseButton>
+        </template>
       </BaseCard>
+
+      <ConfirmDialog
+        v-model:open="confirmWithdraw"
+        title="Withdraw from the exchange?"
+        confirm-label="Yes, withdraw"
+        loading-label="Withdrawing…"
+        tone="danger"
+        :loading="withdrawing"
+        @confirm="withdraw"
+      >
+        <p>
+          This permanently removes your registration and wishlist. Your access key will stop working,
+          so you would need to register again to rejoin.
+        </p>
+      </ConfirmDialog>
     </template>
   </div>
 </template>
@@ -166,6 +294,12 @@ onMounted(load)
 }
 
 .status-meta { margin: 0; }
+
+.withdraw-text {
+  flex: 1;
+  margin: 0;
+  align-self: center;
+}
 
 .profile-facts {
   display: grid;
