@@ -295,6 +295,11 @@ onMounted(load)
 
 .status-meta { margin: 0; }
 
+@media (max-width: 640px) {
+  .dash-header { flex-direction: column; align-items: flex-start; }
+  .status-grid { grid-template-columns: 1fr; }
+}
+
 .withdraw-text {
   flex: 1;
   margin: 0;

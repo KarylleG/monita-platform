@@ -57,4 +57,20 @@ const links = [
 }
 
 .org-link:focus-visible { border-radius: var(--radius-pill); }
+
+@media (max-width: 520px) {
+  .org-nav { width: 100%; gap: 2px; }
+
+  .org-link {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 6px;
+    font-size: 0.85rem;
+    border-radius: var(--radius-md);
+  }
+
+  .org-nav { border-radius: var(--radius-lg); }
+}
 </style>

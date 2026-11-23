@@ -245,6 +245,16 @@ onMounted(() => {
   margin-top: 16px;
 }
 
+@media (max-width: 860px) {
+  .complete-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .celebrate-art :deep(svg:first-child),
+  .celebrate-art :deep(svg:last-child) { width: 56px; height: 56px; }
+  .share-actions :deep(.btn) { width: 100%; }
+}
+
 @keyframes sway {
   50% { transform: rotate(6deg); }
 }

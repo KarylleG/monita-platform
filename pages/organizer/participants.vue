@@ -291,6 +291,13 @@ onMounted(load)
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 640px) {
+  .org-header { flex-direction: column; align-items: flex-start; }
+  .sort { width: 100%; }
+  .sort-select { flex: 1; }
+  .p-grid { grid-template-columns: 1fr; }
+}
+
 .refreshing-note {
   display: flex;
   align-items: center;

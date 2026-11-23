@@ -372,4 +372,37 @@ onMounted(load)
 }
 
 .no-results { text-align: center; color: var(--ink-muted); }
+
+@media (max-width: 640px) {
+  .status-main { flex-direction: column; text-align: center; }
+  .status-title-row { justify-content: center; }
+  .pairs-search { flex-basis: 100%; }
+
+  /* Stack each pairing into a small card instead of a wide table. */
+  .pairs-table thead { display: none; }
+  .pairs-table,
+  .pairs-table tbody,
+  .pairs-table tr,
+  .pairs-table td { display: block; width: 100%; }
+
+  .pairs-table tr {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .pairs-table tbody tr:first-child { border-top: none; }
+  .pairs-table td { padding: 4px 0; border: none; }
+
+  .pairs-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .arrow { width: auto; text-align: left; }
+}
 </style>
