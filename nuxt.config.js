@@ -4,8 +4,33 @@ export default defineNuxtConfig({
 
   devtools: { enabled: false },
 
-  // Backend-only phase: no SSR pages are rendered yet.
   ssr: true,
+
+  css: ['~/assets/css/main.css'],
+
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      title: 'Monita Platform',
+      titleTemplate: '%s · Monita Platform',
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        {
+          name: 'description',
+          content: 'Organize a cozy Monito-Monita (Secret Santa) gift exchange: register, share your wishlist and reveal who you are gifting.'
+        },
+        { name: 'theme-color', content: '#c8203a' }
+      ],
+      link: [
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap'
+        }
+      ]
+    }
+  },
 
   // Server-only secrets and settings. Every key can be overridden with a
   // NUXT_* environment variable (e.g. NUXT_ORGANIZER_API_KEY).
