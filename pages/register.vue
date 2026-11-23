@@ -2,7 +2,9 @@
 useSeoMeta({ title: 'Join the gift exchange' })
 
 const api = useApi()
+const auth = useAuth()
 const notify = useNotify()
+const router = useRouter()
 
 const submitting = ref(false)
 const serverErrors = ref({})
@@ -34,6 +36,14 @@ async function register(payload) {
   } finally {
     submitting.value = false
   }
+}
+
+// The token was just issued by the backend for this participant, so the
+// session can start without another round trip.
+async function continueToDashboard({ remember }) {
+  const { accessToken, participant } = registration.value
+  auth.startParticipantSession(accessToken, participant, { remember })
+  await router.push('/dashboard')
 }
 </script>
 
@@ -71,6 +81,12 @@ async function register(payload) {
             @submit="register"
           />
         </template>
+        <AccessTokenCard
+          v-else
+          :token="registration.accessToken"
+          :name="registration.participant.fullName"
+          @continue="continueToDashboard"
+        />
       </BaseCard>
     </div>
   </div>
