@@ -51,7 +51,7 @@ function unwrap() {
   if (unwrapping.value || unwrapped.value) return
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   if (reduceMotion) {
-    finishUnwrap()
+    void finishUnwrap()
     return
   }
   unwrapping.value = true

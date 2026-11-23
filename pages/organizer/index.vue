@@ -129,17 +129,16 @@ onMounted(load)
             </StatusBadge>
           </template>
 
-          <div
+          <progress
+            id="draw-progress"
             class="progress"
-            role="progressbar"
-            aria-label="Participants registered towards the minimum"
-            :aria-valuenow="summary.count"
-            aria-valuemin="0"
-            :aria-valuemax="summary.minimumRequired"
+            :value="Math.min(summary.count, summary.minimumRequired)"
+            :max="summary.minimumRequired"
+            aria-describedby="draw-progress-label"
           >
-            <span class="progress-bar" :style="{ width: `${progress}%` }" />
-          </div>
-          <p class="progress-label muted">
+            {{ progress }}%
+          </progress>
+          <p id="draw-progress-label" class="progress-label muted">
             {{ summary.count }} of {{ summary.minimumRequired }} minimum participants registered
           </p>
 
@@ -205,18 +204,31 @@ onMounted(load)
 .card-title { font-size: 1.3rem; }
 
 .progress {
+  display: block;
+  width: 100%;
   height: 14px;
+  border: none;
   border-radius: var(--radius-pill);
   background: var(--pink-100);
   overflow: hidden;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
-.progress-bar {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
+.progress::-webkit-progress-bar {
+  background: var(--pink-100);
+  border-radius: var(--radius-pill);
+}
+
+.progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
   background: repeating-linear-gradient(-45deg, var(--red-500) 0 10px, #d9475d 10px 20px);
   transition: width 0.6s ease;
+}
+
+.progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: repeating-linear-gradient(-45deg, var(--red-500) 0 10px, #d9475d 10px 20px);
 }
 
 .progress-label { margin: 8px 0 16px; font-size: 0.95rem; }

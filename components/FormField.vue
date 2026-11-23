@@ -128,7 +128,8 @@ textarea.field-control {
   min-height: 110px;
 }
 
-.field-control::placeholder { color: #9b8790; }
+/* Darker than a typical placeholder so it still meets 4.5:1 contrast on white. */
+.field-control::placeholder { color: #7f6873; opacity: 1; }
 
 .field-control:hover:not(:disabled) { border-color: var(--pink-300); }
 

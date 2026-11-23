@@ -1,5 +1,6 @@
 <template>
   <div class="layout">
+    <NuxtRouteAnnouncer />
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <AppNavbar />
     <main id="main-content" class="layout-main" tabindex="-1">

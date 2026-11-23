@@ -288,4 +288,13 @@ const steps = [
 @keyframes spin-slow {
   to { transform: rotate(360deg); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .art-gift,
+  .art-ornament,
+  .art-flake { animation: none !important; }
+
+  .step-card,
+  .step-card:hover { transition: none; transform: none; }
+}
 </style>
