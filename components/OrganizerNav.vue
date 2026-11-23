@@ -1,0 +1,60 @@
+<script setup>
+/** Section tabs shared by the organizer pages. */
+const links = [
+  { to: '/organizer', label: 'Overview', icon: '📊' },
+  { to: '/organizer/participants', label: 'Participants', icon: '👥' },
+  { to: '/organizer/assignments', label: 'Assignments', icon: '🎁' }
+]
+</script>
+
+<template>
+  <nav class="org-nav" aria-label="Organizer sections">
+    <NuxtLink
+      v-for="link in links"
+      :key="link.to"
+      :to="link.to"
+      class="org-link"
+      exact-active-class="is-active"
+    >
+      <span aria-hidden="true">{{ link.icon }}</span>
+      {{ link.label }}
+    </NuxtLink>
+  </nav>
+</template>
+
+<style scoped>
+.org-nav {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 28px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.org-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.org-link:hover { background: var(--pink-50); color: var(--ink); }
+
+.org-link.is-active {
+  background: var(--red-500);
+  color: var(--white);
+}
+
+.org-link:focus-visible { border-radius: var(--radius-pill); }
+</style>
