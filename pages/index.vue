@@ -240,6 +240,43 @@ const steps = [
   gap: 8px;
 }
 
+@media (max-width: 1024px) {
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .hero-inner {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .hero-lead { margin-inline: auto; }
+  .hero-actions,
+  .hero-points { justify-content: center; }
+
+  .hero-art { min-height: 260px; order: -1; }
+  .hero-blob { width: 240px; height: 240px; }
+  .art-tree { width: 160px; height: 160px; }
+  .art-gift { width: 96px; height: 96px; right: 18%; }
+  .art-ornament { left: 20%; }
+
+  .cta {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .cta-actions { justify-content: center; }
+}
+
+@media (max-width: 560px) {
+  .steps { grid-template-columns: 1fr; }
+  .hero-actions :deep(.btn) { width: 100%; }
+  .hero-art { min-height: 220px; }
+  .art-ornament { left: 6%; }
+  .art-gift { right: 6%; }
+  .cta-actions :deep(.btn) { width: 100%; }
+}
+
 @keyframes bob {
   50% { transform: translateY(-8px); }
 }
