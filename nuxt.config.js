@@ -6,6 +6,14 @@ export default defineNuxtConfig({
 
   ssr: true,
 
+  // Pages behind participant or organizer credentials depend on Web Storage,
+  // which only exists in the browser, so they render on the client only.
+  routeRules: {
+    '/dashboard': { ssr: false },
+    '/reveal': { ssr: false },
+    '/organizer/**': { ssr: false }
+  },
+
   css: ['~/assets/css/main.css'],
 
   app: {

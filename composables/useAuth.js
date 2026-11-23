@@ -51,6 +51,8 @@ function removeStored(key) {
 
 export function useAuth() {
   const api = useApi()
+  // Captured during setup: async callers may run after the Nuxt context is gone.
+  const router = useRouter()
   const participantToken = useState('auth:participantToken', () => null)
   const participant = useState('auth:participant', () => null)
   const organizerKey = useState('auth:organizerKey', () => null)
@@ -117,13 +119,13 @@ export function useAuth() {
    */
   async function handleAuthError(error, role) {
     if (error?.status !== 401) return false
-    const route = useRoute()
+    const redirect = router.currentRoute.value.fullPath
     if (role === 'organizer') {
       logoutOrganizer()
-      await navigateTo({ path: '/organizer/login', query: { reason: 'expired', redirect: route.fullPath } })
+      await router.replace({ path: '/organizer/login', query: { reason: 'expired', redirect } })
     } else {
       logoutParticipant()
-      await navigateTo({ path: '/login', query: { reason: 'expired', redirect: route.fullPath } })
+      await router.replace({ path: '/login', query: { reason: 'expired', redirect } })
     }
     return true
   }
