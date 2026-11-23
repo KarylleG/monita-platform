@@ -1,8 +1,8 @@
 # monita-platform
 A web-based gift exchange management platform for participant registration, wishlist management, randomized assignments, and organizer administration.
 
-> **Status: Part 1 (backend).** Nuxt 3 + Nitro API with in-memory storage.
-> Database integration and frontend pages come in later phases.
+> **Status:** Nuxt 3 + Nitro API (in-memory storage) with a complete pastel Christmas-themed frontend:
+> landing page, registration, participant dashboard and assignment reveal, and an organizer dashboard.
 
 ## Getting started
 
@@ -27,6 +27,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 | `npm run preview`   | Preview the production build                                 |
 | `npm run test:unit` | Unit tests for the assignment algorithm (`node --test`)      |
 | `npm run test:api`  | Run the Bruno collection against a running server            |
+| `npm run test:e2e`  | Run the browser end-to-end suites against a running server   |
 
 ### Configuration
 
@@ -38,7 +39,17 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ## Project structure
 
 ```
-nuxt.config.js            Nuxt config, runtime config, error-handler registration
+nuxt.config.js            Nuxt config, runtime config, route rules, error-handler registration
+app.vue, error.vue        App root and the festive 404/500 page
+layouts/default.vue       Navbar, footer, skip link, toasts, route announcer
+pages/                    index, register, login, dashboard, reveal, organizer/{login,index,participants,assignments,complete}
+components/               Reusable UI (buttons, fields, cards, modals, alerts, illustrations, domain cards)
+composables/              useApi (API client), useAuth (sessions), useNotify (toasts)
+middleware/               participant and organizer route guards
+plugins/auth.client.js    Restores a saved session before the first navigation
+utils/                    Form validation, formatting and safe-redirect helpers
+assets/css/main.css       Design tokens and base styles
+e2e/                      Browser end-to-end suites (headless Edge/Chrome over DevTools)
 server/
   api/                    HTTP layer: parse, validate, authorize, call services
     participants/         Participant self-service endpoints
@@ -53,8 +64,44 @@ server/
 tests/                    Unit tests (node:test)
 bruno/                    Bruno API collection
 scripts/run-api-tests.mjs Runs the Bruno collection with the organizer key from .env
-docs/TEST_RESULTS.md      Verified test results
+scripts/run-e2e-tests.mjs Runs the browser suites in e2e/
+docs/TEST_RESULTS.md      Verified backend test results
+docs/FRONTEND_TEST_RESULTS.md Verified frontend test results
 ```
+
+## Frontend
+
+Plain JavaScript Vue single-file components with scoped CSS, so there are no UI libraries or extra dependencies. Fonts
+(Fredoka and Nunito) load from Google Fonts with system fallbacks.
+
+| Page                       | Who         | What it does                                                                                    |
+| -------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| `/`                        | Everyone    | Hero, how it works, get started                                                                 |
+| `/register`                | Everyone    | Registration form, then the one-time access key (copy, download, "I saved it" confirmation)     |
+| `/login`                   | Participant | Sign in with the access key, optional "keep me signed in on this device"                        |
+| `/dashboard`               | Participant | Own registration, registration and assignment status, edit details, withdraw (before the draw) |
+| `/reveal`                  | Participant | Unwrap animation, then the recipient's name, wishlist, dislikes and notes                       |
+| `/organizer/login`         | Organizer   | Sign in with the organizer key                                                                  |
+| `/organizer`               | Organizer   | Statistics, draw readiness and latest registrations                                             |
+| `/organizer/participants`  | Organizer   | Search, sort and view each participant's details and preferences                                |
+| `/organizer/assignments`   | Organizer   | Draw names and reset, both with confirmation dialogs; pairings hidden until requested          |
+| `/organizer/complete`      | Organizer   | Festive confirmation of the draw and instructions to share with participants                    |
+
+### Sessions and authorization
+
+The backend uses bearer credentials only, so the frontend has no login endpoint of its own:
+
+- **Participants** sign in with the access key returned once by `POST /api/participants`. The key is checked with
+  `GET /api/participants/me` before a session starts. It is kept in `sessionStorage`, or in `localStorage` only
+  when the participant ticks "keep me signed in".
+- **Organizers** sign in with `NUXT_ORGANIZER_API_KEY`. The key is checked with
+  `GET /api/organizer/participants/count` and kept in `sessionStorage` only, so it is cleared when the tab closes.
+- Route middleware keeps signed-out visitors away from private pages. Those pages render client-side only
+  (`routeRules`) because the credentials live in the browser. The backend still authorizes every request.
+- Any `401` response ends that session and returns to the matching sign-in page. `?redirect=` only accepts same-site paths.
+- The reveal page only calls `/api/participants/me/assignment`, so it can only ever show the signed-in participant's
+  own assignment. Assignments are never generated or stored on the client.
+- User-provided text is always rendered with Vue interpolation (never `v-html`).
 
 ## API
 
@@ -141,15 +188,26 @@ Because the result is a permutation, it cannot run into the dead end that indepe
 npm run test:unit     # algorithm invariants and uniformity
 npm run dev           # in another terminal
 npm run test:api      # Bruno collection (56 requests, 77 tests)
+npm run test:e2e      # browser suites (4 suites, 68 checks)
 ```
 
 The Bruno collection creates its own participants and deletes them at the end, so it can be re-run.
 It expects that no other participants are registered. Results: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
-## Known limitations (Part 1)
+The browser suites drive headless Edge or Chrome over the DevTools protocol, using only Node built-ins. Set
+`E2E_BROWSER` if the browser isn't found automatically, `BASE` to test another server (for example the production
+build on port 3001), and `E2E_SCREENSHOTS=<dir>` to save screenshots. Like the Bruno collection, they draw and reset
+names and clean up their own participants, so **run them only against a development or test server**.
+Results: [docs/FRONTEND_TEST_RESULTS.md](docs/FRONTEND_TEST_RESULTS.md).
+
+## Known limitations
 
 - Storage is in memory: data is lost on restart or dev hot reload, and it works only within a single server process.
 - There is one draw (event) per server. Multiple events and exclusion rules (such as couples) are not supported yet.
 - A lost participant token can't be recovered. There is no email delivery or token rotation yet.
 - The organizer has a single shared key, with no per-user accounts and no rate limiting on authentication attempts.
 - The body-size limit relies on `Content-Length`. Chunked bodies are still parsed by h3's own reader.
+- Credentials are bearer tokens kept in Web Storage, as the API offers no cookie session. Signing out only forgets
+  them in the browser; the backend has no way to revoke a participant token other than withdrawing.
+- After the draw, a participant's profile edits (such as a wishlist change) are allowed by the API and immediately
+  visible to their Monito/Monita, but nobody is notified about the change.
