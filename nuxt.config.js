@@ -45,6 +45,10 @@ export default defineNuxtConfig({
   runtimeConfig: {
     organizerApiKey: '',
     minParticipants: 3,
+    // Organizer session lifetime (NUXT_ORGANIZER_SESSION_TTL_MINUTES).
+    organizerSessionTtlMinutes: 480,
+    // 'true' / 'false' (NUXT_SESSION_COOKIE_SECURE); empty means "production only".
+    sessionCookieSecure: '',
     public: {
       // False while server/repositories/index.js uses the temporary in-memory
       // adapters, so the UI can warn that accounts and events are not kept.
