@@ -1,5 +1,5 @@
 <script setup>
-import { CircleHelp, KeyRound, LogIn, TreePine, UserPlus } from 'lucide-vue-next'
+import { CalendarPlus, CircleHelp, KeyRound, LogIn, TreePine, UserPlus } from 'lucide-vue-next'
 
 const year = new Date().getFullYear()
 
@@ -9,7 +9,8 @@ const groups = [
     title: 'Explore',
     links: [
       { to: '/#how-it-works', label: 'How it works', icon: CircleHelp },
-      { to: '/register', label: 'Join the exchange', icon: UserPlus }
+      { to: '/register', label: 'Join the exchange', icon: UserPlus },
+      { to: '/organizer/register', label: 'Host an exchange', icon: CalendarPlus }
     ]
   },
   {

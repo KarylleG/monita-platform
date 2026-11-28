@@ -67,7 +67,7 @@ async function saveChanges(payload) {
       participant.value.id,
       changes
     )
-    auth.participant.value = updated
+    auth.participant.value = { ...updated, event: participant.value.event }
     editing.value = false
     notify.success('Your registration has been updated.')
   } catch (error) {
@@ -140,7 +140,7 @@ onMounted(load)
     <template v-else-if="participant">
       <header class="page-header dash-header">
         <div>
-          <span class="eyebrow">My dashboard</span>
+          <span class="eyebrow">My dashboard<template v-if="participant.event?.name"> · {{ participant.event.name }}</template></span>
           <h1>Hi, {{ firstName(participant.fullName) }}! <Hand class="inline-icon" /></h1>
           <p>Here's everything your Monito or Monita will see, plus the status of the draw.</p>
         </div>

@@ -11,7 +11,7 @@ const steps = [
   {
     art: 'stocking',
     title: 'Register & share your wishlist',
-    text: 'Add your name, email, gift ideas and anything you would rather not receive. You get a personal access key.'
+    text: 'Open the invite link from your organizer, then add your name, email, gift ideas and anything you would rather not receive. You get a personal access key.'
   },
   {
     art: 'tree',
