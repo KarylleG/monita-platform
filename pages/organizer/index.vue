@@ -1,5 +1,5 @@
 <script setup>
-import { CalendarDays, Check, Copy, Plus, RefreshCw, Settings2, Users } from 'lucide-vue-next'
+import { CalendarDays, Check, Copy, KeyRound, Plus, RefreshCw, Settings2, Users } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer' })
 useSeoMeta({ title: 'My events' })
@@ -166,6 +166,10 @@ onMounted(load)
             {{ event.participantCount }} {{ event.participantCount === 1 ? 'participant' : 'participants' }}
             <span class="muted">· minimum {{ event.minimumRequired }}</span>
           </p>
+          <p class="event-meta">
+            <KeyRound :size="16" />
+            Event code <span class="code-chip">{{ event.joinCode }}</span>
+          </p>
           <p v-if="event.description" class="event-description muted">{{ event.description }}</p>
 
           <template #footer>
@@ -303,6 +307,15 @@ onMounted(load)
 }
 
 .event-meta .lucide { color: var(--red-500); }
+
+.code-chip {
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--pink-100);
+  color: var(--red-700);
+  font-family: var(--font-display);
+  letter-spacing: 0.05em;
+}
 
 .event-description {
   margin: 8px 0 0;

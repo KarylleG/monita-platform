@@ -20,6 +20,7 @@ const codeError = ref('')
 const eventState = ref('idle') // idle | loading | ready | not-found | error
 const preview = ref(null) // { name, description, exchangeDate, registrationOpen }
 const previewError = ref('')
+const previewStatus = ref(0)
 
 const submitting = ref(false)
 const serverErrors = ref({})
@@ -46,6 +47,7 @@ async function loadPreview() {
       eventState.value = 'not-found'
     } else {
       eventState.value = 'error'
+      previewStatus.value = error.status
       previewError.value = error.message
     }
   }
@@ -53,8 +55,10 @@ async function loadPreview() {
 
 async function findEvent() {
   const value = codeInput.value.trim()
-  codeError.value = value ? '' : 'Please enter the event code from your invitation.'
-  if (!value) return
+  if (!value) codeError.value = 'Please enter the event code from your invitation.'
+  else if (!looksLikeEventCode(value)) codeError.value = 'Event codes look like MERRY-4821: a word, a dash and four digits.'
+  else codeError.value = ''
+  if (codeError.value) return
   if (value.toUpperCase() === code.value.toUpperCase()) return loadPreview()
   await router.replace({ query: { code: value } })
 }
@@ -132,7 +136,7 @@ onMounted(loadPreview)
           <AlertMessage v-if="eventState === 'not-found'" tone="error" title="Event not found" class="form-alert">
             We could not find a gift exchange with that code. Check it with your organizer.
           </AlertMessage>
-          <AlertMessage v-if="eventState === 'error'" tone="error" title="Something went wrong" class="form-alert">
+          <AlertMessage v-if="eventState === 'error'" tone="error" :title="previewStatus === 429 ? 'Too many attempts' : 'Something went wrong'" class="form-alert">
             {{ previewError }}
           </AlertMessage>
           <form class="code-form" novalidate @submit.prevent="findEvent">
@@ -142,7 +146,8 @@ onMounted(loadPreview)
               label="Event code"
               required
               autocomplete="off"
-              placeholder="ABCDE-FGHJK"
+              placeholder="MERRY-4821"
+              hint="A word and four digits, for example MERRY-4821. Capital letters are optional."
               :maxlength="32"
               :error="codeError"
             />

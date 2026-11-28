@@ -1,5 +1,5 @@
 <script setup>
-import { CalendarDays, ClipboardList, Dices, Gift, RefreshCw, Trash2, Users } from 'lucide-vue-next'
+import { CalendarDays, ClipboardList, Dices, Gift, Pencil, RefreshCw, Save, Trash2, Users } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer' })
 
@@ -19,6 +19,57 @@ const recent = ref([])
 
 const confirmDelete = ref(false)
 const deleting = ref(false)
+
+// Edit details dialog (name, note, date). The access code never changes.
+const editOpen = ref(false)
+const saving = ref(false)
+const editError = ref('')
+const editErrors = ref({})
+const editForm = reactive({ name: '', description: '', exchangeDate: '' })
+
+function openEdit() {
+  Object.assign(editForm, {
+    name: summary.value.name,
+    description: summary.value.description,
+    exchangeDate: summary.value.exchangeDate
+  })
+  editErrors.value = {}
+  editError.value = ''
+  editOpen.value = true
+}
+
+function validateEdit() {
+  const errors = {}
+  const name = editForm.name.trim()
+  if (!name) errors.name = 'Please give your event a name.'
+  else if (name.length < 3) errors.name = 'Event name must be at least 3 characters.'
+  else if (name.length > 80) errors.name = 'Event name must be at most 80 characters.'
+  if (editForm.description.trim().length > 500) errors.description = 'Note must be at most 500 characters.'
+  editErrors.value = errors
+  return Object.keys(errors).length === 0
+}
+
+async function saveDetails() {
+  if (saving.value || !validateEdit()) return
+  saving.value = true
+  editError.value = ''
+  try {
+    const { event } = await api.organizer.updateEvent(eventId.value, {
+      name: editForm.name.trim(),
+      description: editForm.description.trim(),
+      exchangeDate: editForm.exchangeDate
+    })
+    summary.value = event
+    editOpen.value = false
+    notify.success(`Event details saved. The code is still ${event.joinCode}.`)
+  } catch (error) {
+    if (await auth.handleAuthError(error, 'organizer')) return
+    if (error.code === 'VALIDATION_ERROR') editErrors.value = fieldErrorsFromApi(error.details)
+    else editError.value = error.message
+  } finally {
+    saving.value = false
+  }
+}
 
 useSeoMeta({ title: () => summary.value?.name ?? 'Event overview' })
 
@@ -96,10 +147,16 @@ onMounted(load)
         </p>
         <p v-else>Keep an eye on registrations and run the draw when everyone is in.</p>
       </div>
-      <BaseButton v-if="!notFound" variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
-        <RefreshCw :size="16" />
-        Refresh
-      </BaseButton>
+      <div v-if="!notFound" class="header-actions">
+        <BaseButton v-if="summary" variant="secondary" size="sm" @click="openEdit">
+          <Pencil :size="16" />
+          Edit details
+        </BaseButton>
+        <BaseButton variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
+          <RefreshCw :size="16" />
+          Refresh
+        </BaseButton>
+      </div>
     </header>
 
     <OrganizerNav v-if="!notFound" :event-id="eventId" />
@@ -219,6 +276,49 @@ onMounted(load)
       </div>
     </template>
 
+    <BaseModal v-model:open="editOpen" title="Edit event details" :persistent="saving">
+      <AlertMessage v-if="editError" tone="error" class="spaced">{{ editError }}</AlertMessage>
+      <p class="muted edit-note">
+        The event code <strong>{{ summary?.joinCode }}</strong> stays the same, so invite links and registrations keep working.
+      </p>
+      <form id="edit-event-form" class="edit-form" novalidate @submit.prevent="saveDetails">
+        <FormField
+          id="edit-event-name"
+          v-model="editForm.name"
+          label="Event name"
+          required
+          :maxlength="80"
+          :error="editErrors.name"
+          :disabled="saving"
+        />
+        <FormField
+          id="edit-event-date"
+          v-model="editForm.exchangeDate"
+          label="Exchange date"
+          type="date"
+          :error="editErrors.exchangeDate"
+          :disabled="saving"
+        />
+        <FormField
+          id="edit-event-description"
+          v-model="editForm.description"
+          label="Note for participants"
+          multiline
+          :rows="3"
+          :maxlength="500"
+          :error="editErrors.description"
+          :disabled="saving"
+        />
+      </form>
+      <template #footer>
+        <BaseButton variant="secondary" :disabled="saving" @click="editOpen = false">Cancel</BaseButton>
+        <BaseButton type="submit" form="edit-event-form" :loading="saving" loading-label="Saving…">
+          <Save :size="18" />
+          Save details
+        </BaseButton>
+      </template>
+    </BaseModal>
+
     <ConfirmDialog
       v-model:open="confirmDelete"
       title="Delete this event?"
@@ -257,6 +357,20 @@ onMounted(load)
 .event-date .lucide { color: var(--red-500); }
 
 .danger-zone p { margin: 0; }
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edit-note { margin-top: 0; }
+
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
 
 .center-state {
   display: grid;

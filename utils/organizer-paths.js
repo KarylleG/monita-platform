@@ -8,10 +8,13 @@ export function joinEventUrl(joinCode, origin = '') {
   return `${origin}/register?code=${encodeURIComponent(joinCode)}`
 }
 
-/** Groups a join code for reading aloud: ABCDE-FGHJK. */
-export function formatJoinCode(code) {
-  const value = String(code ?? '')
-  return value.length === 10 ? `${value.slice(0, 5)}-${value.slice(5)}` : value
+/**
+ * Quick client-side check that typed text has the WORD-4DIGITS shape
+ * (e.g. "merry 4821"). Only for friendly feedback: the server normalises
+ * and validates every code itself.
+ */
+export function looksLikeEventCode(value) {
+  return /^[a-z]+[\s_-]?[0-9oil]{4}$/i.test(String(value ?? '').trim())
 }
 
 /** "Friday, 19 December 2026" for a YYYY-MM-DD date, or '' when unset. */

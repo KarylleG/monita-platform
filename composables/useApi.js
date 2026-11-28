@@ -106,6 +106,7 @@ export function useApi() {
       events: () => apiRequest('/api/organizer/events'),
       createEvent: (payload) => apiRequest('/api/organizer/events', { method: 'POST', body: payload }),
       event: (eventId) => apiRequest(eventPath(eventId)),
+      updateEvent: (eventId, changes) => apiRequest(eventPath(eventId), { method: 'PATCH', body: changes }),
       deleteEvent: (eventId) => apiRequest(eventPath(eventId), { method: 'DELETE' }),
       participants: (eventId) => apiRequest(eventPath(eventId, '/participants')),
       participant: (eventId, id) => apiRequest(eventPath(eventId, `/participants/${encodeURIComponent(id)}`)),
