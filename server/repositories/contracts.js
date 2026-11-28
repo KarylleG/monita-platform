@@ -55,6 +55,24 @@
  */
 
 /**
+ * @typedef {object} ParticipantSessionRecord
+ * @property {string} id
+ * @property {string} participantId
+ * @property {string} tokenHash   SHA-256 of the bearer session token; the token itself is never stored.
+ * @property {string} createdAt
+ * @property {string} expiresAt
+ */
+
+/**
+ * @typedef {object} ParticipantSessionRepository
+ * @property {(data: { participantId: string, tokenHash: string, expiresAt: string }) => Promise<ParticipantSessionRecord>} create
+ * @property {(tokenHash: string) => Promise<ParticipantSessionRecord|null>} findByTokenHash
+ * @property {(id: string) => Promise<boolean>} delete
+ * @property {(participantId: string) => Promise<number>} deleteByParticipantId
+ * @property {(nowIso: string) => Promise<number>} deleteExpired
+ */
+
+/**
  * @typedef {object} EventRecord
  * @property {string} id
  * @property {string} organizerId   Owner. Every organizer operation checks it.
