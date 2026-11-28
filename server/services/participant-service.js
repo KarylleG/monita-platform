@@ -1,17 +1,21 @@
 import { participantRepository, UniqueConstraintError } from '../repositories/index.js'
 import { conflict, notFound } from '../utils/errors.js'
-import { generateAccessToken, hashToken } from '../utils/tokens.js'
 import { isDrawFinalized } from './assignment-service.js'
 import { findEventById, findEventByJoinCode } from './event-service.js'
+import { generateUniquePersonalCode, hashPersonalCode } from './participant-access-service.js'
+import { createParticipantSession, revokeParticipantSessions } from './participant-session-service.js'
 
 /**
  * Participant business logic.
  *
  * Every participant belongs to one event and joins it with the event's
- * join code. Expects input already validated by
+ * access code. On registration they receive a memorable personal access
+ * code (their sign-in, with their email) and a session token for the
+ * browser. Expects input already validated by
  * utils/participant-validation.js and talks to storage only through the
  * repository index.
  */
+const MAX_CODE_COLLISIONS = 5
 
 const emailTaken = () =>
   conflict('EMAIL_ALREADY_REGISTERED', 'A participant with this email address is already registered for this event')
@@ -19,16 +23,16 @@ const emailTaken = () =>
 const eventNotFound = () =>
   notFound('No gift exchange matches this event code', 'EVENT_NOT_FOUND')
 
-/** Strips server-only fields (the token hash) before data leaves the service. */
+/** Strips server-only fields (the access code hash) before data leaves the service. */
 export function toPublicParticipant(record) {
-  const { tokenHash, ...publicFields } = record
+  const { accessCodeHash, tokenHash, ...publicFields } = record
   return publicFields
 }
 
 /**
- * Registers a participant in the event identified by `eventCode` and issues
- * their personal access token. The plain token is returned exactly once and
- * never stored.
+ * Registers a participant in the event identified by `eventCode`.
+ * Returns the participant, their personal access code (shown exactly once,
+ * only its hash is stored), a session token for this browser and the event.
  */
 export async function registerParticipant({ eventCode, ...data }) {
   const event = await findEventByJoinCode(eventCode)
@@ -40,28 +44,27 @@ export async function registerParticipant({ eventCode, ...data }) {
   }
   if (await participantRepository.findByEventAndEmail(event.id, data.email)) throw emailTaken()
 
-  const accessToken = generateAccessToken()
-  try {
-    const record = await participantRepository.create({
-      eventId: event.id,
-      fullName: data.fullName,
-      email: data.email,
-      wishlist: data.wishlist,
-      dislikes: data.dislikes,
-      notes: data.notes,
-      tokenHash: hashToken(accessToken)
-    })
-    return { participant: toPublicParticipant(record), accessToken, event }
-  } catch (error) {
-    if (error instanceof UniqueConstraintError) throw emailTaken()
-    throw error
+  for (let attempt = 0; attempt < MAX_CODE_COLLISIONS; attempt++) {
+    const accessCode = await generateUniquePersonalCode()
+    try {
+      const record = await participantRepository.create({
+        eventId: event.id,
+        fullName: data.fullName,
+        email: data.email,
+        wishlist: data.wishlist,
+        dislikes: data.dislikes,
+        notes: data.notes,
+        accessCodeHash: hashPersonalCode(accessCode)
+      })
+      const session = await createParticipantSession(record.id)
+      return { participant: toPublicParticipant(record), accessCode, accessToken: session.token, event }
+    } catch (error) {
+      if (!(error instanceof UniqueConstraintError)) throw error
+      if (error.field === 'email') throw emailTaken()
+      // Someone else received the same fresh code a moment earlier: draw again.
+    }
   }
-}
-
-/** Resolves an access token to its participant record, or null. */
-export async function findParticipantByAccessToken(token) {
-  if (!token) return null
-  return participantRepository.findByTokenHash(hashToken(token))
+  throw new Error('Could not assign a unique personal access code')
 }
 
 /** The participant's own view of their event: name and date only. */
@@ -107,4 +110,5 @@ export async function deleteParticipant(participant) {
   }
   const deleted = await participantRepository.delete(participant.id)
   if (!deleted) throw notFound('Participant not found')
+  await revokeParticipantSessions(participant.id)
 }

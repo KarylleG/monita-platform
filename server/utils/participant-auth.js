@@ -1,23 +1,28 @@
 import { getRouterParam, setResponseHeader } from 'h3'
-import { findParticipantByAccessToken } from '../services/participant-service.js'
+import { resolveParticipantSession } from '../services/participant-session-service.js'
 import { forbidden, unauthorized } from './errors.js'
 import { getBearerToken } from './tokens.js'
 
 /**
  * Authenticates the caller as a participant using
- * `Authorization: Bearer <participant access token>`.
+ * `Authorization: Bearer <participant session token>`.
+ *
+ * The session token comes from registration or from signing in with email
+ * and personal access code. The memorable personal access code itself is
+ * never accepted here, nor are event codes or organizer sessions.
  *
  * @returns the caller's participant record.
- * @throws 401 when the token is missing, malformed or unknown.
+ * @throws 401 when the token is missing, malformed, unknown, revoked or expired.
  */
 export async function requireParticipant(event) {
   const token = getBearerToken(event)
-  const participant = token ? await findParticipantByAccessToken(token) : null
+  const participant = token ? await resolveParticipantSession(token) : null
   if (!participant) {
     setResponseHeader(event, 'WWW-Authenticate', 'Bearer realm="participant"')
-    throw unauthorized('A valid participant access token is required')
+    throw unauthorized('A valid participant session is required. Please sign in again.')
   }
   event.context.participant = participant
+  event.context.participantToken = token
   return participant
 }
 

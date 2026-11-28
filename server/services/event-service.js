@@ -5,6 +5,7 @@ import {
   UniqueConstraintError
 } from '../repositories/index.js'
 import { generateEventCode, normalizeEventCode } from '../utils/event-codes.js'
+import { isCodeInUse } from './participant-access-service.js'
 
 /**
  * Gift exchange events.
@@ -28,14 +29,15 @@ export function toOrganizerEvent(record) {
 }
 
 /**
- * Draws codes until one is not used by any existing event. The repository
- * still enforces uniqueness on save, which covers two events being created
- * at the same moment with the same fresh code.
+ * Draws codes until one is used neither by an event nor as a participant's
+ * personal access code, so the two kinds of code never overlap. The
+ * repository still enforces uniqueness on save, which covers two events
+ * being created at the same moment with the same fresh code.
  */
 async function generateUnusedEventCode() {
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
     const code = generateEventCode()
-    if (!(await eventRepository.findByJoinCode(code))) return code
+    if (!(await isCodeInUse(code))) return code
   }
   throw new Error('Could not generate an unused event code')
 }

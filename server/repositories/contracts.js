@@ -105,7 +105,7 @@
  * @property {string} wishlist
  * @property {string} dislikes
  * @property {string} notes
- * @property {string} tokenHash   SHA-256 of the participant access token.
+ * @property {string} accessCodeHash  Hash of the personal access code (WORD-4DIGITS); unique overall. Never changes.
  * @property {string} createdAt
  * @property {string} updatedAt
  */
@@ -113,10 +113,11 @@
 /**
  * @typedef {object} ParticipantRepository
  * @property {(data: Omit<ParticipantRecord, 'id'|'createdAt'|'updatedAt'>) => Promise<ParticipantRecord>} create
- *   Throws UniqueConstraintError('email') when (eventId, email) is taken.
+ *   Throws UniqueConstraintError('email') when (eventId, email) is taken and
+ *   UniqueConstraintError('accessCode') when accessCodeHash is taken.
  * @property {(id: string) => Promise<ParticipantRecord|null>} findById
  * @property {(eventId: string, email: string) => Promise<ParticipantRecord|null>} findByEventAndEmail
- * @property {(tokenHash: string) => Promise<ParticipantRecord|null>} findByTokenHash
+ * @property {(accessCodeHash: string) => Promise<ParticipantRecord|null>} findByAccessCodeHash
  * @property {(eventId: string) => Promise<ParticipantRecord[]>} findByEventId  Oldest first.
  * @property {(eventId: string) => Promise<number>} countByEventId
  * @property {(id: string, changes: object) => Promise<ParticipantRecord|null>} update
