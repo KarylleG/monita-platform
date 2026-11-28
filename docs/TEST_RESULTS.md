@@ -8,9 +8,9 @@ Run on 2026-11-28 with Node.js 26.12.1, Nuxt 3.21.11, Bruno CLI 4.3.0 and headle
 
 | Suite | Command | Result |
 | ----- | ------- | ------ |
-| Unit tests | `npm run test:unit` | **48 / 48 passed** |
-| Bruno API collection | `npm run test:api -- --env-var baseUrl=http://localhost:3001` | **122 / 122 requests, 239 / 239 tests passed** |
-| Bruno API collection, re-run on the same server | same | **122 / 122 requests, 239 / 239 tests passed** |
+| Unit tests | `npm run test:unit` | **57 / 57 passed** |
+| Bruno API collection | `npm run test:api -- --env-var baseUrl=http://localhost:3001` | **134 / 134 requests, 266 / 266 tests passed** |
+| Bruno API collection, re-run on the same server | same | **134 / 134 requests, 266 / 266 tests passed** |
 | Production build | `npm run build` | Built with no warnings |
 
 The collection was also run twice against `npm run dev` during development with the same result.
@@ -89,6 +89,25 @@ The collection was also run twice against `npm run dev` during development with 
 | Registers without exposing the password hash | pass |
 | Rejects a duplicate email with 409 | pass |
 | Authenticates only with the right password | pass |
+
+### participant personal access codes (`tests/participant-access.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Issues a WORD-4DIGITS code and a separate random session token | pass |
+| Never stores or returns the code itself | pass |
+| Gives every participant a different code that never matches an event code | pass |
+| Signs in only with the matching email and code | pass |
+| Hashes codes in their own namespace | pass |
+
+### participant sessions (`tests/participant-access.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Resolve to the participant until revoked | pass |
+| End when the participant withdraws | pass |
+| Expire after 30 days | pass |
+| Reject the personal code used as a bearer token | pass |
 
 ### password hashing (`tests/passwords.test.js`)
 
@@ -204,7 +223,7 @@ Runs against the temporary in-memory storage adapter.
 
 | Request | Status | Tests |
 | ------- | ------ | ----- |
-| Register participant successfully | 201 | 4/4 |
+| Register participant successfully | 201 | 7/7 |
 | Reject registration with missing fields | 400 | 3/3 |
 | Reject registration with invalid email | 400 | 2/2 |
 | Reject server owned fields | 400 | 2/2 |
@@ -220,6 +239,16 @@ Runs against the temporary in-memory storage adapter.
 | Reject update to a taken email | 409 | 2/2 |
 | Delete participant | 204 | 1/1 |
 | Deleted participant token is rejected | 401 | 2/2 |
+| Sign in with email and personal code | 200 | 3/3 |
+| New session reaches the participant data | 200 | 2/2 |
+| Reject a wrong personal code | 401 | 3/3 |
+| Reject the right code with another email | 401 | 2/2 |
+| An event code is not a personal code | 401 | 2/2 |
+| A personal code is not a bearer token | 401 | 2/2 |
+| Reject an invalid sign-in body | 400 | 2/2 |
+| Sign out ends only that session | 204 | 1/1 |
+| Signed-out session is rejected | 401 | 2/2 |
+| Other sessions stay signed in | 200 | 1/1 |
 
 ### 06 Randomization
 
@@ -287,6 +316,8 @@ Runs against the temporary in-memory storage adapter.
 | Event name and code unchanged after the foreign rename | 200 | 2/2 |
 | An event code is not an organizer credential | 401 | 2/2 |
 | An event code cannot be used as a password | 401 | 2/2 |
+| A personal code cannot sign in an organizer | 401 | 2/2 |
+| An organizer session is not a participant credential | 401 | 2/2 |
 
 ### 08 Cleanup
 
@@ -316,3 +347,5 @@ Removes the events this run created. Organizer accounts stay in memory until the
 | Second organizer requests another organizer's event, participants, draw, reset, delete | dev | 404 for every one; the owner still gets 200 |
 | 31 unknown codes (`SNOW-0001` ... `SNOW-0031`) from one address | dev | 30 x 404, then 429 with `Retry-After` |
 | New event, participant joins with ` polar 8491 `, organizer renames the event | dev | Code stays `POLAR-8491`, participant count 1, participant sees the new name; `PATCH {"joinCode": ...}` is 400 |
+| Register into `WREATH-3355`, then sign in with ` chime 3591 ` (the personal code) | dev | 200 with a new session token; wrong email 401, event code as personal code 401, personal code as bearer 401 |
+| Registration success page in a browser with clipboard permission | dev | Code masked, Show reveals `DOVE-7365`, Hide masks again; Copy code puts exactly the code on the clipboard; the downloaded `monita-personal-access-code.txt` names the code, email and event |

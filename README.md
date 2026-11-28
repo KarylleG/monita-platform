@@ -85,8 +85,8 @@ Plain JavaScript Vue single-file components with scoped CSS, so there are no UI 
 | Page                       | Who         | What it does                                                                                    |
 | -------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
 | `/`                        | Everyone    | Hero, how it works, get started                                                                 |
-| `/register?code=…`         | Everyone    | Enter an event code such as `MERRY-4821` (or open the invite link), then register and get the one-time access key |
-| `/login`                   | Participant | Sign in with the access key, optional "keep me signed in on this device"                        |
+| `/register?code=…`         | Everyone    | Enter an event code such as `MERRY-4821` (or open the invite link), then register and get a one-time personal access code like `GIFT-7319` |
+| `/login`                   | Participant | Sign in with email + personal access code, optional "keep me signed in on this device"          |
 | `/dashboard`               | Participant | Own registration and event, assignment status, edit details, withdraw (before the draw)         |
 | `/reveal`                  | Participant | Unwrap animation, then the recipient's name, wishlist, dislikes and notes                       |
 | `/organizer/register`      | Everyone    | Create an organizer account (live password checklist)                                          |
@@ -99,9 +99,10 @@ Plain JavaScript Vue single-file components with scoped CSS, so there are no UI 
 
 ### Sessions and authorization
 
-- **Participants** sign in with the access key returned once by `POST /api/participants`. The key is checked with
-  `GET /api/participants/me` before a session starts. It is kept in `sessionStorage`, or in `localStorage` only
-  when the participant ticks "keep me signed in".
+- **Participants** receive a memorable personal access code (e.g. `GIFT-7319`) once, after registering, and sign in
+  later with their email plus that code. The server answers with a random session token, which the browser keeps in
+  `sessionStorage` (or `localStorage` when they tick "keep me signed in") and sends as a bearer token. The code
+  itself is never stored in the browser, and signing out revokes the session on the server.
 - **Organizers** sign in with email and password. The server keeps the session and sets an `HttpOnly`,
   `SameSite=Lax` cookie (`Secure` in production); the token is never visible to JavaScript or stored in Web
   Storage. The frontend learns who is signed in from `GET /api/auth/organizer/session`, and signing out
@@ -121,8 +122,10 @@ Errors look like `{ "error": true, "statusCode", "message", "data": { "code", "d
 
 ### Authentication
 
-- **Participant:** `POST /api/participants` returns an `accessToken` **once**.
-  Send it as `Authorization: Bearer <accessToken>`. Only its SHA-256 hash is stored.
+- **Participant:** `POST /api/participants` returns a personal `accessCode` (WORD-4DIGITS, shown **once**) and a
+  session `accessToken`. Later, `POST /api/participants/login` with `{ email, accessCode }` returns a new
+  `accessToken`. Send it as `Authorization: Bearer <accessToken>`. Only hashes of codes and tokens are stored; the
+  personal code alone is never accepted as a bearer token.
 - **Organizer:** the `monita_organizer_session` cookie from `POST /api/auth/organizer/register` or
   `/login`. Bearer keys are not accepted for organizer routes.
 
@@ -132,7 +135,9 @@ Errors look like `{ "error": true, "statusCode", "message", "data": { "code", "d
 | ------ | ----------------------------------- | ------------------------------------------------------------------- |
 | GET    | `/api/health`                       | Liveness probe                                                      |
 | GET    | `/api/events/:code`                 | Event preview by code (e.g. `MERRY-4821`, any case or spacing): name, description, date, whether registration is open |
-| POST   | `/api/participants`                 | Register into the event `eventCode` (201 with `participant` and `accessToken`) |
+| POST   | `/api/participants`                 | Register into the event `eventCode` (201 with `participant`, `accessCode`, `accessToken`) |
+| POST   | `/api/participants/login`           | Participant sign-in with `email` + `accessCode` (200 with a session `accessToken`; 401 / 429) |
+| POST   | `/api/participants/logout`          | Revoke the bearer session (204)                                     |
 | POST   | `/api/auth/organizer/register`      | Create an organizer account and sign in (201)                       |
 | POST   | `/api/auth/organizer/login`         | Sign in (200). 401 for wrong credentials, 429 after repeated failures |
 | POST   | `/api/auth/organizer/logout`        | End the session (204)                                               |
@@ -206,7 +211,9 @@ Because the result is a permutation, it cannot run into the dead end that indepe
   rejected (403).
 - Organizer routes are protected twice: by a middleware that normalizes the path (case, encoding, duplicate slashes)
   and by a guard inside each handler. Event routes also check ownership and hide other organizers' events (404).
-- Participant tokens are 256-bit random values. Only their hashes are stored, and they are never returned again after registration.
+- Participant personal codes are short, so they only work together with the registered email, failures are rate
+  limited, and only their hashes are stored. API requests use separate 256-bit session tokens (hashed, 30-day expiry,
+  revoked on sign out or withdrawal).
 - Ownership is checked on every `:id` route. A mismatch is always 403, so the endpoint can't be used to probe which ids exist.
 - A participant's assignment shows only the recipient's name and preferences. It never shows emails or who the participant's own giver is.
 - Strict input validation: unknown fields are rejected, control characters are rejected, lengths are limited, emails are normalized.
@@ -216,10 +223,10 @@ Because the result is a permutation, it cannot run into the dead end that indepe
 ## Testing
 
 ```bash
-npm run test:unit     # 48 tests: algorithm, passwords, sessions, rate limits, ownership, event codes
+npm run test:unit     # 57 tests: algorithm, passwords, sessions, rate limits, ownership, codes
 npm run dev           # in another terminal
-npm run test:api      # Bruno collection (122 requests, 239 tests)
-npm run test:e2e      # browser suites (4 suites, 85 checks)
+npm run test:api      # Bruno collection (134 requests, 266 tests)
+npm run test:e2e      # browser suites (4 suites, 86 checks)
 ```
 
 The Bruno collection creates its own organizers, events and participants and deletes the events at the end, so it
@@ -239,9 +246,9 @@ Results: [docs/FRONTEND_TEST_RESULTS.md](docs/FRONTEND_TEST_RESULTS.md).
   [docs/ORGANIZER_ACCOUNTS.md](docs/ORGANIZER_ACCOUNTS.md) for what a database will replace.
 - No organizer password reset, email verification, account deletion or event editing yet.
 - Exclusion rules (such as couples who should not draw each other) are not supported yet.
-- A lost participant token can't be recovered. There is no email delivery or token rotation yet.
+- A lost personal access code can't be recovered. There is no email delivery or code reset yet.
 - The body-size limit relies on `Content-Length`. Chunked bodies are still parsed by h3's own reader.
-- Participant credentials are bearer tokens kept in Web Storage. Signing out only forgets them in the browser; the
-  backend has no way to revoke a participant token other than withdrawing (or deleting the event).
+- Participant session tokens are kept in Web Storage (readable by page scripts), unlike the organizer's HttpOnly
+  cookie. They expire after 30 days and are revoked on sign out.
 - After the draw, a participant's profile edits (such as a wishlist change) are allowed by the API and immediately
   visible to their Monito/Monita, but nobody is notified about the change.
