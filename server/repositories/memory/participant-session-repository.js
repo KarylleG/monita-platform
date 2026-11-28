@@ -3,12 +3,11 @@ import { randomUUID } from 'node:crypto'
 /**
  * TEMPORARY development-only participant session storage (in memory).
  *
- * NOT persistent: a server restart signs every participant out (they can
- * sign in again with their email and personal access code, as long as their
- * registration still exists, which today is also in memory). Only the
- * SHA-256 hash of each session token is kept. Replace with a database (or
- * Redis) repository implementing ParticipantSessionRepository
- * (see ../contracts.js).
+ * NOT persistent: a server restart signs every participant out. Sessions
+ * belong to a participant ACCOUNT (not to one event registration), so one
+ * sign-in covers all of that person's gift exchanges. Only the SHA-256 hash
+ * of each session token is kept. Replace with a database (or Redis)
+ * repository implementing ParticipantSessionRepository (see ../contracts.js).
  */
 
 const byId = new Map()
@@ -23,8 +22,8 @@ function remove(record) {
 
 /** @type {import('../contracts.js').ParticipantSessionRepository} */
 export const participantSessionRepository = {
-  async create({ participantId, tokenHash, expiresAt }) {
-    const record = { id: randomUUID(), participantId, tokenHash, createdAt: new Date().toISOString(), expiresAt }
+  async create({ accountId, tokenHash, expiresAt, persistent }) {
+    const record = { id: randomUUID(), accountId, tokenHash, persistent: Boolean(persistent), createdAt: new Date().toISOString(), expiresAt }
     byId.set(record.id, record)
     idByTokenHash.set(tokenHash, record.id)
     return copy(record)
@@ -42,10 +41,10 @@ export const participantSessionRepository = {
     return true
   },
 
-  async deleteByParticipantId(participantId) {
+  async deleteByAccountId(accountId) {
     let removed = 0
     for (const record of [...byId.values()]) {
-      if (record.participantId === participantId) {
+      if (record.accountId === accountId) {
         remove(record)
         removed++
       }

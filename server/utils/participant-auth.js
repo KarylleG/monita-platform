@@ -1,42 +1,42 @@
-import { getRouterParam, setResponseHeader } from 'h3'
+import { defineEventHandler } from 'h3'
 import { resolveParticipantSession } from '../services/participant-session-service.js'
-import { forbidden, unauthorized } from './errors.js'
-import { getBearerToken } from './tokens.js'
+import { unauthorized } from './errors.js'
+import {
+  clearParticipantSessionCookie,
+  readParticipantSessionCookie
+} from './participant-session-cookie.js'
 
 /**
- * Authenticates the caller as a participant using
- * `Authorization: Bearer <participant session token>`.
+ * Participant authentication: a live participant session, identified by the
+ * HttpOnly participant session cookie issued at sign-in or registration.
  *
- * The session token comes from registration or from signing in with email
- * and personal access code. The memorable personal access code itself is
- * never accepted here, nor are event codes or organizer sessions.
+ * Organizer sessions, event codes and bearer tokens are never accepted here.
+ * On success the account is available as `event.context.participantAccount`.
+ * Missing, unknown, revoked and expired sessions all get the same 401, and a
+ * stale cookie is cleared.
  *
- * @returns the caller's participant record.
- * @throws 401 when the token is missing, malformed, unknown, revoked or expired.
+ * Which event registrations the account may touch is decided by
+ * utils/registration-access.js.
  */
-export async function requireParticipant(event) {
-  const token = getBearerToken(event)
-  const participant = token ? await resolveParticipantSession(token) : null
-  if (!participant) {
-    setResponseHeader(event, 'WWW-Authenticate', 'Bearer realm="participant"')
-    throw unauthorized('A valid participant session is required. Please sign in again.')
+export async function requireParticipantAccount(event) {
+  if (event.context.participantAccount) return event.context.participantAccount
+
+  const token = readParticipantSessionCookie(event)
+  const current = token ? await resolveParticipantSession(token) : null
+  if (!current) {
+    if (token) clearParticipantSessionCookie(event)
+    throw unauthorized('Participant sign-in required')
   }
-  event.context.participant = participant
-  event.context.participantToken = token
-  return participant
+
+  event.context.participantAccount = current.account
+  event.context.participantSession = current.session
+  return current.account
 }
 
-/**
- * Authenticates the caller and verifies they own the `:id` route parameter.
- *
- * A mismatch is always 403, whether or not the other participant exists, so
- * the endpoint cannot be used to probe which participant ids are valid.
- */
-export async function requireParticipantOwnership(event, paramName = 'id') {
-  const participant = await requireParticipant(event)
-  const requestedId = getRouterParam(event, paramName)
-  if (requestedId !== participant.id) {
-    throw forbidden('Participants can only access their own records')
-  }
-  return participant
+/** Wraps a handler so it always authenticates the participant account first. */
+export function defineParticipantHandler(handler) {
+  return defineEventHandler(async (event) => {
+    await requireParticipantAccount(event)
+    return handler(event)
+  })
 }

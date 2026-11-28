@@ -77,18 +77,19 @@
 /**
  * @typedef {object} ParticipantSessionRecord
  * @property {string} id
- * @property {string} participantId
- * @property {string} tokenHash   SHA-256 of the bearer session token; the token itself is never stored.
+ * @property {string} accountId    The participant ACCOUNT signed in (covers all their events).
+ * @property {string} tokenHash    SHA-256 of the cookie token; the token itself is never stored.
+ * @property {boolean} persistent  True for "keep me signed in" sessions.
  * @property {string} createdAt
  * @property {string} expiresAt
  */
 
 /**
  * @typedef {object} ParticipantSessionRepository
- * @property {(data: { participantId: string, tokenHash: string, expiresAt: string }) => Promise<ParticipantSessionRecord>} create
+ * @property {(data: { accountId: string, tokenHash: string, expiresAt: string, persistent: boolean }) => Promise<ParticipantSessionRecord>} create
  * @property {(tokenHash: string) => Promise<ParticipantSessionRecord|null>} findByTokenHash
  * @property {(id: string) => Promise<boolean>} delete
- * @property {(participantId: string) => Promise<number>} deleteByParticipantId
+ * @property {(accountId: string) => Promise<number>} deleteByAccountId
  * @property {(nowIso: string) => Promise<number>} deleteExpired
  */
 
