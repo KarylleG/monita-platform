@@ -7,7 +7,7 @@ const page = await launch()
 const organizer = await api.createOrganizer('Journey Organizer')
 const event = await api.createEvent(organizer, 'Journey exchange')
 const email = `journey${Date.now()}@example.com`
-let accessToken = ''
+let accessCode = ''
 
 await check('landing page shows hero and how it works', async () => {
   await page.goto('/')
@@ -59,8 +59,10 @@ await check('registration succeeds and shows the one-time access key', async () 
   await page.clickText('Register me')
   await page.waitFor(`!!document.querySelector('#access-token')`)
   await page.click('.token-row button')
-  accessToken = await page.eval(`document.querySelector('#access-token').value`)
-  assert(accessToken.length > 20, 'access key not shown')
+  accessCode = await page.eval(`document.querySelector('#access-token').value`)
+  assert(/^[A-Z]{3,8}-[0-9]{4}$/.test(accessCode), `personal access code not shown as WORD-4DIGITS: ${accessCode}`)
+  assert(accessCode !== event.joinCode, 'personal access code equals the event code')
+  assert(await page.eval(`document.body.innerText.includes('Your personal access code') && document.body.innerText.includes('Copy code')`), 'success page wording not updated')
   assert(await page.eval(`[...document.querySelectorAll('button')].find(b => b.innerText.includes('Continue')).disabled`), 'continue enabled before confirming')
 })
 
@@ -79,14 +81,22 @@ await check('sign out clears the session', async () => {
   await page.waitFor(`location.pathname === '/login'`)
 })
 
-await check('wrong access key shows an error', async () => {
-  await page.type('#login-token', 'wrongAccessKey123')
+await check('wrong personal access code shows an error', async () => {
+  await page.type('#login-email', email)
+  await page.type('#login-code', 'MERRY-0000')
   await page.clickText('Sign in')
-  await page.waitFor(`document.body.innerText.includes('could not find a registration')`)
+  await page.waitFor(`document.body.innerText.includes('do not match a registration')`)
 })
 
-await check('correct access key signs in', async () => {
-  await page.type('#login-token', accessToken)
+await check('the event code does not work as a personal code', async () => {
+  await page.type('#login-code', event.joinCode)
+  await page.clickText('Sign in')
+  await page.waitFor(`document.body.innerText.includes('do not match a registration')`)
+  assert(await page.eval(`location.pathname === '/login'`), 'signed in with the event code')
+})
+
+await check('email and loosely typed personal code sign in', async () => {
+  await page.type('#login-code', ` ${accessCode.toLowerCase().replace('-', ' ')} `)
   await page.clickText('Sign in')
   await page.waitFor(`location.pathname === '/dashboard' && document.body.innerText.includes('Journey Tester')`)
 })

@@ -25,11 +25,12 @@ async function signInOrganizer(target = '/organizer') {
   await page.waitFor(`location.pathname === ${JSON.stringify(target)}`)
 }
 
-async function signInParticipant(token) {
+async function signInParticipant(person) {
   await page.eval(`sessionStorage.clear(); localStorage.clear()`)
   await page.goto('/login')
-  await page.waitFor(`!!document.querySelector('#login-token')`)
-  await page.type('#login-token', token)
+  await page.waitFor(`!!document.querySelector('#login-code')`)
+  await page.type('#login-email', person.participant.email)
+  await page.type('#login-code', person.accessCode)
   await page.clickText('Sign in')
   await page.waitFor(`location.pathname === '/dashboard'`)
 }
@@ -102,7 +103,7 @@ await check('another organizer cannot open this event', async () => {
 })
 
 await check('participant sees that the draw is pending', async () => {
-  await signInParticipant(ana.accessToken)
+  await signInParticipant(ana)
   await page.goto('/reveal')
   await page.waitFor(`document.body.innerText.includes('been drawn yet')`)
 })
@@ -135,7 +136,7 @@ await check('pairings are hidden until requested', async () => {
 })
 
 await check('participant reveals exactly their backend assignment', async () => {
-  await signInParticipant(ana.accessToken)
+  await signInParticipant(ana)
   await page.waitFor(`document.body.innerText.includes('Ready to reveal')`)
   await page.clickText('Reveal my Monito/Monita', 'main a')
   await page.waitFor(`!!document.querySelector('.gift-button')`)

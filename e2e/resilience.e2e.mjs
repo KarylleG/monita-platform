@@ -9,7 +9,9 @@ const event = await api.createEvent(organizer, 'Resilience exchange')
 const joinPath = `/register?code=${event.joinCode}`
 const API_PATTERN = `${BASE}/api/*`
 const stamp = Date.now()
-let token = ''
+let token = '' // session token (from signing in through the API)
+let accessCode = '' // personal access code shown after registration
+const rapidEmail = `rapid${stamp}@example.com`
 
 const blockApi = () => page.send('Network.setBlockedURLs', { urls: [API_PATTERN] })
 const unblockApi = () => page.send('Network.setBlockedURLs', { urls: [] })
@@ -37,7 +39,8 @@ await check('rapid repeated clicks register only once', async () => {
   await sleep(400)
   assert((await api.count(organizer, event)) === before + 1, 'duplicate registrations were created')
   await page.click('.token-row button')
-  token = await page.eval(`document.querySelector('#access-token').value`)
+  accessCode = await page.eval(`document.querySelector('#access-token').value`)
+  token = (await api.login(rapidEmail, accessCode)).accessToken
 })
 
 await check('duplicate email is reported on the email field', async () => {
@@ -58,7 +61,7 @@ await check('participants cannot open organizer pages', async () => {
 await check('a participant key does not work as an organizer password', async () => {
   await page.waitFor(`!!document.querySelector('#organizer-email')`)
   await page.type('#organizer-email', organizer.email)
-  await page.type('#organizer-password', token)
+  await page.type('#organizer-password', accessCode)
   await page.clickText('Sign in as organizer')
   await page.waitFor(`document.body.innerText.includes('email and password combination is not correct')`)
 })
@@ -72,7 +75,8 @@ await check('a tampered participant token ends the session', async () => {
 
 await check('external redirect targets are ignored after sign in', async () => {
   await page.goto('/login?redirect=//evil.example.com')
-  await page.type('#login-token', token)
+  await page.type('#login-email', rapidEmail)
+  await page.type('#login-code', accessCode)
   await page.clickText('Sign in')
   await page.waitFor(`location.pathname === '/dashboard' && location.origin === ${JSON.stringify(new URL(BASE).origin)}`)
 })
@@ -92,7 +96,8 @@ await check('dashboard load failure offers a working retry', async () => {
 await check('"keep me signed in" uses localStorage and sign out clears it', async () => {
   await page.eval(`sessionStorage.clear(); localStorage.clear()`)
   await page.goto('/login')
-  await page.type('#login-token', token)
+  await page.type('#login-email', rapidEmail)
+  await page.type('#login-code', accessCode)
   await page.click('.check input')
   await page.clickText('Sign in')
   await page.waitFor(`location.pathname === '/dashboard'`)

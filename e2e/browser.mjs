@@ -81,6 +81,12 @@ export const api = {
     if (response.status !== 201) throw new Error(`register ${fullName} failed with ${response.status}`)
     return response.json()
   },
+  /** Signs a participant in with email + personal access code; returns the login response. */
+  async login(email, accessCode) {
+    const response = await postJson('/api/participants/login', { email, accessCode })
+    if (response.status !== 200) throw new Error(`participant login failed with ${response.status}`)
+    return response.json()
+  },
   async withdraw({ participant, accessToken }) {
     await fetch(`${BASE}/api/participants/${participant.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
   },
