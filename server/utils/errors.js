@@ -21,9 +21,9 @@ export const validationError = (details) =>
 export const unauthorized = (message = 'Authentication required') =>
   httpError(401, 'UNAUTHORIZED', message)
 
-// Deliberately identical for unknown emails and wrong passwords.
-export const invalidCredentials = () =>
-  httpError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect')
+// Deliberately identical for unknown emails and wrong passwords or codes.
+export const invalidCredentials = (message) =>
+  httpError(401, 'INVALID_CREDENTIALS', message || 'Email or password is incorrect')
 
 export const forbidden =(message = 'You are not allowed to perform this action') =>
   httpError(403, 'FORBIDDEN', message)

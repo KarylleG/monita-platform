@@ -55,3 +55,26 @@ const registrationSchema = { ...participantSchema, eventCode: eventCodeRule }
 export function validateParticipantUpdate(body) {
   return validate(body, participantSchema, { partial: true })
 }
+
+// The personal access code typed at sign-in. Its exact format is checked
+// (after normalisation) by the access service, so a malformed code gets the
+// same "incorrect" answer as a wrong one.
+const accessCodeRule = {
+  required: true,
+  validate(raw) {
+    if (typeof raw !== 'string') return { error: 'Personal access code must be a string' }
+    if (raw.trim().length === 0) return { error: 'Personal access code is required' }
+    if (raw.length > 32) return { error: 'Personal access code is not valid' }
+    return { value: raw }
+  }
+}
+
+const loginSchema = {
+  email: emailRule({ label: 'Email address' }),
+  accessCode: accessCodeRule
+}
+
+/** Validates a participant sign-in body: { email, accessCode }. */
+export function validateParticipantLogin(body) {
+  return validate(body, loginSchema)
+}
