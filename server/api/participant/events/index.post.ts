@@ -1,4 +1,6 @@
+import type { RegistrationResponse } from '../../../../shared/types/api.ts'
 import { joinEvent } from '../../../services/participant-service.ts'
+import { hasErrorCode } from '../../../utils/errors.ts'
 import { assertEventCodeAttemptsAllowed, recordFailedEventCode } from '../../../utils/event-code-limits.ts'
 import { defineParticipantHandler } from '../../../utils/participant-auth.ts'
 import { validateJoinEvent } from '../../../utils/participant-validation.ts'
@@ -13,15 +15,15 @@ import { validateJoinEvent } from '../../../utils/participant-validation.ts'
  *   limit, 429 after too many).
  * - 409 ALREADY_JOINED (details.registrationId) or REGISTRATION_CLOSED.
  */
-export default defineParticipantHandler(async (event) => {
+export default defineParticipantHandler(async (event, account): Promise<RegistrationResponse> => {
   assertEventCodeAttemptsAllowed(event)
-  const data = validateJoinEvent(await readBody(event))
+  const data = validateJoinEvent(await readBody<unknown>(event))
   try {
-    const registration = await joinEvent(event.context.participantAccount, data)
+    const registration = await joinEvent(account, data)
     setResponseStatus(event, 201)
     return { registration }
   } catch (error) {
-    if (error?.data?.code === 'EVENT_NOT_FOUND') recordFailedEventCode(event)
+    if (hasErrorCode(error, 'EVENT_NOT_FOUND')) recordFailedEventCode(event)
     throw error
   }
 })

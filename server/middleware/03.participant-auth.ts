@@ -11,9 +11,9 @@ import { requireParticipantAccount } from '../utils/participant-auth.ts'
  */
 const PARTICIPANT_PREFIX = '/api/participant'
 
-function normalisePath(rawPath) {
-  const pathname = rawPath.split('?')[0]
-  let decoded
+function normalisePath(rawPath: string): string {
+  const pathname = rawPath.split('?')[0] ?? ''
+  let decoded: string
   try {
     decoded = decodeURIComponent(pathname)
   } catch {

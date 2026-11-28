@@ -58,17 +58,17 @@ e2e/                      Browser end-to-end suites (headless Edge/Chrome over D
 server/
   api/                    HTTP layer: parse, validate, authorize, call services
     auth/organizer/       Organizer register, login, logout, session
-    events/[code].get.js  Public event preview for the join page
+    events/[code].get.ts  Public event preview for the join page
     participants/         Participant self-service endpoints
     organizer/events/     Organizer event endpoints (ownership-checked)
-    [...].js              JSON 404 for unknown /api routes
-    health.get.js
+    [...].ts              JSON 404 for unknown /api routes
+    health.get.ts
   services/               Business logic (no HTTP parsing, no storage details)
   repositories/           Storage contracts, the adapter index and TEMPORARY in-memory adapters
   plugins/                Start-up warning while storage is not persistent
   middleware/             01.security (headers, origin check, body limits) and 02.organizer-auth
   utils/                  Validation, passwords, sessions cookie, auth, ownership, rate limits, errors, config
-  error-handler.js        Sanitized JSON errors for /api
+  error-handler.ts        Sanitized JSON errors for /api
 tests/                    Unit tests (node:test)
 bruno/                    Bruno API collection
 scripts/run-api-tests.mjs Runs the Bruno collection (no secrets needed)

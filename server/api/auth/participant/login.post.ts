@@ -1,3 +1,4 @@
+import type { ParticipantSessionResponse } from '../../../../shared/types/api.ts'
 import { authenticateParticipantAccount } from '../../../services/participant-account-service.ts'
 import { createParticipantSession, revokeParticipantSession } from '../../../services/participant-session-service.ts'
 import { validateAccountLogin } from '../../../utils/account-validation.ts'
@@ -25,12 +26,12 @@ const TOO_MANY = 'Too many failed sign-in attempts. Please wait a few minutes an
  * - Any participant session the browser already had is replaced.
  * Organizer accounts cannot sign in here (they are a separate role).
  */
-export default defineEventHandler(async (event) => {
-  const { email, password, remember } = validateAccountLogin(await readBody(event), { allowRemember: true })
+export default defineEventHandler(async (event): Promise<ParticipantSessionResponse> => {
+  const { email, password, remember } = validateAccountLogin(await readBody<unknown>(event), { allowRemember: true })
   const address = clientAddress(event)
   const accountKey = `${email}|${address}`
 
-  for (const [limiter, key] of [[participantLoginAccountLimiter, accountKey], [participantLoginIpLimiter, address]]) {
+  for (const [limiter, key] of [[participantLoginAccountLimiter, accountKey], [participantLoginIpLimiter, address]] as const) {
     const status = limiter.check(key)
     if (status.limited) rejectRateLimited(event, status.retryAfterSeconds, TOO_MANY)
   }

@@ -1,3 +1,4 @@
+import type { EventPreviewResponse } from '../../../shared/types/api.ts'
 import { findEventByJoinCode, getPublicEventPreview } from '../../services/event-service.ts'
 import { assertEventCodeAttemptsAllowed, recordFailedEventCode } from '../../utils/event-code-limits.ts'
 import { notFound } from '../../utils/errors.ts'
@@ -12,7 +13,7 @@ import { notFound } from '../../utils/errors.ts'
  * participants. Unknown codes are 404 EVENT_NOT_FOUND and count towards the
  * failed-code limit (429 after too many).
  */
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<EventPreviewResponse> => {
   assertEventCodeAttemptsAllowed(event)
   const record = await findEventByJoinCode(getRouterParam(event, 'code'))
   if (!record) {

@@ -1,8 +1,10 @@
 import { send, setResponseHeaders, setResponseStatus } from 'h3'
+import type { H3Error, H3Event } from 'h3'
+import type { ApiErrorBody } from '../shared/types/api.ts'
 
 /**
  * Error handler for /api routes, registered ahead of Nuxt's own handler
- * (see the `nitro:config` hook in nuxt.config.js).
+ * (see the `nitro:config` hook in nuxt.config.ts).
  *
  * - Always responds with a compact JSON body: { error, statusCode, message, data? }.
  * - Never includes stack traces, file paths or internal error messages, in
@@ -13,12 +15,15 @@ import { send, setResponseHeaders, setResponseStatus } from 'h3'
  */
 const API_PREFIX = '/api'
 
-function isApiRequest(event) {
-  const path = (event.path || '').split('?')[0].toLowerCase().replace(/\/{2,}/g, '/')
+function isApiRequest(event: H3Event): boolean {
+  const path = (event.path || '').split('?')[0]!.toLowerCase().replace(/\/{2,}/g, '/')
   return path === API_PREFIX || path.startsWith(`${API_PREFIX}/`)
 }
 
-export default async function apiErrorHandler(error, event) {
+export default async function apiErrorHandler(
+  error: Partial<H3Error<ApiErrorBody['data']>>,
+  event: H3Event
+): Promise<void> {
   if (!isApiRequest(event)) return
 
   const status = Number(error?.statusCode)
@@ -32,7 +37,7 @@ export default async function apiErrorHandler(error, event) {
     console.error(`[api] ${event.method} ${event.path} failed:`, error?.cause ?? error)
   }
 
-  const body = {
+  const body: ApiErrorBody = {
     error: true,
     statusCode,
     message: expose ? error.message || error.statusMessage || 'Request failed' : 'Internal server error'

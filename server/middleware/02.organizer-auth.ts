@@ -10,9 +10,9 @@ import { requireOrganizer } from '../utils/organizer-auth.ts'
  */
 const ORGANIZER_PREFIX = '/api/organizer'
 
-function normalisePath(rawPath) {
-  const pathname = rawPath.split('?')[0]
-  let decoded
+function normalisePath(rawPath: string): string {
+  const pathname = rawPath.split('?')[0] ?? ''
+  let decoded: string
   try {
     decoded = decodeURIComponent(pathname)
   } catch {

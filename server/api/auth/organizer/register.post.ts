@@ -1,3 +1,4 @@
+import type { OrganizerRegistrationResponse } from '../../../../shared/types/api.ts'
 import { STORAGE } from '../../../repositories/index.ts'
 import { registerOrganizer } from '../../../services/organizer-account-service.ts'
 import { createSession } from '../../../services/session-service.ts'
@@ -15,14 +16,14 @@ import { validateOrganizerRegistration } from '../../../utils/organizer-validati
  * `storage.persistent` tells the client honestly whether the account will
  * survive a server restart (it will not while in-memory storage is active).
  */
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<OrganizerRegistrationResponse> => {
   const address = clientAddress(event)
   const blocked = registrationIpLimiter.check(address)
   if (blocked.limited) {
     rejectRateLimited(event, blocked.retryAfterSeconds, 'Too many accounts were created from this network. Please try again later.')
   }
 
-  const data = validateOrganizerRegistration(await readBody(event))
+  const data = validateOrganizerRegistration(await readBody<unknown>(event))
   registrationIpLimiter.hit(address) // only well-formed requests reach the costly hash
   const organizer = await registerOrganizer(data)
 

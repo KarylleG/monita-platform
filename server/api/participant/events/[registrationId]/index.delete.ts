@@ -6,7 +6,7 @@ import { defineOwnedRegistrationHandler } from '../../../../utils/registration-a
  * Leaves this event (204). The account and its other events stay.
  * 409 ASSIGNMENTS_FINALIZED once names have been drawn.
  */
-export default defineOwnedRegistrationHandler(async (event, { registration }) => {
+export default defineOwnedRegistrationHandler(async (event, { registration }): Promise<null> => {
   await withdrawRegistration(registration)
   setResponseStatus(event, 204)
   return null

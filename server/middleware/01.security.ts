@@ -1,4 +1,5 @@
 import { getRequestHeader, getRequestHost, setResponseHeaders } from 'h3'
+import type { H3Event } from 'h3'
 import { forbidden, payloadTooLarge, unsupportedMediaType } from '../utils/errors.ts'
 
 /**
@@ -14,16 +15,16 @@ import { forbidden, payloadTooLarge, unsupportedMediaType } from '../utils/error
  * - Requests with a body must be JSON (415 otherwise).
  */
 const MAX_BODY_BYTES = 16 * 1024
-const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+const STATE_CHANGING_METHODS = new Set<string>(['POST', 'PUT', 'PATCH', 'DELETE'])
 
-function isSameOrigin(event, origin) {
+function isSameOrigin(event: H3Event, origin: string): boolean {
   try {
     return new URL(origin).host === getRequestHost(event)
   } catch {
     return false // includes the opaque origin "null"
   }
 }
-const METHODS_WITH_BODY = new Set(['POST', 'PUT', 'PATCH'])
+const METHODS_WITH_BODY = new Set<string>(['POST', 'PUT', 'PATCH'])
 
 const API_HEADERS = {
   'Cache-Control': 'no-store',
@@ -35,7 +36,7 @@ const API_HEADERS = {
 }
 
 export default defineEventHandler((event) => {
-  const path = (event.path || '').split('?')[0].toLowerCase()
+  const path = (event.path || '').split('?')[0]!.toLowerCase()
   if (!path.startsWith('/api/') && path !== '/api') return
 
   setResponseHeaders(event, API_HEADERS)

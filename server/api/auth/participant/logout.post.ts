@@ -9,7 +9,7 @@ import {
  * Ends the current participant session on the server and clears the cookie.
  * Always 204. Does not touch an organizer session the browser may also have.
  */
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<null> => {
   const token = readParticipantSessionCookie(event)
   if (token) await revokeParticipantSession(token)
   clearParticipantSessionCookie(event)

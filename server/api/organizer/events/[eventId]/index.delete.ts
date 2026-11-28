@@ -6,7 +6,7 @@ import { defineOwnedEventHandler } from '../../../../utils/event-access.ts'
  * Deletes one of the organizer's own events together with its participants
  * and draw (204). Their access tokens stop working immediately.
  */
-export default defineOwnedEventHandler(async (event, { ownedEvent }) => {
+export default defineOwnedEventHandler(async (event, { ownedEvent }): Promise<null> => {
   await deleteEvent(ownedEvent.id)
   setResponseStatus(event, 204)
   return null

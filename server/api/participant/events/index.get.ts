@@ -1,3 +1,4 @@
+import type { RegistrationListResponse } from '../../../../shared/types/api.ts'
 import { listAccountRegistrations } from '../../../services/participant-service.ts'
 import { defineParticipantHandler } from '../../../utils/participant-auth.ts'
 
@@ -7,7 +8,7 @@ import { defineParticipantHandler } from '../../../utils/participant-auth.ts'
  * newest first, each with its own wishlist and the event's name, date and
  * status (registration open, names drawn).
  */
-export default defineParticipantHandler(async (event) => {
-  const registrations = await listAccountRegistrations(event.context.participantAccount.id)
+export default defineParticipantHandler(async (event, account): Promise<RegistrationListResponse> => {
+  const registrations = await listAccountRegistrations(account.id)
   return { count: registrations.length, registrations }
 })

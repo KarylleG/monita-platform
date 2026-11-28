@@ -1,3 +1,4 @@
+import type { OrganizerSessionResponse } from '../../../../shared/types/api.ts'
 import { authenticateOrganizer } from '../../../services/organizer-account-service.ts'
 import { createSession, revokeSession } from '../../../services/session-service.ts'
 import {
@@ -23,12 +24,12 @@ const TOO_MANY = 'Too many failed sign-in attempts. Please wait a few minutes an
  * - Any session the browser already had is revoked and replaced, so a
  *   pre-set cookie can never be "upgraded" by signing in (session fixation).
  */
-export default defineEventHandler(async (event) => {
-  const { email, password } = validateOrganizerLogin(await readBody(event))
+export default defineEventHandler(async (event): Promise<OrganizerSessionResponse> => {
+  const { email, password } = validateOrganizerLogin(await readBody<unknown>(event))
   const address = clientAddress(event)
   const accountKey = `${email}|${address}`
 
-  for (const [limiter, key] of [[loginAccountLimiter, accountKey], [loginIpLimiter, address]]) {
+  for (const [limiter, key] of [[loginAccountLimiter, accountKey], [loginIpLimiter, address]] as const) {
     const status = limiter.check(key)
     if (status.limited) rejectRateLimited(event, status.retryAfterSeconds, TOO_MANY)
   }

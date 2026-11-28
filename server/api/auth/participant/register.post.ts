@@ -1,3 +1,4 @@
+import type { ParticipantRegistrationResponse } from '../../../../shared/types/api.ts'
 import { STORAGE } from '../../../repositories/index.ts'
 import { registerParticipantAccount } from '../../../services/participant-account-service.ts'
 import { createParticipantSession } from '../../../services/participant-session-service.ts'
@@ -15,14 +16,14 @@ import { writeParticipantSessionCookie } from '../../../utils/participant-sessio
  * `storage.persistent` says honestly whether the account survives a server
  * restart (it does not while the temporary in-memory storage is active).
  */
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<ParticipantRegistrationResponse> => {
   const address = clientAddress(event)
   const blocked = participantRegistrationIpLimiter.check(address)
   if (blocked.limited) {
     rejectRateLimited(event, blocked.retryAfterSeconds, 'Too many accounts were created from this network. Please try again later.')
   }
 
-  const data = validateAccountRegistration(await readBody(event))
+  const data = validateAccountRegistration(await readBody<unknown>(event))
   participantRegistrationIpLimiter.hit(address) // only well-formed requests reach the costly hash
   const account = await registerParticipantAccount(data)
 

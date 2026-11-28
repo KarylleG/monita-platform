@@ -73,7 +73,7 @@ sessions is kept in `localStorage` or `sessionStorage`.
 The client address ignores `X-Forwarded-For` on purpose (it is trivially spoofed). Behind a trusted reverse
 proxy, change `clientAddress()` in `server/utils/auth-rate-limits.ts`.
 
-**CSRF:** besides `SameSite=Lax`, `server/middleware/01.security.js` rejects `POST`, `PUT`, `PATCH` and `DELETE`
+**CSRF:** besides `SameSite=Lax`, `server/middleware/01.security.ts` rejects `POST`, `PUT`, `PATCH` and `DELETE`
 requests to `/api` whose `Origin` header names another host (403).
 
 ## The three credentials
@@ -201,7 +201,7 @@ registration share a limit of 30 failures per client address per 15 minutes (`se
 | Exports and `STORAGE` in `server/repositories/index.ts` | Database adapters, `persistent: true` |
 | `runtimeConfig.public.persistentStorage` in `nuxt.config.ts` | `true` (removes the UI notices) |
 | `server/utils/rate-limiter.ts` storage (optional) | Shared store such as Redis, if more than one instance runs |
-| `server/plugins/storage-notice.js` | Delete, or keep for future non-persistent adapters |
+| `server/plugins/storage-notice.ts` | Delete, or keep for future non-persistent adapters |
 
 Services, routes, validation, authentication, authorization and the whole frontend stay as they are. Each
 adapter must follow `server/repositories/contracts.ts`: async methods, plain copies, `null` for missing rows, and

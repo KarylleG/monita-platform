@@ -1,3 +1,4 @@
+import type { OrganizerSessionResponse } from '../../../../shared/types/api.ts'
 import { resolveSession } from '../../../services/session-service.ts'
 import { unauthorized } from '../../../utils/errors.ts'
 import { clearSessionCookie, readSessionCookie } from '../../../utils/organizer-session-cookie.ts'
@@ -8,7 +9,7 @@ import { clearSessionCookie, readSessionCookie } from '../../../utils/organizer-
  * is no live session (missing, unknown, revoked or expired). A stale cookie
  * is cleared on the way so the browser stops sending it.
  */
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<OrganizerSessionResponse> => {
   const token = readSessionCookie(event)
   const current = token ? await resolveSession(token) : null
   if (!current) {

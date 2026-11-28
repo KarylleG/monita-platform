@@ -1,4 +1,4 @@
-import { createError } from 'h3'
+import { createError, isError } from 'h3'
 import type { H3Error } from 'h3'
 import type { ApiErrorCode } from '../../shared/types/api.ts'
 
@@ -23,7 +23,12 @@ function httpError(statusCode: number, code: ApiErrorCode, message: string, deta
   return createError<ApiErrorData>({ statusCode, statusMessage: message, message, data })
 }
 
-export const badRequest = (message = 'Bad request', details?: unknown) =>
+/** True when `error` is an HTTP error carrying the given `data.code`. */
+export function hasErrorCode(error: unknown, code: ApiErrorCode): boolean {
+  return isError(error) && (error.data as Partial<ApiErrorData> | undefined)?.code === code
+}
+
+export const badRequest =(message = 'Bad request', details?: unknown) =>
   httpError(400, 'BAD_REQUEST', message, details)
 
 export const validationError = (details: unknown) =>
