@@ -13,6 +13,7 @@
 export { organizerRepository } from './memory/organizer-repository.js'
 export { sessionRepository } from './memory/session-repository.js'
 export { eventRepository } from './memory/event-repository.js'
+export { participantAccountRepository } from './memory/participant-account-repository.js'
 export { participantRepository } from './memory/participant-repository.js'
 export { participantSessionRepository } from './memory/participant-session-repository.js'
 export { assignmentRepository } from './memory/assignment-repository.js'

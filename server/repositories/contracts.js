@@ -55,6 +55,26 @@
  */
 
 /**
+ * @typedef {object} ParticipantAccountRecord
+ * A participant's global account (one per person), separate from organizer
+ * accounts and from per-event registrations.
+ * @property {string} id
+ * @property {string} fullName
+ * @property {string} email          Lower-cased; unique across participant accounts.
+ * @property {string} passwordHash   Argon2id PHC string. Never leaves the server.
+ * @property {string} createdAt
+ * @property {string} updatedAt
+ */
+
+/**
+ * @typedef {object} ParticipantAccountRepository
+ * @property {(data: { fullName: string, email: string, passwordHash: string }) => Promise<ParticipantAccountRecord>} create
+ *   Throws UniqueConstraintError('email') when the email is taken.
+ * @property {(id: string) => Promise<ParticipantAccountRecord|null>} findById
+ * @property {(email: string) => Promise<ParticipantAccountRecord|null>} findByEmail
+ */
+
+/**
  * @typedef {object} ParticipantSessionRecord
  * @property {string} id
  * @property {string} participantId
