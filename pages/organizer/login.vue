@@ -132,7 +132,7 @@ async function signIn() {
           New organizer? <NuxtLink to="/organizer/register">Create an account</NuxtLink>
         </p>
         <p class="auth-footer muted">
-          Taking part in an exchange? <NuxtLink to="/login">Participant sign in</NuxtLink>
+          Taking part in an exchange? <NuxtLink to="/login">Log in as a participant</NuxtLink>
         </p>
       </template>
     </BaseCard>

@@ -15,10 +15,10 @@ const groups = [
   },
   {
     id: 'footer-sign-in',
-    title: 'Sign in',
+    title: 'Account',
     links: [
-      { to: '/login', label: 'Participant sign in', icon: LogIn },
-      { to: '/organizer/login', label: 'Organizer sign in', icon: KeyRound }
+      { to: '/login', label: 'Log in', icon: LogIn },
+      { to: '/organizer/login', label: 'Organizer portal', icon: KeyRound }
     ]
   }
 ]

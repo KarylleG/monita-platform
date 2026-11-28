@@ -171,6 +171,8 @@ onMounted(load)
 .header-actions {
   display: flex;
   flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
   gap: 8px;
 }
 

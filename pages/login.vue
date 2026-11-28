@@ -129,7 +129,7 @@ async function signIn() {
       <template #footer>
         <p class="auth-footer muted">
           New here? <NuxtLink :to="registerLink">Create a participant account</NuxtLink>.
-          Organizing an exchange? <NuxtLink to="/organizer/login">Organizer sign in</NuxtLink>.
+          Organizing an exchange? <NuxtLink to="/organizer/login">Visit the organizer portal</NuxtLink>.
         </p>
       </template>
     </BaseCard>

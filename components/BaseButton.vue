@@ -57,12 +57,28 @@ const classes = computed(() => [
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
   white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.btn:hover:not(:disabled) { transform: translateY(-1px); }
-.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:hover:not(:disabled) { transform: translateY(-2px); }
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 0.06s;
+}
+
+/* Touch screens keep :hover after a tap, so skip the lift there. */
+@media (hover: none) {
+  .btn:hover:not(:disabled) { transform: none; }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+}
 
 .btn:focus-visible {
   box-shadow: var(--focus-ring);
@@ -84,14 +100,19 @@ const classes = computed(() => [
   color: var(--white);
   box-shadow: 0 6px 16px rgba(200, 32, 58, 0.28);
 }
-.btn--primary:hover:not(:disabled) { background: var(--red-600); color: var(--white); }
+.btn--primary:hover:not(:disabled) {
+  background: var(--red-600);
+  color: var(--white);
+  box-shadow: 0 10px 22px rgba(200, 32, 58, 0.3);
+}
+.btn--primary:active:not(:disabled) { box-shadow: 0 4px 10px rgba(200, 32, 58, 0.26); }
 
 .btn--secondary {
   background: var(--white);
   color: var(--red-600);
   border-color: var(--pink-300);
 }
-.btn--secondary:hover:not(:disabled) { background: var(--pink-50); color: var(--red-700); }
+.btn--secondary:hover:not(:disabled) { background: var(--pink-50); color: var(--red-700); border-color: var(--pink-400); }
 
 .btn--ghost {
   background: transparent;

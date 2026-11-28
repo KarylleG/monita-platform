@@ -1,5 +1,5 @@
 <script setup>
-import { Gift, Lock, Sparkles } from 'lucide-vue-next'
+import { ArrowRight, Gift, Lock, Sparkles } from 'lucide-vue-next'
 
 useSeoMeta({
   title: 'Holiday gift exchange made merry',
@@ -34,7 +34,7 @@ const steps = [
 <template>
   <div>
     <section class="hero" aria-labelledby="hero-title">
-      <SnowfallBackground />
+      <ChristmasSnowfall />
       <div class="container hero-inner">
         <div class="hero-copy">
           <span class="eyebrow">Monito-Monita · Secret Santa</span>
@@ -47,7 +47,10 @@ const steps = [
             gifting this season.
           </p>
           <div class="hero-actions">
-            <BaseButton to="/register" size="lg">Get started</BaseButton>
+            <BaseButton to="/register" size="lg" class="cta-arrow">
+              Get started
+              <ArrowRight :size="20" aria-hidden="true" />
+            </BaseButton>
             <BaseButton to="/login" variant="secondary" size="lg">I already registered</BaseButton>
           </div>
           <ul class="hero-points">
@@ -57,13 +60,7 @@ const steps = [
           </ul>
         </div>
 
-        <div class="hero-art">
-          <div class="hero-blob" aria-hidden="true" />
-          <FestiveIllustration name="tree" :size="220" class="art-tree" />
-          <FestiveIllustration name="gift" :size="130" class="art-gift" />
-          <FestiveIllustration name="ornament" :size="80" class="art-ornament" />
-          <FestiveIllustration name="snowflake" :size="56" class="art-flake" />
-        </div>
+        <HeroScene class="hero-art" />
       </div>
     </section>
 
@@ -98,7 +95,10 @@ const steps = [
           </p>
         </div>
         <div class="cta-actions">
-          <BaseButton to="/register" size="lg">Get started</BaseButton>
+          <BaseButton to="/register" size="lg" class="cta-arrow">
+            Get started
+            <ArrowRight :size="20" aria-hidden="true" />
+          </BaseButton>
           <BaseButton to="/organizer/login" variant="ghost">I'm the organizer</BaseButton>
         </div>
       </BaseCard>
@@ -160,26 +160,12 @@ const steps = [
 
 .hero-points .lucide { color: var(--red-500); }
 
-.hero-art {
-  position: relative;
-  min-height: 340px;
-  display: grid;
-  place-items: center;
-}
+/* Homepage call to action: the arrow nudges forward on hover and focus. */
+.cta-arrow .lucide { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.cta-arrow:hover .lucide,
+.cta-arrow:focus-visible .lucide { transform: translateX(4px); }
 
-.hero-blob {
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  border-radius: 46% 54% 52% 48%;
-  background: var(--white);
-  box-shadow: var(--shadow-lg);
-}
-
-.art-tree { position: relative; }
-.art-gift { position: absolute; bottom: 20px; right: 12%; animation: bob 4s ease-in-out infinite; }
-.art-ornament { position: absolute; top: 16px; left: 14%; animation: swing 5s ease-in-out infinite; transform-origin: top center; }
-.art-flake { position: absolute; top: 32px; right: 16%; animation: spin-slow 14s linear infinite; }
+.how { padding-top: clamp(24px, 4vw, 48px); }
 
 .section-heading {
   text-align: center;
@@ -261,11 +247,7 @@ const steps = [
   .hero-actions,
   .hero-points { justify-content: center; }
 
-  .hero-art { min-height: 260px; order: -1; }
-  .hero-blob { width: 240px; height: 240px; }
-  .art-tree { width: 160px; height: 160px; }
-  .art-gift { width: 96px; height: 96px; right: 18%; }
-  .art-ornament { left: 20%; }
+  .hero-art { order: -1; }
 
   .cta {
     flex-direction: column;
@@ -278,28 +260,13 @@ const steps = [
 @media (max-width: 560px) {
   .steps { grid-template-columns: 1fr; }
   .hero-actions :deep(.btn) { width: 100%; }
-  .hero-art { min-height: 220px; }
-  .art-ornament { left: 6%; }
-  .art-gift { right: 6%; }
   .cta-actions :deep(.btn) { width: 100%; }
 }
 
-@keyframes bob {
-  50% { transform: translateY(-8px); }
-}
-
-@keyframes swing {
-  50% { transform: rotate(8deg); }
-}
-
-@keyframes spin-slow {
-  to { transform: rotate(360deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .art-gift,
-  .art-ornament,
-  .art-flake { animation: none !important; }
+  .cta-arrow .lucide,
+  .cta-arrow:hover .lucide,
+  .cta-arrow:focus-visible .lucide { transition: none; transform: none; }
 
   .step-card,
   .step-card:hover { transition: none; transform: none; }
