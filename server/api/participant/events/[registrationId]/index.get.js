@@ -1,5 +1,5 @@
-import { getRegistrationView } from '../../../../services/participant-service.js'
-import { defineOwnedRegistrationHandler } from '../../../../utils/registration-access.js'
+import { getRegistrationView } from '../../../../services/participant-service.ts'
+import { defineOwnedRegistrationHandler } from '../../../../utils/registration-access.ts'
 
 /**
  * GET /api/participant/events/:registrationId

@@ -1,6 +1,6 @@
-import { listOrganizerEvents } from '../../../services/event-service.js'
-import { getMinParticipants } from '../../../utils/config.js'
-import { defineOrganizerHandler } from '../../../utils/organizer-auth.js'
+import { listOrganizerEvents } from '../../../services/event-service.ts'
+import { getMinParticipants } from '../../../utils/config.ts'
+import { defineOrganizerHandler } from '../../../utils/organizer-auth.ts'
 
 /**
  * GET /api/organizer/events

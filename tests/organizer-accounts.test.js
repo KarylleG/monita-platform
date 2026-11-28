@@ -4,11 +4,11 @@ import {
   authenticateOrganizer,
   findOrganizer,
   registerOrganizer
-} from '../server/services/organizer-account-service.js'
+} from '../server/services/organizer-account-service.ts'
 import {
   validateOrganizerLogin,
   validateOrganizerRegistration
-} from '../server/utils/organizer-validation.js'
+} from '../server/utils/organizer-validation.ts'
 
 const unique = () => `org${Date.now()}${Math.floor(Math.random() * 1e6)}@example.com`
 const details = (fn) => {

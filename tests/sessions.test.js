@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it, mock } from 'node:test'
-import { registerOrganizer } from '../server/services/organizer-account-service.js'
+import { registerOrganizer } from '../server/services/organizer-account-service.ts'
 import {
   createSession,
   resolveSession,
   revokeAllSessions,
   revokeSession
-} from '../server/services/session-service.js'
+} from '../server/services/session-service.ts'
 
 const newOrganizer = () =>
   registerOrganizer({

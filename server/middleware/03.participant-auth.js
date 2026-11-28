@@ -1,4 +1,4 @@
-import { requireParticipantAccount } from '../utils/participant-auth.js'
+import { requireParticipantAccount } from '../utils/participant-auth.ts'
 
 /**
  * Protects every route under /api/participant before it reaches a handler,

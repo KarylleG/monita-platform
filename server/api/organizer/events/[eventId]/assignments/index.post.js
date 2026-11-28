@@ -1,5 +1,5 @@
-import { generateAssignments } from '../../../../../services/assignment-service.js'
-import { defineOwnedEventHandler } from '../../../../../utils/event-access.js'
+import { generateAssignments } from '../../../../../services/assignment-service.ts'
+import { defineOwnedEventHandler } from '../../../../../utils/event-access.ts'
 
 /**
  * POST /api/organizer/events/:eventId/assignments

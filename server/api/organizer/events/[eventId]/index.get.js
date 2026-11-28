@@ -1,5 +1,5 @@
-import { getEventSummary } from '../../../../services/event-service.js'
-import { defineOwnedEventHandler } from '../../../../utils/event-access.js'
+import { getEventSummary } from '../../../../services/event-service.ts'
+import { defineOwnedEventHandler } from '../../../../utils/event-access.ts'
 
 /**
  * GET /api/organizer/events/:eventId

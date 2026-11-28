@@ -191,7 +191,7 @@ that event. Profile updates (for example, wishlist changes) are still allowed. O
 
 ## Assignment algorithm
 
-`server/utils/derangement.js` generates a **uniformly random derangement**, which is a permutation with no fixed points:
+`server/utils/derangement.ts` generates a **uniformly random derangement**, which is a permutation with no fixed points:
 
 1. Shuffle the participant ids with **Fisher–Yates**, using `crypto.randomInt`, a CSPRNG with no modulo bias.
 2. **Rejection sampling:** if anyone landed on themselves, shuffle again. About 1/e (≈ 36.8%) of permutations are

@@ -1,17 +1,17 @@
-import { authenticateParticipantAccount } from '../../../services/participant-account-service.js'
-import { createParticipantSession, revokeParticipantSession } from '../../../services/participant-session-service.js'
-import { validateAccountLogin } from '../../../utils/account-validation.js'
+import { authenticateParticipantAccount } from '../../../services/participant-account-service.ts'
+import { createParticipantSession, revokeParticipantSession } from '../../../services/participant-session-service.ts'
+import { validateAccountLogin } from '../../../utils/account-validation.ts'
 import {
   clientAddress,
   participantLoginAccountLimiter,
   participantLoginIpLimiter,
   rejectRateLimited
-} from '../../../utils/auth-rate-limits.js'
-import { invalidCredentials } from '../../../utils/errors.js'
+} from '../../../utils/auth-rate-limits.ts'
+import { invalidCredentials } from '../../../utils/errors.ts'
 import {
   readParticipantSessionCookie,
   writeParticipantSessionCookie
-} from '../../../utils/participant-session-cookie.js'
+} from '../../../utils/participant-session-cookie.ts'
 
 const TOO_MANY = 'Too many failed sign-in attempts. Please wait a few minutes and try again.'
 

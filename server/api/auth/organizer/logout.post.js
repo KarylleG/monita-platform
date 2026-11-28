@@ -1,5 +1,5 @@
-import { revokeSession } from '../../../services/session-service.js'
-import { clearSessionCookie, readSessionCookie } from '../../../utils/organizer-session-cookie.js'
+import { revokeSession } from '../../../services/session-service.ts'
+import { clearSessionCookie, readSessionCookie } from '../../../utils/organizer-session-cookie.ts'
 
 /**
  * POST /api/auth/organizer/logout

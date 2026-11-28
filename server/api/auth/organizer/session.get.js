@@ -1,6 +1,6 @@
-import { resolveSession } from '../../../services/session-service.js'
-import { unauthorized } from '../../../utils/errors.js'
-import { clearSessionCookie, readSessionCookie } from '../../../utils/organizer-session-cookie.js'
+import { resolveSession } from '../../../services/session-service.ts'
+import { unauthorized } from '../../../utils/errors.ts'
+import { clearSessionCookie, readSessionCookie } from '../../../utils/organizer-session-cookie.ts'
 
 /**
  * GET /api/auth/organizer/session

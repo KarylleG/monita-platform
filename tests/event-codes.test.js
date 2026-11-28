@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createEvent, findEventById, findEventByJoinCode } from '../server/services/event-service.js'
+import { createEvent, findEventById, findEventByJoinCode } from '../server/services/event-service.ts'
 import {
   EVENT_CODE_PATTERN,
   EVENT_CODE_WORDS,
   generateEventCode,
   normalizeEventCode
-} from '../server/utils/event-codes.js'
+} from '../server/utils/event-codes.ts'
 
 describe('event access codes', () => {
   it('generates WORD-4DIGITS codes from the word list', () => {
@@ -77,7 +77,7 @@ describe('event code assignment', () => {
 
   it('keeps the code when the event is renamed', async () => {
     const created = await createEvent('o', { name: 'Old name' })
-    const { updateEventDetails } = await import('../server/services/event-service.js')
+    const { updateEventDetails } = await import('../server/services/event-service.ts')
     const renamed = await updateEventDetails(created.id, { name: 'New name', joinCode: 'HACK-0000', organizerId: 'thief' })
     assert.equal(renamed.name, 'New name')
     assert.equal(renamed.joinCode, created.joinCode)

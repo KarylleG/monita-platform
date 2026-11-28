@@ -1,5 +1,5 @@
-import { getEventParticipant } from '../../../../../services/participant-service.js'
-import { defineOwnedEventHandler } from '../../../../../utils/event-access.js'
+import { getEventParticipant } from '../../../../../services/participant-service.ts'
+import { defineOwnedEventHandler } from '../../../../../utils/event-access.ts'
 
 /**
  * GET /api/organizer/events/:eventId/participants/:participantId

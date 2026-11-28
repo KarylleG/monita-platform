@@ -1,4 +1,4 @@
-import { requireOrganizer } from '../utils/organizer-auth.js'
+import { requireOrganizer } from '../utils/organizer-auth.ts'
 
 /**
  * Protects every route under /api/organizer before it reaches a handler,

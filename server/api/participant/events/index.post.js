@@ -1,7 +1,7 @@
-import { joinEvent } from '../../../services/participant-service.js'
-import { assertEventCodeAttemptsAllowed, recordFailedEventCode } from '../../../utils/event-code-limits.js'
-import { defineParticipantHandler } from '../../../utils/participant-auth.js'
-import { validateJoinEvent } from '../../../utils/participant-validation.js'
+import { joinEvent } from '../../../services/participant-service.ts'
+import { assertEventCodeAttemptsAllowed, recordFailedEventCode } from '../../../utils/event-code-limits.ts'
+import { defineParticipantHandler } from '../../../utils/participant-auth.ts'
+import { validateJoinEvent } from '../../../utils/participant-validation.ts'
 
 /**
  * POST /api/participant/events   { eventCode, wishlist?, dislikes?, notes? }

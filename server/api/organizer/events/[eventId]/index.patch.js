@@ -1,6 +1,6 @@
-import { getEventSummary, updateEventDetails } from '../../../../services/event-service.js'
-import { defineOwnedEventHandler } from '../../../../utils/event-access.js'
-import { validateEventUpdate } from '../../../../utils/event-validation.js'
+import { getEventSummary, updateEventDetails } from '../../../../services/event-service.ts'
+import { defineOwnedEventHandler } from '../../../../utils/event-access.ts'
+import { validateEventUpdate } from '../../../../utils/event-validation.ts'
 
 /**
  * PATCH /api/organizer/events/:eventId

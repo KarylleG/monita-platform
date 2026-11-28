@@ -1,24 +1,24 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it, mock } from 'node:test'
-import { generateAssignments, getAssignmentForGiver } from '../server/services/assignment-service.js'
-import { createEvent } from '../server/services/event-service.js'
+import { generateAssignments, getAssignmentForGiver } from '../server/services/assignment-service.ts'
+import { createEvent } from '../server/services/event-service.ts'
 import {
   authenticateParticipantAccount,
   registerParticipantAccount
-} from '../server/services/participant-account-service.js'
+} from '../server/services/participant-account-service.ts'
 import {
   joinEvent,
   listAccountRegistrations,
   updateRegistration,
   withdrawRegistration
-} from '../server/services/participant-service.js'
+} from '../server/services/participant-service.ts'
 import {
   createParticipantSession,
   resolveParticipantSession,
   revokeParticipantSession
-} from '../server/services/participant-session-service.js'
-import { participantRepository } from '../server/repositories/index.js'
-import { ownsRegistration } from '../server/utils/registration-access.js'
+} from '../server/services/participant-session-service.ts'
+import { participantRepository } from '../server/repositories/index.ts'
+import { ownsRegistration } from '../server/utils/registration-access.ts'
 
 const PASSWORD = 'Holly-jolly-24'
 const uniqueEmail = (name) => `${name}${Date.now()}${Math.floor(Math.random() * 1e6)}@example.com`

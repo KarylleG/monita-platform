@@ -1,5 +1,5 @@
-import { resetAssignments } from '../../../../../services/assignment-service.js'
-import { defineOwnedEventHandler } from '../../../../../utils/event-access.js'
+import { resetAssignments } from '../../../../../services/assignment-service.ts'
+import { defineOwnedEventHandler } from '../../../../../utils/event-access.ts'
 
 /**
  * DELETE /api/organizer/events/:eventId/assignments

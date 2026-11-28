@@ -1,6 +1,6 @@
-import { findEventByJoinCode, getPublicEventPreview } from '../../services/event-service.js'
-import { assertEventCodeAttemptsAllowed, recordFailedEventCode } from '../../utils/event-code-limits.js'
-import { notFound } from '../../utils/errors.js'
+import { findEventByJoinCode, getPublicEventPreview } from '../../services/event-service.ts'
+import { assertEventCodeAttemptsAllowed, recordFailedEventCode } from '../../utils/event-code-limits.ts'
+import { notFound } from '../../utils/errors.ts'
 
 /**
  * GET /api/events/:code

@@ -1,8 +1,8 @@
-import { revokeParticipantSession } from '../../../services/participant-session-service.js'
+import { revokeParticipantSession } from '../../../services/participant-session-service.ts'
 import {
   clearParticipantSessionCookie,
   readParticipantSessionCookie
-} from '../../../utils/participant-session-cookie.js'
+} from '../../../utils/participant-session-cookie.ts'
 
 /**
  * POST /api/auth/participant/logout

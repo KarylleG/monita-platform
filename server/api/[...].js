@@ -1,4 +1,4 @@
-import { notFound } from '../utils/errors.js'
+import { notFound } from '../utils/errors.ts'
 
 /**
  * Catch-all for unknown /api routes (and unsupported methods on known

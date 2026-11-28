@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { hashPassword, needsRehash, verifyAgainstDummy, verifyPassword } from '../server/utils/passwords.js'
+import { hashPassword, needsRehash, verifyAgainstDummy, verifyPassword } from '../server/utils/passwords.ts'
 
 describe('password hashing', () => {
   it('produces an Argon2id PHC string, not the password', async () => {

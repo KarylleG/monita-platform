@@ -7,13 +7,13 @@ import {
   findEventByJoinCode,
   getPublicEventPreview,
   listOrganizerEvents
-} from '../server/services/event-service.js'
+} from '../server/services/event-service.ts'
 import {
   getEventParticipant,
   joinEvent,
   listEventParticipants
-} from '../server/services/participant-service.js'
-import { isEventOwner } from '../server/utils/event-access.js'
+} from '../server/services/participant-service.ts'
+import { isEventOwner } from '../server/utils/event-access.ts'
 
 const options = { minimumRequired: 3 }
 // Participant accounts are only needed as { id, fullName, email } here.

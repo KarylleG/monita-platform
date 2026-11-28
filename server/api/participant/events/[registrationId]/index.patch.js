@@ -1,6 +1,6 @@
-import { updateRegistration } from '../../../../services/participant-service.js'
-import { validateRegistrationUpdate } from '../../../../utils/participant-validation.js'
-import { defineOwnedRegistrationHandler } from '../../../../utils/registration-access.js'
+import { updateRegistration } from '../../../../services/participant-service.ts'
+import { validateRegistrationUpdate } from '../../../../utils/participant-validation.ts'
+import { defineOwnedRegistrationHandler } from '../../../../utils/registration-access.ts'
 
 /**
  * PATCH /api/participant/events/:registrationId   { wishlist?, dislikes?, notes? }

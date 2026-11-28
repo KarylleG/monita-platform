@@ -1,5 +1,5 @@
 import { getRequestHeader, getRequestHost, setResponseHeaders } from 'h3'
-import { forbidden, payloadTooLarge, unsupportedMediaType } from '../utils/errors.js'
+import { forbidden, payloadTooLarge, unsupportedMediaType } from '../utils/errors.ts'
 
 /**
  * Baseline hardening for every /api request (runs before organizer auth).

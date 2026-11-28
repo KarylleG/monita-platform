@@ -13,26 +13,26 @@ exchange events and manage only the events they own. Participants join a specifi
 
 ```
 HTTP routes (server/api)            parse, validate, authenticate, authorize, call one service
-  │  utils/organizer-validation.js  registration and login input rules
-  │  utils/event-validation.js      event input rules
-  │  utils/organizer-auth.js        authentication: session cookie -> organizer (401 otherwise)
-  │  utils/event-access.js          authorization: organizer owns :eventId (404 otherwise)
-  │  utils/auth-rate-limits.js      login and registration limits
+  │  utils/organizer-validation.ts  registration and login input rules
+  │  utils/event-validation.ts      event input rules
+  │  utils/organizer-auth.ts        authentication: session cookie -> organizer (401 otherwise)
+  │  utils/event-access.ts          authorization: organizer owns :eventId (404 otherwise)
+  │  utils/auth-rate-limits.ts      login and registration limits
   ▼
 Services (server/services)          business rules, no HTTP and no storage details
-  organizer-account-service.js      register, authenticate, find organizers; strips password hashes
-  session-service.js                create, resolve, revoke sessions; enforces expiry
-  event-service.js                  events, join codes, summaries, public preview, deletion
-  participant-service.js            registration into an event, per-event lookups
-  assignment-service.js             one draw per event
+  organizer-account-service.ts      register, authenticate, find organizers; strips password hashes
+  session-service.ts                create, resolve, revoke sessions; enforces expiry
+  event-service.ts                  events, join codes, summaries, public preview, deletion
+  participant-service.ts            registration into an event, per-event lookups
+  assignment-service.ts             one draw per event
   ▼
-server/repositories/index.js        THE swap point: chooses the storage adapters
-  contracts.js                      interfaces every adapter implements (JSDoc)
-  errors.js                         UniqueConstraintError, DrawAlreadyFinalizedError
-  memory/*.js                       TEMPORARY in-memory adapters (today)
+server/repositories/index.ts        THE swap point: chooses the storage adapters
+  contracts.ts                      interfaces every adapter implements (TypeScript)
+  errors.ts                         UniqueConstraintError, DrawAlreadyFinalizedError
+  memory/*.ts                       TEMPORARY in-memory adapters (today)
 ```
 
-Services import storage only from `server/repositories/index.js`. Routes never touch repositories.
+Services import storage only from `server/repositories/index.ts`. Routes never touch repositories.
 
 ## Authentication
 
@@ -71,7 +71,7 @@ sessions is kept in `localStorage` or `sessionStorage`.
 | 30 failed participant sign-ins per client address | 15 min | 429, against guessing across many participants |
 
 The client address ignores `X-Forwarded-For` on purpose (it is trivially spoofed). Behind a trusted reverse
-proxy, change `clientAddress()` in `server/utils/auth-rate-limits.js`.
+proxy, change `clientAddress()` in `server/utils/auth-rate-limits.ts`.
 
 **CSRF:** besides `SameSite=Lax`, `server/middleware/01.security.js` rejects `POST`, `PUT`, `PATCH` and `DELETE`
 requests to `/api` whose `Origin` header names another host (403).
@@ -84,7 +84,7 @@ requests to `/api` whose `Origin` header names another host (403).
 | Personal access code | `GIFT-7319` | One participant | Signs that participant in, **together with their email**. | Hash only, `participants.access_code_hash` |
 | Organizer email + password | | One organizer | Signs the organizer in to manage their own events. | Argon2id hash |
 
-Both code types share the WORD-4DIGITS format and word list (`server/utils/memorable-codes.js`) but are kept apart:
+Both code types share the WORD-4DIGITS format and word list (`server/utils/memorable-codes.ts`) but are kept apart:
 a new personal code is never equal to any event code (and vice versa), an event code typed at participant sign-in is
 simply "incorrect", neither code works as a bearer token, and neither works at organizer sign-in.
 
@@ -102,7 +102,7 @@ simply "incorrect", neither code works as a bearer token, and neither works at o
   in *some* participant's account (and see their secret recipient) as more people register. Requiring the matching
   email means a guess has to hit one specific person.
 - After sign-in (and right after registration) the server issues a random 256-bit **participant session token**
-  (`server/services/participant-session-service.js`): hashed, 30-day expiry, revoked on sign out and on withdrawal.
+  (`server/services/participant-session-service.ts`): hashed, 30-day expiry, revoked on sign out and on withdrawal.
   This is what the browser keeps and sends as `Authorization: Bearer`, so the dashboard, editing and reveal flows are
   unchanged. The personal code itself is never accepted as a bearer token and never stored in the browser.
 
@@ -112,7 +112,7 @@ Every event has an `organizerId`, set by the server from the session when the ev
 can never choose it (unknown fields are rejected).
 
 Every route under `/api/organizer/events/:eventId/...` goes through `requireOwnedEvent()` in
-`server/utils/event-access.js`:
+`server/utils/event-access.ts`:
 
 1. Authenticate the organizer from the session cookie (401 otherwise).
 2. Load the event by id.
@@ -134,7 +134,7 @@ Participants, wishlists and draws are scoped to their event:
 ### Event access codes
 
 Every event gets a memorable access code in the format **WORD-4DIGITS**, for example `MERRY-4821`, `NOEL-2026` or
-`SANTA-5842` (`server/utils/event-codes.js`):
+`SANTA-5842` (`server/utils/event-codes.ts`):
 
 - The word comes from a fixed list of 62 short, readable festive words; the digits are four random digits
   (`crypto.randomInt`, `0000`-`9999`).
@@ -153,7 +153,7 @@ Every event gets a memorable access code in the format **WORD-4DIGITS**, for exa
 Memorable codes trade guessability for convenience: there are 620,000 possible codes, against about 10^14 for the
 previous random codes. A correctly guessed code lets someone see that event's name and date and register for it,
 nothing more. To keep guessing impractical, unknown or malformed codes on the event preview and on participant
-registration share a limit of 30 failures per client address per 15 minutes (`server/utils/event-code-limits.js`).
+registration share a limit of 30 failures per client address per 15 minutes (`server/utils/event-code-limits.ts`).
 
 ## API
 
@@ -177,7 +177,7 @@ registration share a limit of 30 failures per client address per 15 minutes (`se
 
 ## Temporary storage
 
-`server/repositories/memory/*.js` keep everything in JavaScript `Map`s:
+`server/repositories/memory/*.ts` keep everything in JavaScript `Map`s:
 
 - **Lost on restart:** accounts, sessions, events, participants and draws.
 - **Single process only:** two server instances would each have their own data and sessions.
@@ -192,19 +192,19 @@ registration share a limit of 30 failures per client address per 15 minutes (`se
 
 | Replace | With |
 | ------- | ---- |
-| `server/repositories/memory/organizer-repository.js` | Database `OrganizerRepository` |
-| `server/repositories/memory/session-repository.js` | Database (or Redis) `SessionRepository` |
-| `server/repositories/memory/event-repository.js` | Database `EventRepository` |
-| `server/repositories/memory/participant-repository.js` | Database `ParticipantRepository` |
-| `server/repositories/memory/participant-session-repository.js` | Database (or Redis) `ParticipantSessionRepository` |
-| `server/repositories/memory/assignment-repository.js` | Database `AssignmentRepository` (transactional `saveFinalized`) |
-| Exports and `STORAGE` in `server/repositories/index.js` | Database adapters, `persistent: true` |
+| `server/repositories/memory/organizer-repository.ts` | Database `OrganizerRepository` |
+| `server/repositories/memory/session-repository.ts` | Database (or Redis) `SessionRepository` |
+| `server/repositories/memory/event-repository.ts` | Database `EventRepository` |
+| `server/repositories/memory/participant-repository.ts` | Database `ParticipantRepository` |
+| `server/repositories/memory/participant-session-repository.ts` | Database (or Redis) `ParticipantSessionRepository` |
+| `server/repositories/memory/assignment-repository.ts` | Database `AssignmentRepository` (transactional `saveFinalized`) |
+| Exports and `STORAGE` in `server/repositories/index.ts` | Database adapters, `persistent: true` |
 | `runtimeConfig.public.persistentStorage` in `nuxt.config.ts` | `true` (removes the UI notices) |
-| `server/utils/rate-limiter.js` storage (optional) | Shared store such as Redis, if more than one instance runs |
+| `server/utils/rate-limiter.ts` storage (optional) | Shared store such as Redis, if more than one instance runs |
 | `server/plugins/storage-notice.js` | Delete, or keep for future non-persistent adapters |
 
 Services, routes, validation, authentication, authorization and the whole frontend stay as they are. Each
-adapter must follow `server/repositories/contracts.js`: async methods, plain copies, `null` for missing rows, and
+adapter must follow `server/repositories/contracts.ts`: async methods, plain copies, `null` for missing rows, and
 `UniqueConstraintError` for constraint violations.
 
 ### Proposed schema
@@ -290,7 +290,7 @@ draws and assignments hang off `events` with `ON DELETE CASCADE`, which matches 
 
 - Store sessions in `organizer_sessions` (or Redis with a TTL equal to `expires_at`), keyed by the token hash.
   Never store the raw token.
-- Keep the absolute expiry check in `session-service.js`; add a scheduled job (or rely on Redis TTL) that runs
+- Keep the absolute expiry check in `session-service.ts`; add a scheduled job (or rely on Redis TTL) that runs
   `deleteExpired(now)` so expired rows do not pile up.
 - With a shared store, sessions survive restarts and work across instances, and `revokeAllSessions()` can be
   used after password changes or for "sign out everywhere".

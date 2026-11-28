@@ -1,9 +1,9 @@
-import { STORAGE } from '../../../repositories/index.js'
-import { registerParticipantAccount } from '../../../services/participant-account-service.js'
-import { createParticipantSession } from '../../../services/participant-session-service.js'
-import { validateAccountRegistration } from '../../../utils/account-validation.js'
-import { clientAddress, participantRegistrationIpLimiter, rejectRateLimited } from '../../../utils/auth-rate-limits.js'
-import { writeParticipantSessionCookie } from '../../../utils/participant-session-cookie.js'
+import { STORAGE } from '../../../repositories/index.ts'
+import { registerParticipantAccount } from '../../../services/participant-account-service.ts'
+import { createParticipantSession } from '../../../services/participant-session-service.ts'
+import { validateAccountRegistration } from '../../../utils/account-validation.ts'
+import { clientAddress, participantRegistrationIpLimiter, rejectRateLimited } from '../../../utils/auth-rate-limits.ts'
+import { writeParticipantSessionCookie } from '../../../utils/participant-session-cookie.ts'
 
 /**
  * POST /api/auth/participant/register   { fullName, email, password, confirmPassword }

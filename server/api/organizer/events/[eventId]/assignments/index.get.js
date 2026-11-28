@@ -1,5 +1,5 @@
-import { getOrganizerAssignments } from '../../../../../services/assignment-service.js'
-import { defineOwnedEventHandler } from '../../../../../utils/event-access.js'
+import { getOrganizerAssignments } from '../../../../../services/assignment-service.ts'
+import { defineOwnedEventHandler } from '../../../../../utils/event-access.ts'
 
 /**
  * GET /api/organizer/events/:eventId/assignments

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it, mock } from 'node:test'
-import { createRateLimiter } from '../server/utils/rate-limiter.js'
+import { createRateLimiter } from '../server/utils/rate-limiter.ts'
 
 describe('rate limiter', () => {
   afterEach(() => mock.timers.reset())

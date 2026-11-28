@@ -1,15 +1,15 @@
-import { authenticateOrganizer } from '../../../services/organizer-account-service.js'
-import { createSession, revokeSession } from '../../../services/session-service.js'
+import { authenticateOrganizer } from '../../../services/organizer-account-service.ts'
+import { createSession, revokeSession } from '../../../services/session-service.ts'
 import {
   clientAddress,
   loginAccountLimiter,
   loginIpLimiter,
   rejectRateLimited
-} from '../../../utils/auth-rate-limits.js'
-import { getSessionTtlSeconds } from '../../../utils/config.js'
-import { invalidCredentials } from '../../../utils/errors.js'
-import { readSessionCookie, writeSessionCookie } from '../../../utils/organizer-session-cookie.js'
-import { validateOrganizerLogin } from '../../../utils/organizer-validation.js'
+} from '../../../utils/auth-rate-limits.ts'
+import { getSessionTtlSeconds } from '../../../utils/config.ts'
+import { invalidCredentials } from '../../../utils/errors.ts'
+import { readSessionCookie, writeSessionCookie } from '../../../utils/organizer-session-cookie.ts'
+import { validateOrganizerLogin } from '../../../utils/organizer-validation.ts'
 
 const TOO_MANY = 'Too many failed sign-in attempts. Please wait a few minutes and try again.'
 

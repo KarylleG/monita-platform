@@ -1,5 +1,5 @@
-import { deleteEvent } from '../../../../services/event-service.js'
-import { defineOwnedEventHandler } from '../../../../utils/event-access.js'
+import { deleteEvent } from '../../../../services/event-service.ts'
+import { defineOwnedEventHandler } from '../../../../utils/event-access.ts'
 
 /**
  * DELETE /api/organizer/events/:eventId

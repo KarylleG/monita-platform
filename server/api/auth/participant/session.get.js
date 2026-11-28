@@ -1,9 +1,9 @@
-import { resolveParticipantSession } from '../../../services/participant-session-service.js'
-import { unauthorized } from '../../../utils/errors.js'
+import { resolveParticipantSession } from '../../../services/participant-session-service.ts'
+import { unauthorized } from '../../../utils/errors.ts'
 import {
   clearParticipantSessionCookie,
   readParticipantSessionCookie
-} from '../../../utils/participant-session-cookie.js'
+} from '../../../utils/participant-session-cookie.ts'
 
 /**
  * GET /api/auth/participant/session

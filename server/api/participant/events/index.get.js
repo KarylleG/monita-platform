@@ -1,5 +1,5 @@
-import { listAccountRegistrations } from '../../../services/participant-service.js'
-import { defineParticipantHandler } from '../../../utils/participant-auth.js'
+import { listAccountRegistrations } from '../../../services/participant-service.ts'
+import { defineParticipantHandler } from '../../../utils/participant-auth.ts'
 
 /**
  * GET /api/participant/events

@@ -1,10 +1,10 @@
-import { STORAGE } from '../../../repositories/index.js'
-import { registerOrganizer } from '../../../services/organizer-account-service.js'
-import { createSession } from '../../../services/session-service.js'
-import { clientAddress, registrationIpLimiter, rejectRateLimited } from '../../../utils/auth-rate-limits.js'
-import { getSessionTtlSeconds } from '../../../utils/config.js'
-import { writeSessionCookie } from '../../../utils/organizer-session-cookie.js'
-import { validateOrganizerRegistration } from '../../../utils/organizer-validation.js'
+import { STORAGE } from '../../../repositories/index.ts'
+import { registerOrganizer } from '../../../services/organizer-account-service.ts'
+import { createSession } from '../../../services/session-service.ts'
+import { clientAddress, registrationIpLimiter, rejectRateLimited } from '../../../utils/auth-rate-limits.ts'
+import { getSessionTtlSeconds } from '../../../utils/config.ts'
+import { writeSessionCookie } from '../../../utils/organizer-session-cookie.ts'
+import { validateOrganizerRegistration } from '../../../utils/organizer-validation.ts'
 
 /**
  * POST /api/auth/organizer/register

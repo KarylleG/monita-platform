@@ -1,7 +1,7 @@
-import { createEvent, findEventById, getEventSummary } from '../../../services/event-service.js'
-import { getMinParticipants } from '../../../utils/config.js'
-import { validateEventCreation } from '../../../utils/event-validation.js'
-import { defineOrganizerHandler } from '../../../utils/organizer-auth.js'
+import { createEvent, findEventById, getEventSummary } from '../../../services/event-service.ts'
+import { getMinParticipants } from '../../../utils/config.ts'
+import { validateEventCreation } from '../../../utils/event-validation.ts'
+import { defineOrganizerHandler } from '../../../utils/organizer-auth.ts'
 
 /**
  * POST /api/organizer/events

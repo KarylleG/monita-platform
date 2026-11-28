@@ -4,7 +4,7 @@ import {
   findDerangementProblems,
   generateDerangement,
   sattoloCycle
-} from '../server/utils/derangement.js'
+} from '../server/utils/derangement.ts'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => `p${i}`)
 

@@ -1,4 +1,4 @@
-import { STORAGE } from '../repositories/index.js'
+import { STORAGE } from '../repositories/index.ts'
 
 /**
  * Warns once at start-up while the temporary in-memory storage is active,

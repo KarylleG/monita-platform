@@ -1,5 +1,5 @@
-import { getAssignmentForGiver } from '../../../../services/assignment-service.js'
-import { defineOwnedRegistrationHandler } from '../../../../utils/registration-access.js'
+import { getAssignmentForGiver } from '../../../../services/assignment-service.ts'
+import { defineOwnedRegistrationHandler } from '../../../../utils/registration-access.ts'
 
 /**
  * GET /api/participant/events/:registrationId/assignment
