@@ -263,7 +263,7 @@ onMounted(load)
             <h2 class="card-title">Delete this event</h2>
           </template>
           <p class="muted">
-            Removes the event, every participant's registration and wishlist, and the draw. Their access keys
+            Removes the event, every participant's registration and wishlist, and the draw. Their personal access codes
             stop working. This cannot be undone.
           </p>
           <template #footer>

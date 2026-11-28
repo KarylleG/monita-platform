@@ -6,11 +6,12 @@ const route = useRoute()
 const router = useRouter()
 const notify = useNotify()
 
-const token = ref('')
+const email = ref('')
+const code = ref('')
 const remember = ref(false)
 const showToken = ref(false)
 const submitting = ref(false)
-const fieldError = ref('')
+const fieldErrors = ref({})
 const formError = ref('')
 
 const redirectTo = computed(() => safeRedirect(route.query.redirect, '/dashboard'))
@@ -23,27 +24,31 @@ onMounted(() => {
 
 async function signIn() {
   if (submitting.value) return
-  fieldError.value = ''
   formError.value = ''
 
-  const value = token.value.trim()
-  if (!value) {
-    fieldError.value = 'Please paste the access key you received when you registered.'
-    return
-  }
-  if (!/^[A-Za-z0-9._~+/=-]+$/.test(value)) {
-    fieldError.value = 'That does not look like an access key. It contains only letters, numbers, - and _.'
-    return
-  }
+  // Friendly checks only; the server normalises and verifies everything.
+  const errors = {}
+  const emailProblem = validateParticipantField('email', email.value)
+  if (emailProblem) errors.email = emailProblem
+  const value = code.value.trim()
+  if (!value) errors.code = 'Please enter the personal access code you received when you registered.'
+  else if (!looksLikeMemorableCode(value)) errors.code = 'Personal access codes look like GIFT-7319: a word, a dash and four digits.'
+  fieldErrors.value = errors
+  if (Object.keys(errors).length > 0) return
 
   submitting.value = true
   try {
-    const profile = await auth.loginParticipant(value, { remember: remember.value })
+    const profile = await auth.loginParticipant(email.value, value, { remember: remember.value })
+    code.value = ''
     notify.success(`Welcome back, ${profile.fullName}!`)
     await router.replace(redirectTo.value)
   } catch (error) {
-    if (error.status === 401) {
-      fieldError.value = 'We could not find a registration with that access key. Check for typos and try again.'
+    if (error.code === 'INVALID_CREDENTIALS') {
+      formError.value = 'That email and personal access code do not match a registration. Check both for typos and try again.'
+    } else if (error.status === 429) {
+      formError.value = 'Too many attempts. For your security, sign-in is paused for a few minutes.'
+    } else if (error.code === 'VALIDATION_ERROR') {
+      fieldErrors.value = { email: error.details?.email ?? '', code: error.details?.accessCode ?? '' }
     } else {
       formError.value = error.message
     }
@@ -63,7 +68,10 @@ async function signIn() {
           <h1 class="auth-title">Welcome back!</h1>
         </div>
       </div>
-      <p class="muted">Sign in with the personal access key you received when you registered.</p>
+      <p class="muted">
+        Sign in with the email you registered with and your personal access code, for example GIFT-7319.
+        This is not the event code you used to join.
+      </p>
 
       <AlertMessage v-if="expired" tone="info" class="auth-alert">
         Your session ended. Please sign in again.
@@ -73,26 +81,38 @@ async function signIn() {
       </AlertMessage>
 
       <form class="auth-form" novalidate @submit.prevent="signIn">
+        <FormField
+          id="login-email"
+          v-model="email"
+          label="Email address"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="name@example.com"
+          :error="fieldErrors.email"
+          :disabled="submitting"
+        />
         <div class="token-field">
           <FormField
-            id="login-token"
-            v-model="token"
-            label="Access key"
+            id="login-code"
+            v-model="code"
+            label="Personal access code"
             :type="showToken ? 'text' : 'password'"
             required
             autocomplete="current-password"
-            placeholder="Paste your access key"
-            :error="fieldError"
+            placeholder="GIFT-7319"
+            :maxlength="32"
+            :error="fieldErrors.code"
             :disabled="submitting"
           />
           <button
             type="button"
             class="toggle-visibility"
             :aria-pressed="showToken ? 'true' : 'false'"
-            aria-controls="login-token"
+            aria-controls="login-code"
             @click="showToken = !showToken"
           >
-            {{ showToken ? 'Hide key' : 'Show key' }}
+            {{ showToken ? 'Hide code' : 'Show code' }}
           </button>
         </div>
 
@@ -101,7 +121,7 @@ async function signIn() {
           <span>Keep me signed in on this device</span>
         </label>
 
-        <BaseButton type="submit" size="lg" block :loading="submitting" loading-label="Checking your key…">
+        <BaseButton type="submit" size="lg" block :loading="submitting" loading-label="Checking your code…">
           Sign in
         </BaseButton>
       </form>
@@ -109,7 +129,7 @@ async function signIn() {
       <template #footer>
         <p class="auth-footer muted">
           Not registered yet? <NuxtLink to="/register">Join the exchange</NuxtLink>.
-          Lost your key? Please contact your organizer.
+          Lost your code? Please contact your organizer.
         </p>
       </template>
     </BaseCard>

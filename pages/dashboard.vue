@@ -245,7 +245,7 @@ onMounted(load)
         @confirm="withdraw"
       >
         <p>
-          This permanently removes your registration and wishlist. Your access key will stop working,
+          This permanently removes your registration and wishlist. Your personal access code will stop working,
           so you would need to register again to rejoin.
         </p>
       </ConfirmDialog>

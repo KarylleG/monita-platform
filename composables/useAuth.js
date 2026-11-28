@@ -1,10 +1,11 @@
 /**
  * Client-side session handling for both roles.
  *
- * Participants authenticate with the personal access token issued once at
- * registration. It is verified against the backend before a session starts
- * and kept in sessionStorage, or in localStorage when the participant
- * explicitly opts into "remember me on this device".
+ * Participants sign in with their email and memorable personal access code
+ * (e.g. GIFT-7319). The server answers with a random session token, which is
+ * what the browser keeps (sessionStorage, or localStorage when the
+ * participant opts into "remember me on this device") and sends as a bearer
+ * token. The personal code itself is never stored in the browser.
  *
  * Organizers sign in with email and password. The server keeps the session
  * and identifies it with an HttpOnly cookie, so the session token is never
@@ -83,15 +84,19 @@ export function useAuth() {
     participant.value = profile ?? null
   }
 
-  /** Verifies a participant access token with the backend, then signs in. */
-  async function loginParticipant(token, { remember = false } = {}) {
-    const cleaned = String(token ?? '').trim()
-    const { participant: profile } = await api.participants.me(cleaned)
-    startParticipantSession(cleaned, profile, { remember })
+  /** Signs in with email and personal access code; the server checks both. */
+  async function loginParticipant(email, accessCode, { remember = false } = {}) {
+    const { participant: profile, accessToken } = await api.participants.login({
+      email: String(email ?? '').trim(),
+      accessCode: String(accessCode ?? '')
+    })
+    startParticipantSession(accessToken, profile, { remember })
     return profile
   }
 
+  /** Forgets the session here and asks the server to revoke it (best effort). */
   function logoutParticipant() {
+    if (participantToken.value) api.participants.logout(participantToken.value).catch(() => {})
     removeStored(PARTICIPANT_STORAGE_KEY)
     participantToken.value = null
     participant.value = null

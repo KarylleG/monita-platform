@@ -83,6 +83,10 @@ export function useApi() {
   return {
     participants: {
       register: (payload) => apiRequest('/api/participants', { method: 'POST', body: payload }),
+      // { email, accessCode } -> { participant, accessToken }. The personal code is
+      // only ever sent here; later requests use the returned session token.
+      login: (payload) => apiRequest('/api/participants/login', { method: 'POST', body: payload }),
+      logout: (token) => apiRequest('/api/participants/logout', { method: 'POST', token }),
       me: (token) => apiRequest('/api/participants/me', { token }),
       update: (token, id, changes) =>
         apiRequest(`/api/participants/${encodeURIComponent(id)}`, { method: 'PATCH', body: changes, token }),

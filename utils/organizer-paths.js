@@ -9,11 +9,12 @@ export function joinEventUrl(joinCode, origin = '') {
 }
 
 /**
- * Quick client-side check that typed text has the WORD-4DIGITS shape
+ * Quick client-side check that typed text has the WORD-4DIGITS shape used by
+ * event codes (MERRY-4821) and personal access codes (GIFT-7319)
  * (e.g. "merry 4821"). Only for friendly feedback: the server normalises
  * and validates every code itself.
  */
-export function looksLikeEventCode(value) {
+export function looksLikeMemorableCode(value) {
   return /^[a-z]+[\s_-]?[0-9oil]{4}$/i.test(String(value ?? '').trim())
 }
 

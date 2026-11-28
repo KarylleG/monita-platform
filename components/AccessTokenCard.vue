@@ -2,13 +2,19 @@
 import { Check, Copy, Download, PartyPopper } from 'lucide-vue-next'
 
 /**
- * Shows the participant's access key right after registration.
- * The backend returns it exactly once and only stores its hash, so the
- * participant must save it before continuing; nothing here can recover it.
+ * Shows the participant's personal access code (e.g. GIFT-7319) right after
+ * registration. The backend returns it exactly once and only stores its
+ * hash, so the participant must save it before continuing; nothing here can
+ * recover it. Together with their email it is how they sign in later.
+ *
+ * This is NOT the event code they used to join, and the session token the
+ * browser keeps is never shown here.
  */
 const props = defineProps({
-  token: { type: String, required: true },
-  name: { type: String, required: true }
+  code: { type: String, required: true },
+  name: { type: String, required: true },
+  email: { type: String, default: '' },
+  eventName: { type: String, default: '' }
 })
 
 const emit = defineEmits(['continue'])
@@ -19,33 +25,38 @@ const saved = ref(false)
 const remember = ref(false)
 const copied = ref(false)
 
-const masked = computed(() => '•'.repeat(Math.min(props.token.length, 32)))
+const masked = computed(() => '•'.repeat(props.code.length))
 
-async function copyToken() {
+async function copyCode() {
   try {
-    await navigator.clipboard.writeText(props.token)
+    await navigator.clipboard.writeText(props.code)
     copied.value = true
-    notify.success('Access key copied to your clipboard.')
+    notify.success('Personal access code copied to your clipboard.')
     setTimeout(() => { copied.value = false }, 2500)
   } catch {
     revealed.value = true
-    notify.error('Copying is blocked in this browser. Please select the key and copy it manually.')
+    notify.error('Copying is blocked in this browser. Please select the code and copy it manually.')
   }
 }
 
-function downloadToken() {
+function downloadCode() {
   const text = [
-    'Monita Platform access key',
+    'Monita Platform personal access code',
+    '',
     `Participant: ${props.name}`,
+    ...(props.eventName ? [`Gift exchange: ${props.eventName}`] : []),
+    ...(props.email ? [`Sign-in email: ${props.email}`] : []),
+    `Personal access code: ${props.code}`,
     '',
-    props.token,
-    '',
-    'Keep this key private. You need it to sign in and see your Monito/Monita.'
+    'To sign in and reveal your Monito/Monita, open the participant sign-in page',
+    'and enter your email address together with this personal access code.',
+    'Keep it private: anyone with your email and this code can see who you are gifting.',
+    'This is not the event code you used to join the exchange.'
   ].join('\n')
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'monita-access-key.txt'
+  link.download = 'monita-personal-access-code.txt'
   link.click()
   URL.revokeObjectURL(url)
 }
@@ -57,21 +68,24 @@ function downloadToken() {
       <FestiveIllustration name="gift" :size="88" />
       <div>
         <h2>You're on the list, {{ name }}! <PartyPopper class="inline-icon" /></h2>
-        <p class="muted">Here is your personal access key. You'll use it to sign in and reveal your Monito or Monita.</p>
+        <p class="muted">
+          Here is your personal access code. Sign in later with your email address and this code to see your
+          dashboard and reveal your Monito or Monita.
+        </p>
       </div>
     </div>
 
-    <AlertMessage tone="warning" title="Save this key now">
+    <AlertMessage tone="warning" title="Save this code now">
       It is shown <strong>only once</strong> and cannot be recovered. Copy it or download it before you continue.
     </AlertMessage>
 
     <div class="token-box">
-      <label for="access-token" class="token-label">Your access key</label>
+      <label for="access-token" class="token-label">Your personal access code</label>
       <div class="token-row">
         <input
           id="access-token"
           class="token-value"
-          :value="revealed ? token : masked"
+          :value="revealed ? code : masked"
           readonly
           spellcheck="false"
           @focus="revealed && $event.target.select()"
@@ -81,12 +95,12 @@ function downloadToken() {
         </BaseButton>
       </div>
       <div class="token-actions">
-        <BaseButton variant="secondary" @click="copyToken">
+        <BaseButton variant="secondary" @click="copyCode">
           <Check v-if="copied" :size="18" />
           <Copy v-else :size="18" />
-          {{ copied ? 'Copied' : 'Copy key' }}
+          {{ copied ? 'Copied' : 'Copy code' }}
         </BaseButton>
-        <BaseButton variant="secondary" @click="downloadToken">
+        <BaseButton variant="secondary" @click="downloadCode">
           <Download :size="18" />
           Download as text file
         </BaseButton>
@@ -96,7 +110,7 @@ function downloadToken() {
     <div class="token-checks">
       <label class="check">
         <input v-model="saved" type="checkbox">
-        <span>I have saved my access key somewhere safe.</span>
+        <span>I have saved my personal access code somewhere safe.</span>
       </label>
       <label class="check">
         <input v-model="remember" type="checkbox">
@@ -146,7 +160,9 @@ function downloadToken() {
   flex: 1;
   min-width: 0;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 0.95rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   padding: 12px;
   border: 2px solid var(--border);
   border-radius: var(--radius-sm);

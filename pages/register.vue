@@ -25,7 +25,7 @@ const previewStatus = ref(0)
 const submitting = ref(false)
 const serverErrors = ref({})
 const formError = ref(null)
-const registration = ref(null) // { participant, accessToken, event } after success
+const registration = ref(null) // { participant, accessCode, accessToken, event } after success
 
 async function loadPreview() {
   registration.value = null
@@ -56,7 +56,7 @@ async function loadPreview() {
 async function findEvent() {
   const value = codeInput.value.trim()
   if (!value) codeError.value = 'Please enter the event code from your invitation.'
-  else if (!looksLikeEventCode(value)) codeError.value = 'Event codes look like MERRY-4821: a word, a dash and four digits.'
+  else if (!looksLikeMemorableCode(value)) codeError.value = 'Event codes look like MERRY-4821: a word, a dash and four digits.'
   else codeError.value = ''
   if (codeError.value) return
   if (value.toUpperCase() === code.value.toUpperCase()) return loadPreview()
@@ -77,7 +77,7 @@ async function register(payload) {
       serverErrors.value = fieldErrorsFromApi(error.details)
       formError.value = { title: 'Please check the highlighted fields', message: 'Some details need fixing before we can register you.' }
     } else if (error.code === 'EMAIL_ALREADY_REGISTERED') {
-      serverErrors.value = { email: 'This email address is already registered for this exchange. Sign in with your access key instead.' }
+      serverErrors.value = { email: 'This email address is already registered for this exchange. Sign in with your email and personal access code instead.' }
       formError.value = { title: 'Already registered', message: 'Someone has already joined this exchange with this email address.' }
     } else if (error.code === 'REGISTRATION_CLOSED') {
       formError.value = { title: 'Registration is closed', message: 'Names have already been drawn for this exchange. Please ask the organizer if you would like to join.' }
@@ -163,7 +163,7 @@ onMounted(loadPreview)
           <AlertMessage tone="info" title="Names have already been drawn">
             The organizer has already drawn names for {{ preview.name }}. Please ask them if you would still like to join.
           </AlertMessage>
-          <p class="closed-hint muted">Already registered? <NuxtLink to="/login">Sign in with your access key</NuxtLink>.</p>
+          <p class="closed-hint muted">Already registered? <NuxtLink to="/login">Sign in with your personal access code</NuxtLink>.</p>
         </template>
 
         <template v-else-if="eventState === 'ready' && !registration">
@@ -187,8 +187,10 @@ onMounted(loadPreview)
 
         <AccessTokenCard
           v-else-if="registration"
-          :token="registration.accessToken"
+          :code="registration.accessCode"
           :name="registration.participant.fullName"
+          :email="registration.participant.email"
+          :event-name="registration.event?.name ?? ''"
           @continue="continueToDashboard"
         />
       </BaseCard>
