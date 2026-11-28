@@ -3,14 +3,16 @@
  * Decorative Christmas scene for the homepage hero.
  *
  * - Illustrations drift a few pixels with the mouse (fine pointers only).
- * - Small stars twinkle around the tree.
- * - The gift floats; clicking it (or pressing Enter/Space) pops a few
- *   sparkles and shows a short festive greeting.
+ * - Small stars twinkle around the tree, whose garland lights glow softly.
+ * - The gift floats and bounces; clicking it (or pressing Enter/Space) makes
+ *   it wiggle, pops a few sparkles and shows a short festive greeting.
  *
- * Only the gift is interactive; everything else ignores the pointer. With
+ * Only the gift is interactive; everything else ignores the pointer (the page
+ * turns clicks on `data-sparkle` decorations into sparkles). With
  * prefers-reduced-motion the scene stays still, the greeting still appears.
  */
 const reducedMotion = usePrefersReducedMotion()
+const sparkles = useSparkles()
 
 const GREETINGS = [
   'Merry Christmas! 🎄',
@@ -19,10 +21,7 @@ const GREETINGS = [
   "Season's greetings! ❄️",
   'Joy to your exchange! ✨'
 ]
-const SPARKLE_COLORS = ['var(--gold-300)', 'var(--red-500)', 'var(--pink-400)', 'var(--gold-500)']
-const MAX_BURSTS = 3
 const GREETING_MS = 2600
-const BURST_MS = 900
 
 // Fixed positions so server and client render the same markup.
 const stars = [
@@ -39,36 +38,15 @@ const giftRef = ref(null)
 const greeting = ref('')
 const greetingIndex = ref(-1)
 const wiggling = ref(false)
-const bursts = ref([])
-
-const timers = new Set()
-let nextBurstId = 1
-let frameId = 0
-let pointer = null
-let parallaxQuery = null
-
-function later(callback, ms) {
-  const handle = setTimeout(() => {
-    timers.delete(handle)
-    callback()
-  }, ms)
-  timers.add(handle)
-  return handle
-}
-
 let greetingTimer = null
+
+useMouseParallax(rootRef)
 
 function openGift() {
   greetingIndex.value = (greetingIndex.value + 1) % GREETINGS.length
   greeting.value = GREETINGS[greetingIndex.value]
-  if (greetingTimer) {
-    clearTimeout(greetingTimer)
-    timers.delete(greetingTimer)
-  }
-  greetingTimer = later(() => {
-    greeting.value = ''
-    greetingTimer = null
-  }, GREETING_MS)
+  clearTimeout(greetingTimer)
+  greetingTimer = setTimeout(() => { greeting.value = '' }, GREETING_MS)
 
   if (reducedMotion.value) return
 
@@ -80,68 +58,15 @@ function openGift() {
     wiggling.value = true
   })
 
-  const id = nextBurstId++
-  const pieces = Array.from({ length: 8 }, (_, index) => {
-    const angle = (index / 8) * Math.PI * 2 + Math.random() * 0.5
-    const distance = 46 + Math.random() * 34
-    return {
-      id: index,
-      x: `${Math.round(Math.cos(angle) * distance)}px`,
-      y: `${Math.round(Math.sin(angle) * distance)}px`,
-      size: `${6 + Math.round(Math.random() * 6)}px`,
-      color: SPARKLE_COLORS[index % SPARKLE_COLORS.length]
-    }
-  })
-  bursts.value = [...bursts.value, { id, pieces }].slice(-MAX_BURSTS)
-  later(() => {
-    bursts.value = bursts.value.filter((burst) => burst.id !== id)
-  }, BURST_MS)
-}
-
-// ----- Mouse parallax ------------------------------------------------------
-
-function applyParallax() {
-  frameId = 0
-  const root = rootRef.value
-  if (!root || !pointer) return
-  const rect = root.getBoundingClientRect()
-  const clamp = (value) => Math.max(-1, Math.min(1, value))
-  const x = clamp((pointer.x - (rect.left + rect.width / 2)) / 600)
-  const y = clamp((pointer.y - (rect.top + rect.height / 2)) / 600)
-  root.style.setProperty('--px', x.toFixed(3))
-  root.style.setProperty('--py', y.toFixed(3))
-}
-
-function onPointerMove(event) {
-  if (event.pointerType !== 'mouse' || reducedMotion.value || !parallaxQuery?.matches) return
-  pointer = { x: event.clientX, y: event.clientY }
-  if (!frameId) frameId = requestAnimationFrame(applyParallax)
-}
-
-function resetParallax() {
-  rootRef.value?.style.removeProperty('--px')
-  rootRef.value?.style.removeProperty('--py')
+  const rect = giftRef.value?.getBoundingClientRect()
+  if (rect) sparkles.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.45, { count: 10, spread: 70 })
 }
 
 watch(reducedMotion, (reduced) => {
-  if (reduced) {
-    resetParallax()
-    bursts.value = []
-    wiggling.value = false
-  }
+  if (reduced) wiggling.value = false
 })
 
-onMounted(() => {
-  parallaxQuery = window.matchMedia?.('(hover: hover) and (pointer: fine)') ?? null
-  window.addEventListener('pointermove', onPointerMove, { passive: true })
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('pointermove', onPointerMove)
-  if (frameId) cancelAnimationFrame(frameId)
-  for (const handle of timers) clearTimeout(handle)
-  timers.clear()
-})
+onBeforeUnmount(() => clearTimeout(greetingTimer))
 </script>
 
 <template>
@@ -152,6 +77,7 @@ onBeforeUnmount(() => {
       v-for="(star, index) in stars"
       :key="index"
       class="star layer"
+      data-twinkle
       :style="{ top: star.top, left: star.left, animationDelay: star.delay, '--depth': '20px' }"
       :width="star.size"
       :height="star.size"
@@ -162,9 +88,9 @@ onBeforeUnmount(() => {
       <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" />
     </svg>
 
-    <FestiveIllustration name="tree" :size="220" class="art-tree layer" style="--depth: 8px" />
-    <FestiveIllustration name="ornament" :size="80" class="art-ornament layer" style="--depth: 14px" />
-    <FestiveIllustration name="snowflake" :size="56" class="art-flake layer" style="--depth: 18px" />
+    <FestiveIllustration name="tree" :size="220" twinkle class="art-tree layer" style="--depth: 8px" />
+    <FestiveIllustration name="ornament" :size="80" class="art-ornament layer" style="--depth: 14px" data-sparkle data-twinkle />
+    <FestiveIllustration name="snowflake" :size="56" class="art-flake layer" style="--depth: 18px" data-sparkle data-twinkle />
 
     <div class="gift-wrap layer" style="--depth: 12px">
       <Transition name="greeting">
@@ -181,19 +107,6 @@ onBeforeUnmount(() => {
       >
         <FestiveIllustration name="gift" :size="130" class="gift-art" />
       </button>
-      <span
-        v-for="burst in bursts"
-        :key="burst.id"
-        class="burst"
-        aria-hidden="true"
-      >
-        <span
-          v-for="piece in burst.pieces"
-          :key="piece.id"
-          class="sparkle"
-          :style="{ '--x': piece.x, '--y': piece.y, width: piece.size, height: piece.size, background: piece.color }"
-        />
-      </span>
     </div>
 
     <p class="sr-only" aria-live="polite">{{ greeting }}</p>
@@ -269,7 +182,8 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: none;
   cursor: pointer;
-  animation: bob 4s ease-in-out infinite;
+  transform-origin: 50% 90%;
+  animation: gift-bounce 4s ease-in-out infinite;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -321,24 +235,6 @@ onBeforeUnmount(() => {
 .greeting-enter-from,
 .greeting-leave-to { opacity: 0; transform: translateY(6px) scale(0.9); }
 
-.burst {
-  position: absolute;
-  top: 45%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-.sparkle {
-  position: absolute;
-  border-radius: 50%;
-  opacity: 0;
-  animation: sparkle 0.85s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-}
-
-.sparkle:nth-child(even) { border-radius: 2px; rotate: 45deg; }
-
 @media (max-width: 860px) {
   .hero-scene { min-height: 260px; }
   .hero-blob { width: 240px; height: 240px; }
@@ -354,8 +250,12 @@ onBeforeUnmount(() => {
   .gift-wrap { right: 6%; }
 }
 
-@keyframes bob {
-  50% { transform: translateY(-8px); }
+/* Float up, then land with a tiny squash-and-settle bounce. */
+@keyframes gift-bounce {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  45% { transform: translateY(-10px) scale(1, 1); }
+  82% { transform: translateY(0) scale(1.04, 0.96); }
+  90% { transform: translateY(-3px) scale(0.99, 1.01); }
 }
 
 @keyframes swing {
@@ -379,12 +279,6 @@ onBeforeUnmount(() => {
   80% { transform: rotate(2deg); }
 }
 
-@keyframes sparkle {
-  0% { opacity: 1; transform: translate(0, 0) scale(0.4); }
-  70% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .layer { translate: none; transition: none; }
 
@@ -397,6 +291,5 @@ onBeforeUnmount(() => {
   .star { opacity: 0.6; }
   .gift-art,
   .gift-button:hover .gift-art { transition: none; transform: none; }
-  .burst { display: none; }
 }
 </style>

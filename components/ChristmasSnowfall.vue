@@ -2,26 +2,37 @@
 /**
  * Gently falling snow drawn on a canvas that fills its positioned parent.
  *
- * - Flakes vary in size, opacity, speed, sway and starting position.
- * - The number of flakes scales with the area and is capped by `maxFlakes`.
+ * - Flakes vary in size, opacity, speed, sway and starting position; a few
+ *   of the larger ones are slowly turning six-armed crystals.
+ * - Flakes that drift off the bottom are recycled at the top with new values.
+ * - The number of flakes scales with the area: `maxFlakes` caps it, and
+ *   screens narrower than 640px use the lower `smallScreenMax`.
  * - A mouse moving across the page adds a soft breeze in its direction.
  * - Animation stops while the tab is hidden or the canvas is off screen.
  * - With prefers-reduced-motion the snow is drawn once and stays still.
- * - The canvas never receives pointer events, so links and buttons beneath
- *   it keep working. Everything is torn down when the component unmounts.
+ * - The canvas never receives pointer events, so links, buttons and scrolling
+ *   are unaffected. `popAt(x, y)` lets a page pop the flake under a click.
+ * - Everything is torn down when the component unmounts.
  */
 const props = defineProps({
   /** Upper bound on simultaneous flakes. */
   maxFlakes: { type: Number, default: 70 },
+  /** Upper bound on screens narrower than 640px. */
+  smallScreenMax: { type: Number, default: 28 },
   /** Flakes per 100,000 px² before the cap is applied. */
-  density: { type: Number, default: 6 }
+  density: { type: Number, default: 6 },
+  /** Share of large flakes drawn as crystals (0–1). */
+  crystalShare: { type: Number, default: 0.35 }
 })
 
 const canvasRef = ref(null)
 const reducedMotion = usePrefersReducedMotion()
 
+const CRYSTAL_MIN_RADIUS = 3.6
+
 let context = null
-let sprite = null
+let dotSprite = null
+let crystalSprite = null
 let flakes = []
 let width = 0
 let height = 0
@@ -35,12 +46,17 @@ let visibilityObserver = null
 
 const random = (min, max) => min + Math.random() * (max - min)
 
-/** Soft white dot with a faint pink halo, drawn once and reused for every flake. */
-function createSprite() {
-  const size = 32
+function createCanvas(size) {
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
+  return canvas
+}
+
+/** Soft white dot with a faint pink halo, drawn once and reused for every flake. */
+function createDotSprite() {
+  const size = 32
+  const canvas = createCanvas(size)
   const ctx = canvas.getContext('2d')
   const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
   gradient.addColorStop(0, 'rgba(255, 255, 255, 1)')
@@ -52,30 +68,70 @@ function createSprite() {
   return canvas
 }
 
+/** Six-armed snow crystal: white strokes with a soft pink outline. */
+function createCrystalSprite() {
+  const size = 48
+  const canvas = createCanvas(size)
+  const ctx = canvas.getContext('2d')
+  const centre = size / 2
+  const arm = size * 0.4
+  ctx.translate(centre, centre)
+  ctx.lineCap = 'round'
+
+  const drawArms = () => {
+    for (let index = 0; index < 6; index++) {
+      ctx.save()
+      ctx.rotate((index * Math.PI) / 3)
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, -arm)
+      ctx.moveTo(0, -arm * 0.55)
+      ctx.lineTo(-arm * 0.22, -arm * 0.78)
+      ctx.moveTo(0, -arm * 0.55)
+      ctx.lineTo(arm * 0.22, -arm * 0.78)
+      ctx.stroke()
+      ctx.restore()
+    }
+  }
+
+  ctx.strokeStyle = 'rgba(247, 143, 171, 0.45)'
+  ctx.lineWidth = 5
+  drawArms()
+  ctx.strokeStyle = 'rgba(255, 255, 255, 1)'
+  ctx.lineWidth = 2.6
+  drawArms()
+  return canvas
+}
+
 function createFlake(anywhere) {
   // Squaring the random value favours small flakes, with a few larger ones.
   const radius = 1.5 + Math.random() ** 2 * 4
+  const crystal = radius >= CRYSTAL_MIN_RADIUS && Math.random() < props.crystalShare
   return {
     x: random(0, width),
-    y: anywhere ? random(0, height) : random(-40, -radius * 2),
+    y: anywhere ? random(0, height) : random(-40, -radius * 4),
     radius,
+    crystal,
     // Bigger flakes are "closer", so they fall a little faster.
     speed: random(12, 22) + radius * 6,
     drift: random(-8, 8),
     phase: random(0, Math.PI * 2),
     swaySpeed: random(0.4, 1.1),
     swayWidth: random(4, 16),
+    rotation: random(0, Math.PI * 2),
+    spin: random(-0.6, 0.6),
     opacity: random(0.45, 0.95)
   }
 }
 
 function targetCount() {
-  return Math.min(props.maxFlakes, Math.round((width * height) / 100000 * props.density))
+  const cap = window.innerWidth < 640 ? Math.min(props.smallScreenMax, props.maxFlakes) : props.maxFlakes
+  return Math.min(cap, Math.round((width * height) / 100000 * props.density))
 }
 
 function resize() {
   const canvas = canvasRef.value
-  if (!canvas) return
+  if (!canvas || !context) return
   const rect = canvas.getBoundingClientRect()
   width = rect.width
   height = rect.height
@@ -92,13 +148,27 @@ function resize() {
   if (reducedMotion.value) draw()
 }
 
+/** Where a flake is actually drawn this frame (its x includes the sway). */
+function drawnX(flake) {
+  return flake.x + Math.sin(flake.phase) * flake.swayWidth
+}
+
 function draw() {
   context.clearRect(0, 0, width, height)
   for (const flake of flakes) {
-    const sway = Math.sin(flake.phase) * flake.swayWidth
-    const size = flake.radius * 2
+    const x = drawnX(flake)
     context.globalAlpha = flake.opacity
-    context.drawImage(sprite, flake.x + sway - flake.radius, flake.y - flake.radius, size, size)
+    if (flake.crystal) {
+      const size = flake.radius * 3.4
+      context.save()
+      context.translate(x, flake.y)
+      context.rotate(flake.rotation)
+      context.drawImage(crystalSprite, -size / 2, -size / 2, size, size)
+      context.restore()
+    } else {
+      const size = flake.radius * 2
+      context.drawImage(dotSprite, x - flake.radius, flake.y - flake.radius, size, size)
+    }
   }
   context.globalAlpha = 1
 }
@@ -113,8 +183,9 @@ function step(time) {
     flake.y += flake.speed * delta
     flake.x += (flake.drift + wind * (flake.radius / 3)) * delta
     flake.phase += flake.swaySpeed * delta
+    flake.rotation += flake.spin * delta
 
-    if (flake.y - flake.radius > height) Object.assign(flake, createFlake(false))
+    if (flake.y - flake.radius * 2 > height) Object.assign(flake, createFlake(false))
     if (flake.x < -20) flake.x = width + 10
     else if (flake.x > width + 20) flake.x = -10
   }
@@ -145,6 +216,36 @@ function onPointerMove(event) {
   targetWind = (event.clientX / window.innerWidth - 0.5) * 30
 }
 
+/**
+ * Pops the flake nearest to the viewport point (clientX, clientY), if one is
+ * close enough, and sends it back to the top. Returns the flake's viewport
+ * position so the caller can show a sparkle there, or null.
+ */
+function popAt(clientX, clientY) {
+  const canvas = canvasRef.value
+  if (!canvas || !context || !flakes.length) return null
+  const rect = canvas.getBoundingClientRect()
+  const x = clientX - rect.left
+  const y = clientY - rect.top
+  let best = null
+  let bestDistance = Infinity
+  for (const flake of flakes) {
+    const distance = Math.hypot(drawnX(flake) - x, flake.y - y)
+    const reach = Math.max(16, flake.radius * 3)
+    if (distance <= reach && distance < bestDistance) {
+      best = flake
+      bestDistance = distance
+    }
+  }
+  if (!best) return null
+  const hit = { x: rect.left + drawnX(best), y: rect.top + best.y }
+  Object.assign(best, createFlake(false))
+  if (!frameId) draw()
+  return hit
+}
+
+defineExpose({ popAt })
+
 watch(reducedMotion, (reduced) => {
   if (!context) return
   if (reduced) {
@@ -159,7 +260,8 @@ onMounted(() => {
   const canvas = canvasRef.value
   context = canvas?.getContext('2d') ?? null
   if (!context) return
-  sprite = createSprite()
+  dotSprite = createDotSprite()
+  crystalSprite = createCrystalSprite()
   resize()
 
   resizeObserver = new ResizeObserver(resize)
@@ -187,7 +289,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointermove', onPointerMove)
   flakes = []
   context = null
-  sprite = null
+  dotSprite = null
+  crystalSprite = null
 })
 </script>
 

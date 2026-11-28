@@ -10,8 +10,20 @@ defineProps({
     validator: (value) => ['gift', 'tree', 'ornament', 'snowflake', 'stocking'].includes(value)
   },
   size: { type: [Number, String], default: 120 },
-  label: { type: String, default: '' }
+  label: { type: String, default: '' },
+  /** Tree only: adds softly twinkling garland lights and a glowing star. */
+  twinkle: { type: Boolean, default: false }
 })
+
+// Garland light positions on the tree (points along its two garlands).
+const TREE_LIGHTS = [
+  { x: 43, y: 77.5, color: '#f6d48a' },
+  { x: 60.5, y: 75.5, color: '#ffffff' },
+  { x: 78, y: 79, color: '#f78fab' },
+  { x: 49, y: 53.4, color: '#ffffff' },
+  { x: 60, y: 52, color: '#f6d48a' },
+  { x: 71, y: 53.4, color: '#f78fab' }
+]
 </script>
 
 <template>
@@ -50,6 +62,13 @@ defineProps({
       <circle cx="74" cy="86" r="5" fill="#f6d48a" />
       <circle cx="60" cy="60" r="5" fill="#c8203a" />
       <circle cx="50" cy="44" r="4" fill="#f6d48a" />
+      <template v-if="twinkle">
+        <g v-for="(light, index) in TREE_LIGHTS" :key="index" class="tree-light" :style="{ animationDelay: `${index * 0.37}s` }">
+          <circle :cx="light.x" :cy="light.y" r="5" :fill="light.color" opacity="0.35" />
+          <circle :cx="light.x" :cy="light.y" r="2.2" :fill="light.color" />
+        </g>
+        <circle class="star-glow" cx="60" cy="15" r="13" fill="#f6d48a" />
+      </template>
       <path d="M60 4 L63 12 L71 12 L65 17 L67 25 L60 20 L53 25 L55 17 L49 12 L57 12 Z" fill="#f6d48a" />
     </template>
 
@@ -95,5 +114,29 @@ defineProps({
 .festive {
   display: block;
   flex: none;
+}
+
+.tree-light { animation: light-twinkle 2.2s ease-in-out infinite; }
+
+.star-glow {
+  opacity: 0.25;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-glow 3s ease-in-out infinite;
+}
+
+@keyframes light-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes star-glow {
+  0%, 100% { opacity: 0.2; transform: scale(0.85); }
+  50% { opacity: 0.55; transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-light,
+  .star-glow { animation: none; }
 }
 </style>

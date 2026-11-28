@@ -29,12 +29,61 @@ const steps = [
     text: 'Sign in with your email and password to reveal who you are gifting in each exchange, along with their wishlist and notes.'
   }
 ]
+
+// ----- Christmas interactions ------------------------------------------------
+// Decorations ignore the pointer, so clicks are handled here: a click on or
+// near a `data-sparkle` decoration wiggles it and pops sparkles; a click on
+// open background pops the nearest snowflake. Clicks on links, buttons and
+// form controls are left alone.
+const homeRef = ref(null)
+const snowRef = ref(null)
+const sparkles = useSparkles()
+useOccasionalTwinkle(homeRef)
+
+const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])'
+const DECORATION_REACH_PX = 8
+
+function decorationAt(x, y) {
+  const decorations = homeRef.value?.querySelectorAll('[data-sparkle]') ?? []
+  for (const element of decorations) {
+    const rect = element.getBoundingClientRect()
+    if (!rect.width) continue
+    const pad = DECORATION_REACH_PX
+    if (x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad) return element
+  }
+  return null
+}
+
+function onHomeClick(event) {
+  const target = event.target
+  if (!(target instanceof Element) || target.closest(INTERACTIVE)) return
+  if (window.getSelection?.()?.toString()) return
+  const { clientX: x, clientY: y } = event
+
+  const decoration = decorationAt(x, y)
+  if (decoration) {
+    wiggleElement(decoration)
+    sparkles.burst(x, y, { count: 8, spread: 50 })
+    return
+  }
+
+  // Snow is hidden behind cards and the hero's white backdrop.
+  if (target.closest('.card, .hero-blob')) return
+  const flake = snowRef.value?.popAt(x, y)
+  if (flake) sparkles.burst(flake.x, flake.y, { count: 6, spread: 26, size: 6 })
+}
 </script>
 
 <template>
-  <div>
+  <div ref="homeRef" class="home" @click="onHomeClick">
+    <!-- Snow follows the viewport down the whole page, behind every section. -->
+    <div class="snow-layer" aria-hidden="true">
+      <div class="snow-viewport">
+        <ChristmasSnowfall ref="snowRef" />
+      </div>
+    </div>
+
     <section class="hero" aria-labelledby="hero-title">
-      <ChristmasSnowfall />
       <div class="container hero-inner">
         <div class="hero-copy">
           <span class="eyebrow">Monito-Monita · Secret Santa</span>
@@ -65,6 +114,7 @@ const steps = [
     </section>
 
     <section id="how-it-works" class="how container page" aria-labelledby="how-title">
+      <FloatingDecorations preset="steps" />
       <div class="section-heading">
         <span class="eyebrow">How it works</span>
         <h2 id="how-title">Four cozy steps to the perfect exchange</h2>
@@ -76,7 +126,14 @@ const steps = [
           <BaseCard padding="md" as="div" class="step-card">
             <div class="step-top">
               <span class="step-number" aria-hidden="true">{{ index + 1 }}</span>
-              <FestiveIllustration :name="step.art" :size="56" />
+              <FestiveIllustration
+                :name="step.art"
+                :size="56"
+                class="step-art"
+                :style="{ animationDelay: `${index * -1.1}s` }"
+                data-sparkle
+                data-twinkle
+              />
             </div>
             <h3>{{ step.title }}</h3>
             <p class="muted">{{ step.text }}</p>
@@ -86,8 +143,9 @@ const steps = [
     </section>
 
     <section class="container cta-wrap" aria-labelledby="cta-title">
+      <FloatingDecorations preset="cta" />
       <BaseCard padding="lg" ribbon class="cta">
-        <FestiveIllustration name="stocking" :size="96" />
+        <FestiveIllustration name="stocking" :size="96" class="cta-art" data-sparkle data-twinkle />
         <div class="cta-copy">
           <h2 id="cta-title">Ready to join the fun?</h2>
           <p class="muted">
@@ -103,10 +161,32 @@ const steps = [
         </div>
       </BaseCard>
     </section>
+
+    <SparkleLayer />
   </div>
 </template>
 
 <style scoped>
+/* Stacking: section backgrounds < snow < section content. */
+.home {
+  position: relative;
+  isolation: isolate;
+}
+
+.snow-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.snow-viewport {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
 .hero {
   position: relative;
   overflow: hidden;
@@ -116,6 +196,7 @@ const steps = [
 
 .hero-inner {
   position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: 1.15fr 1fr;
   align-items: center;
@@ -165,7 +246,11 @@ const steps = [
 .cta-arrow:hover .lucide,
 .cta-arrow:focus-visible .lucide { transform: translateX(4px); }
 
-.how { padding-top: clamp(24px, 4vw, 48px); }
+.how {
+  position: relative;
+  z-index: 2;
+  padding-top: clamp(24px, 4vw, 48px);
+}
 
 .section-heading {
   text-align: center;
@@ -214,7 +299,21 @@ const steps = [
 
 .step-card p { margin: 0; }
 
-.cta-wrap { padding-bottom: clamp(48px, 8vw, 88px); }
+.cta-wrap {
+  position: relative;
+  z-index: 2;
+  padding-bottom: clamp(48px, 8vw, 88px);
+}
+
+/* Step and call-to-action illustrations float gently and perk up on hover. */
+.step-art,
+.cta-art {
+  animation: art-float 4.5s ease-in-out infinite;
+  transition: rotate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.step-card:hover .step-art { rotate: -10deg; scale: 1.12; }
+.cta:hover .cta-art { rotate: 8deg; scale: 1.06; }
 
 .cta {
   display: flex;
@@ -270,5 +369,15 @@ const steps = [
 
   .step-card,
   .step-card:hover { transition: none; transform: none; }
+
+  .step-art,
+  .cta-art { animation: none; transition: none; }
+  .step-card:hover .step-art,
+  .cta:hover .cta-art { rotate: none; scale: none; }
+}
+
+@keyframes art-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 </style>
