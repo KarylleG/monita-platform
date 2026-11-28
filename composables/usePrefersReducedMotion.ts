@@ -1,3 +1,5 @@
+import type { DeepReadonly, Ref } from 'vue'
+
 /**
  * Reactive `prefers-reduced-motion: reduce` flag for components that animate
  * with JavaScript (CSS animations are already covered in main.css).
@@ -6,11 +8,11 @@
  * operating-system setting live. The media query listener is removed when the
  * calling component unmounts.
  */
-export function usePrefersReducedMotion() {
+export function usePrefersReducedMotion(): DeepReadonly<Ref<boolean>> {
   const reduced = ref(false)
-  let query = null
+  let query: MediaQueryList | null = null
 
-  const update = () => {
+  const update = (): void => {
     reduced.value = Boolean(query?.matches)
   }
 

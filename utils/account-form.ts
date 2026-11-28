@@ -1,14 +1,28 @@
+import type { AccountRegistrationInput } from '~~/shared/types/api'
+import type { FormErrors } from './participant-form'
+import { validateParticipantField } from './participant-form'
+
 /**
  * Client-side account rules for organizer AND participant registration (two
  * separate kinds of account that share the same field rules).
  *
- * They mirror server/utils/account-validation.js for instant feedback; the
+ * They mirror server/utils/account-validation.ts for instant feedback; the
  * backend re-validates every request and its answer always wins.
  */
 export const ACCOUNT_PASSWORD_RULES = Object.freeze({ min: 10, max: 128 })
 
+export type AccountFormValues = AccountRegistrationInput
+export type AccountField = keyof AccountFormValues
+
+/** One line of the checklist shown under the password field. */
+export interface PasswordCheck {
+  id: 'length' | 'letter' | 'number'
+  label: string
+  met: boolean
+}
+
 /** Checklist shown under the password field. */
-export function passwordChecks(password) {
+export function passwordChecks(password: unknown): PasswordCheck[] {
   const value = String(password ?? '')
   return [
     { id: 'length', label: `At least ${ACCOUNT_PASSWORD_RULES.min} characters`, met: value.length >= ACCOUNT_PASSWORD_RULES.min },
@@ -17,13 +31,13 @@ export function passwordChecks(password) {
   ]
 }
 
-export function emptyAccountForm() {
+export function emptyAccountForm(): AccountFormValues {
   return { fullName: '', email: '', password: '', confirmPassword: '' }
 }
 
 /** Returns { field: message } for every problem in a registration form. */
-export function validateAccountForm(form) {
-  const errors = {}
+export function validateAccountForm(form: AccountFormValues): FormErrors<AccountField> {
+  const errors: FormErrors<AccountField> = {}
   const nameProblem = validateParticipantField('fullName', form.fullName)
   if (nameProblem) errors.fullName = nameProblem
   const emailProblem = validateParticipantField('email', form.email)

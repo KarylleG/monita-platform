@@ -51,7 +51,7 @@ pages/                    index, register, login, dashboard, reveal, organizer/{
 components/               Reusable UI (buttons, fields, cards, modals, alerts, illustrations, domain cards)
 composables/              useApi (API client), useAuth (sessions), useNotify (toasts)
 middleware/               participant, organizer and organizer-guest route guards
-plugins/auth.client.js    Restores a participant session and checks for an organizer session
+plugins/auth.client.ts    Restores a participant session and checks for an organizer session
 utils/                    Form validation, formatting and safe-redirect helpers
 assets/css/main.css       Design tokens and base styles
 e2e/                      Browser end-to-end suites (headless Edge/Chrome over DevTools)
