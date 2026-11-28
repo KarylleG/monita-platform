@@ -1,115 +1,289 @@
-# Part 1 test results
+# Backend test results
 
-Run on 2026-11-22 with Node.js 26.12.1, Nuxt 3.21.11 (Nitro 2.13.6) and Bruno CLI 4.3.0, on Windows 10.
+Run on 2026-11-28 with Node.js 26.12.1, Nuxt 3.21.11, Bruno CLI 4.3.0 and headless Microsoft Edge on Windows 10, against the **production build** (`npm run build`, then
+`NODE_ENV=production PORT=3001 node .output/server/index.mjs`), so session cookies carried the `Secure` flag.
 
-| Suite                                  | Command                 | Result                          |
-| -------------------------------------- | ----------------------- | ------------------------------- |
-| Unit tests (assignment algorithm)      | `npm run test:unit`     | **8 / 8 passed**                |
-| Bruno API collection (dev server)      | `npm run test:api`      | **56 / 56 requests, 77 / 77 tests passed** |
-| Bruno API collection, re-run on the same server | `npm run test:api` | **56 / 56 requests, 77 / 77 tests passed** |
-| Bruno API collection (production build) | `npm run build`, `node .output/server/index.mjs`, then `npm run test:api -- --env-var baseUrl=http://localhost:3001` | **56 / 56 requests, 77 / 77 tests passed** |
+> All API tests run against the TEMPORARY in-memory storage adapter. They prove behaviour, not persistence.
+> Checks that need a database are listed as pending in [ORGANIZER_ACCOUNTS.md](ORGANIZER_ACCOUNTS.md#tests-and-what-they-rely-on).
 
-## Unit tests (`tests/derangement.test.js`)
+| Suite | Command | Result |
+| ----- | ------- | ------ |
+| Unit tests | `npm run test:unit` | **39 / 39 passed** |
+| Bruno API collection | `npm run test:api -- --env-var baseUrl=http://localhost:3001` | **114 / 114 requests, 218 / 218 tests passed** |
+| Bruno API collection, re-run on the same server | same | **114 / 114 requests, 218 / 218 tests passed** |
+| Production build | `npm run build` | Built with no warnings |
 
-| Test                                                         | Result |
-| ------------------------------------------------------------ | ------ |
-| Satisfies every invariant for group sizes 2–50 (200 runs each) | pass |
-| Never assigns anyone to themselves (5000 runs, n = 3)        | pass   |
-| Every participant has exactly one recipient and one giver    | pass   |
-| Uniform over all 9 derangements of 4 participants (45,000 runs, within ±10%) | pass |
-| Falls back to a valid single cycle when attempts run out     | pass   |
-| Rejects fewer than two participants and duplicate ids        | pass   |
-| Sattolo's algorithm never leaves an element in place         | pass   |
-| Invariant checker reports self-assignment and duplicate recipients | pass |
+The collection was also run twice against `npm run dev` during development with the same result.
+
+## Unit tests (`tests/`)
+
+### generateDerangement (`tests/derangement.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Satisfies every invariant for group sizes 2 to 50 | pass |
+| Never assigns anyone to themselves | pass |
+| Gives every participant exactly one recipient and one giver | pass |
+| Is uniform over all 9 derangements of 4 participants | pass |
+| Falls back to a valid single cycle when attempts are exhausted | pass |
+| Rejects fewer than two participants and duplicate ids | pass |
+
+### sattoloCycle (`tests/derangement.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Never leaves an element in place | pass |
+
+### findDerangementProblems (`tests/derangement.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Reports self-assignment and duplicate recipients | pass |
+
+### event ownership (`tests/event-ownership.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Only the creator owns an event | pass |
+| Lists only the organizer’s own events | pass |
+| Keeps participants inside their event | pass |
+| Allows the same email in different events but not twice in one | pass |
+| Rejects unknown event codes | pass |
+| Normalises join codes and previews only public fields | pass |
+| Deleting an event removes its participants | pass |
+
+### organizer validation (`tests/organizer-accounts.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Accepts a valid registration and normalises the email | pass |
+| Reports every missing field | pass |
+| Rejects short passwords and passwords without a number | pass |
+| Rejects a mismatched confirmation and the email as password | pass |
+| Rejects server-owned fields | pass |
+| Does not trim passwords on login | pass |
+
+### organizer account service (`tests/organizer-accounts.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Registers without exposing the password hash | pass |
+| Rejects a duplicate email with 409 | pass |
+| Authenticates only with the right password | pass |
+
+### password hashing (`tests/passwords.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Produces an Argon2id PHC string, not the password | pass |
+| Uses a fresh salt for every hash | pass |
+| Verifies the right password and rejects others | pass |
+| Returns false instead of throwing for malformed input | pass |
+| Refuses to hash empty or oversized passwords | pass |
+| Flags hashes made with weaker parameters | pass |
+| Dummy verification always fails | pass |
+
+### rate limiter (`tests/rate-limiter.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Blocks after the limit and reports when to retry | pass |
+| Keeps keys independent | pass |
+| Opens again when the window ends or the key is reset | pass |
+| Stays within its key budget | pass |
+
+### organizer sessions (`tests/sessions.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Issues an opaque token that resolves to the organizer | pass |
+| Rejects unknown, empty and oversized tokens | pass |
+| Expires exactly at expiresAt and stays gone | pass |
+| Revokes one session or all sessions of an organizer | pass |
 
 ## Bruno collection (`bruno/`)
 
-These are the actual response statuses from `bruno/results/latest.json`.
+Actual response statuses from `bruno/results/latest.json`. The runner uses `--disable-cookies`; organizer
+requests send their session cookie explicitly.
 
 ### 01 Health
 
-| Request      | Status | Tests |
-| ------------ | ------ | ----- |
-| Health check | 200    | 2/2   |
+Independent of storage.
 
-### 02 Participants
+| Request | Status | Tests |
+| ------- | ------ | ----- |
+| Health check | 200 | 2/2 |
 
-| Request                                   | Status | Tests |
-| ----------------------------------------- | ------ | ----- |
-| Register participant successfully         | 201    | 4/4   |
-| Reject registration with missing fields   | 400    | 3/3   |
-| Reject registration with invalid email    | 400    | 1/1   |
-| Reject server owned fields (`id`, `tokenHash`) | 400 | 1/1  |
-| Reject duplicate email (different case)   | 409    | 1/1   |
-| Retrieve own participant                  | 200    | 2/2   |
-| Retrieve own profile via `me`             | 200    | 1/1   |
-| Update participant                        | 200    | 3/3   |
-| Reject invalid update                     | 400    | 1/1   |
-| Register temporary participant            | 201    | 1/1   |
-| Reject update to a taken email            | 409    | 1/1   |
-| Delete participant                        | 204    | 1/1   |
-| Deleted participant token is rejected     | 401    | 1/1   |
+### 02 Organizer accounts
 
-### 03 Randomization
+Runs against the temporary in-memory storage adapter.
 
-| Request                                              | Status | Tests |
-| ---------------------------------------------------- | ------ | ----- |
-| Organizer checks registration count                  | 200    | 2/2   |
-| Reject randomization with insufficient participants  | 422    | 2/2   |
-| No assignment before randomization                   | 404    | 1/1   |
-| Register Ben / Cara / Dan                            | 201    | 3/3   |
-| Randomize assignments successfully                   | 201    | 3/3   |
-| Verify no self assignment                            | 200    | 2/2   |
-| Verify no duplicate recipients                       | 200    | 2/2   |
-| Verify every participant receives exactly one giver  | 200    | 2/2   |
-| Prevent rerandomization                              | 409    | 1/1   |
-| Assignments unchanged after rerandomization attempt  | 200    | 1/1   |
-| Registration closed while finalized                  | 409    | 1/1   |
-| Withdrawal blocked while finalized                   | 409    | 1/1   |
-| Participant views own assignment                     | 200    | 3/3   |
-| Reset assignments successfully                       | 200    | 1/1   |
-| Assignment gone after reset                          | 404    | 1/1   |
-| Reject reset without assignments                     | 409    | 1/1   |
-| Randomize again after reset                          | 201    | 2/2   |
+| Request | Status | Tests |
+| ------- | ------ | ----- |
+| Register organizer successfully | 201 | 5/5 |
+| Reject duplicate email | 409 | 3/3 |
+| Reject missing fields | 400 | 4/4 |
+| Reject invalid email | 400 | 2/2 |
+| Reject weak password | 400 | 2/2 |
+| Reject password without a number | 400 | 2/2 |
+| Reject mismatched confirmation | 400 | 2/2 |
+| Reject server owned fields | 400 | 2/2 |
+| Register a second organizer | 201 | 1/1 |
 
-### 04 Security
+### 03 Organizer sessions
 
-| Request                                                   | Status | Tests |
-| --------------------------------------------------------- | ------ | ----- |
-| Organizer endpoint without credentials                    | 401    | 2/2   |
-| Organizer endpoint with wrong key                         | 401    | 1/1   |
-| Participant token cannot list participants                | 401    | 1/1   |
-| Participant cannot trigger randomization                  | 401    | 1/1   |
-| Participant cannot reset assignments                      | 401    | 1/1   |
-| Draw survives unauthorized reset attempt                  | 200    | 1/1   |
-| Organizer path variants (`/API//Organizer/...`) are protected | 401 | 1/1  |
-| Assignment without token                                  | 401    | 1/1   |
-| Assignment with invalid token                             | 401    | 1/1   |
-| Participant cannot view another participant's assignment  | 403    | 2/2   |
-| Participant cannot view another participant's profile     | 403    | 1/1   |
-| Participant cannot update another participant             | 403    | 1/1   |
-| Participant cannot delete another participant             | 403    | 1/1   |
-| Other participant's data is unchanged                     | 200    | 1/1   |
-| No public participant listing                             | 404    | 1/1   |
-| No public assignment listing                              | 404    | 1/1   |
-| Reject non JSON request body                              | 415    | 1/1   |
+Runs against the temporary in-memory storage adapter.
 
-### 05 Cleanup
+| Request | Status | Tests |
+| ------- | ------ | ----- |
+| Sign in with correct credentials | 200 | 4/4 |
+| Session validation returns the organizer | 200 | 3/3 |
+| Session expires after its fixed lifetime | 200 | 3/3 |
+| Reject wrong password | 401 | 3/3 |
+| Unknown email gets the same answer | 401 | 3/3 |
+| Reject invalid login body | 400 | 2/2 |
+| Access without authentication | 401 | 3/3 |
+| Session validation without a cookie | 401 | 2/2 |
+| Reject a forged session cookie | 401 | 2/2 |
+| Reject the retired shared organizer key | 401 | 2/2 |
+| Failed sign-in attempt 1 | 401 | 1/1 |
+| Failed sign-in attempt 2 | 401 | 1/1 |
+| Failed sign-in attempt 3 | 401 | 1/1 |
+| Failed sign-in attempt 4 | 401 | 1/1 |
+| Failed sign-in attempt 5 | 401 | 1/1 |
+| Sixth attempt is rate limited | 429 | 3/3 |
+| Rate limit does not affect other accounts | 200 | 1/1 |
+| Log out | 204 | 2/2 |
+| Session is rejected after logout | 401 | 1/1 |
+| Logged out session cannot reach organizer data | 401 | 1/1 |
+| Log out without a session | 204 | 1/1 |
+| Sign in again | 200 | 1/1 |
 
-| Request                              | Status | Tests |
-| ------------------------------------ | ------ | ----- |
-| Reset assignments                    | 200    | 1/1   |
-| Delete Ana / Ben / Cara / Dan        | 204    | 4/4   |
-| Registration count is back to zero   | 200    | 1/1   |
+### 04 Events
 
-## Manual checks with curl
+Runs against the temporary in-memory storage adapter.
 
-| Scenario                                          | Server     | Observed response |
-| ------------------------------------------------- | ---------- | ----------------- |
-| `NUXT_ORGANIZER_API_KEY` unset, organizer request | production | 503 `SERVICE_UNAVAILABLE`, which fails closed |
-| `NUXT_ORGANIZER_API_KEY=short-key`, used as the bearer | production | 503 (keys under 32 characters are refused) |
-| `NUXT_MIN_PARTICIPANTS=1`                         | production | `minimumRequired: 3` (clamped) |
-| Malformed JSON body                               | production | 400 `Invalid JSON body`, no stack trace |
-| 20 KB request body                                | dev        | 413 `PAYLOAD_TOO_LARGE` |
-| `/api/%6Frganizer/...` without a key              | dev        | 401 |
-| Unknown `/api/*` route                            | dev        | JSON 404 (does not fall through to the page renderer) |
+| Request | Status | Tests |
+| ------- | ------ | ----- |
+| Create event | 201 | 4/4 |
+| Reject invalid event data | 400 | 2/2 |
+| Create event without a session | 401 | 1/1 |
+| List own events | 200 | 2/2 |
+| View own event | 200 | 2/2 |
+| Public event preview | 200 | 2/2 |
+| Event code ignores case and dashes | 200 | 1/1 |
+| Unknown event code | 404 | 2/2 |
+| Second organizer creates their own event | 201 | 1/1 |
+
+### 05 Participants
+
+Runs against the temporary in-memory storage adapter.
+
+| Request | Status | Tests |
+| ------- | ------ | ----- |
+| Register participant successfully | 201 | 4/4 |
+| Reject registration with missing fields | 400 | 3/3 |
+| Reject registration with invalid email | 400 | 2/2 |
+| Reject server owned fields | 400 | 2/2 |
+| Reject duplicate email in the same event | 409 | 2/2 |
+| Same email may join another event | 201 | 2/2 |
+| Reject unknown event code | 404 | 2/2 |
+| Retrieve own participant | 200 | 2/2 |
+| Retrieve own profile via me | 200 | 2/2 |
+| Update participant | 200 | 2/2 |
+| Reject invalid update | 400 | 2/2 |
+| Participants cannot switch events | 400 | 2/2 |
+| Register temporary participant | 201 | 1/1 |
+| Reject update to a taken email | 409 | 2/2 |
+| Delete participant | 204 | 1/1 |
+| Deleted participant token is rejected | 401 | 2/2 |
+
+### 06 Randomization
+
+Runs against the temporary in-memory storage adapter.
+
+| Request | Status | Tests |
+| ------- | ------ | ----- |
+| Organizer checks registration count | 200 | 3/3 |
+| Reject randomization with insufficient participants | 422 | 3/3 |
+| No assignment before randomization | 404 | 1/1 |
+| Register Ben | 201 | 1/1 |
+| Register Cara | 201 | 1/1 |
+| Register Dan | 201 | 1/1 |
+| Randomize assignments successfully | 201 | 3/3 |
+| Verify no self assignment | 200 | 2/2 |
+| Verify no duplicate recipients | 200 | 1/1 |
+| Verify every participant receives exactly one giver | 200 | 1/1 |
+| Prevent rerandomization | 409 | 2/2 |
+| Assignments unchanged after rerandomization attempt | 200 | 1/1 |
+| Registration closed while finalized | 409 | 2/2 |
+| Event preview shows registration closed | 200 | 2/2 |
+| Other events stay open | 200 | 2/2 |
+| Withdrawal blocked while finalized | 409 | 2/2 |
+| Participant views own assignment | 200 | 3/3 |
+| Reset assignments successfully | 200 | 2/2 |
+| Assignment gone after reset | 404 | 1/1 |
+| Reject reset without assignments | 409 | 2/2 |
+| Randomize again after reset | 201 | 2/2 |
+
+### 07 Security and ownership
+
+Runs against the temporary in-memory storage adapter.
+
+| Request | Status | Tests |
+| ------- | ------ | ----- |
+| Organizer endpoint without a session | 401 | 3/3 |
+| Participant token cannot list participants | 401 | 2/2 |
+| Participant cannot trigger randomization | 401 | 1/1 |
+| Participant cannot reset assignments | 401 | 1/1 |
+| Draw survives unauthorized reset attempts | 200 | 1/1 |
+| Organizer path variants are also protected | 401 | 2/2 |
+| Other organizer cannot view the event | 404 | 3/3 |
+| Other organizer cannot list its participants | 404 | 3/3 |
+| Other organizer cannot view a participant or wishlist | 404 | 3/3 |
+| Other organizer cannot view secret assignments | 404 | 3/3 |
+| Other organizer cannot run the draw | 404 | 2/2 |
+| Other organizer cannot reset the draw | 404 | 2/2 |
+| Other organizer cannot delete the event | 404 | 2/2 |
+| Event is untouched after foreign attempts | 200 | 2/2 |
+| Organizers only list their own events | 200 | 2/2 |
+| Participants of another event are not reachable | 404 | 2/2 |
+| Cross-site requests are rejected | 403 | 2/2 |
+| Assignment without token | 401 | 2/2 |
+| Assignment with invalid token | 401 | 1/1 |
+| Participant cannot view another participant's assignment | 403 | 3/3 |
+| Participant cannot view another participant's profile | 403 | 1/1 |
+| Participant cannot update another participant | 403 | 1/1 |
+| Participant cannot delete another participant | 403 | 1/1 |
+| Other participant's data is unchanged | 200 | 1/1 |
+| No public participant listing | 404 | 2/2 |
+| No public assignment listing | 404 | 2/2 |
+| No public event listing | 404 | 2/2 |
+| Reject non JSON request body | 415 | 2/2 |
+
+### 08 Cleanup
+
+Removes the events this run created. Organizer accounts stay in memory until the server restarts (no account deletion yet).
+
+| Request | Status | Tests |
+| ------- | ------ | ----- |
+| Delete event | 204 | 1/1 |
+| Deleted event is gone | 404 | 2/2 |
+| Deleted event's participant tokens stop working | 401 | 1/1 |
+| Delete second organizer event | 204 | 1/1 |
+| Log out first organizer | 204 | 1/1 |
+| Log out second organizer | 204 | 1/1 |
+| Organizer accounts remain until restart | 200 | 1/1 |
+| Final log out | 204 | 1/1 |
+
+## Manual checks
+
+| Scenario | Server | Observed response |
+| -------- | ------ | ----------------- |
+| Start-up | production | Logs `[monita] Using TEMPORARY in-memory storage (development only)...` |
+| Organizer registration | production | `Set-Cookie: monita_organizer_session=...; Max-Age=28799; Path=/; Expires=...; HttpOnly; Secure; SameSite=Lax` |
+| Organizer registration | dev | Same cookie without `Secure` (plain http://localhost) |
+| Old shared key from `.env` sent as `Authorization: Bearer` | dev | 401 |
+| `POST /api/auth/organizer/logout` with `Origin: https://evil.example` | dev | 403 `Cross-site requests are not allowed` |
+| Organizer account after editing server code | dev | Gone (dev-server reload clears the in-memory storage, as documented) |
+| Second organizer requests another organizer's event, participants, draw, reset, delete | dev | 404 for every one; the owner still gets 200 |

@@ -1,40 +1,43 @@
 # monita-platform
 A web-based gift exchange management platform for participant registration, wishlist management, randomized assignments, and organizer administration.
 
-> **Status:** Nuxt 3 + Nitro API (in-memory storage) with a complete pastel Christmas-themed frontend:
-> landing page, registration, participant dashboard and assignment reveal, and an organizer dashboard.
+> **Status:** Nuxt 3 + Nitro API with a pastel Christmas-themed frontend. Organizers have their own accounts
+> and run several events each; participants join an event with its invite link.
+>
+> **No database yet.** Organizer accounts, sessions, events, participants and draws live in **temporary
+> in-memory storage** and are lost whenever the server restarts. See
+> [docs/ORGANIZER_ACCOUNTS.md](docs/ORGANIZER_ACCOUNTS.md) for the design and the database integration plan.
 
 ## Getting started
 
-Requirements: Node.js `^20.19.0 || >=22.12.0`.
+Requirements: Node.js `>=24.7` (organizer passwords use the built-in `crypto.argon2`).
 
 ```bash
 npm install
-cp .env.example .env          # then set NUXT_ORGANIZER_API_KEY (32+ chars)
+cp .env.example .env          # optional: the defaults work for development
 npm run dev                   # http://localhost:3000
 ```
 
-Generate an organizer key with:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-```
+Open `/organizer/register` to create an organizer account, create an event, and share its invite link.
 
 | Script              | Purpose                                                      |
 | ------------------- | ------------------------------------------------------------ |
 | `npm run dev`       | Start the Nuxt dev server                                    |
 | `npm run build`     | Production build (`node .output/server/index.mjs` to run it) |
 | `npm run preview`   | Preview the production build                                 |
-| `npm run test:unit` | Unit tests for the assignment algorithm (`node --test`)      |
+| `npm run test:unit` | Unit tests: draw algorithm, passwords, sessions, ownership   |
 | `npm run test:api`  | Run the Bruno collection against a running server            |
 | `npm run test:e2e`  | Run the browser end-to-end suites against a running server   |
 
 ### Configuration
 
-| Variable                 | Default | Description                                                                                        |
-| ------------------------ | ------- | -------------------------------------------------------------------------------------------------- |
-| `NUXT_ORGANIZER_API_KEY` | (empty) | Organizer bearer key. If it is unset or shorter than 32 characters, organizer endpoints return 503. |
-| `NUXT_MIN_PARTICIPANTS`  | `3`     | Minimum participants needed to draw. Values below 3 are clamped to 3.                              |
+| Variable                             | Default | Description                                                                 |
+| ------------------------------------ | ------- | --------------------------------------------------------------------------- |
+| `NUXT_MIN_PARTICIPANTS`              | `3`     | Minimum participants needed to draw an event. Values below 3 become 3.       |
+| `NUXT_ORGANIZER_SESSION_TTL_MINUTES` | `480`   | Organizer session lifetime (absolute), 1 minute to 7 days.                   |
+| `NUXT_SESSION_COOKIE_SECURE`         | (empty) | `true`/`false`; empty means the session cookie is `Secure` in production only. |
+
+The shared `NUXT_ORGANIZER_API_KEY` is no longer used and can be removed from existing `.env` files.
 
 ## Project structure
 
@@ -42,29 +45,34 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 nuxt.config.js            Nuxt config, runtime config, route rules, error-handler registration
 app.vue, error.vue        App root and the festive 404/500 page
 layouts/default.vue       Navbar, footer, skip link, toasts, route announcer
-pages/                    index, register, login, dashboard, reveal, organizer/{login,index,participants,assignments,complete}
+pages/                    index, register, login, dashboard, reveal, organizer/{login,register,index},
+                          organizer/events/[eventId]/{index,participants,assignments,complete}
 components/               Reusable UI (buttons, fields, cards, modals, alerts, illustrations, domain cards)
 composables/              useApi (API client), useAuth (sessions), useNotify (toasts)
-middleware/               participant and organizer route guards
-plugins/auth.client.js    Restores a saved session before the first navigation
+middleware/               participant, organizer and organizer-guest route guards
+plugins/auth.client.js    Restores a participant session and checks for an organizer session
 utils/                    Form validation, formatting and safe-redirect helpers
 assets/css/main.css       Design tokens and base styles
 e2e/                      Browser end-to-end suites (headless Edge/Chrome over DevTools)
 server/
   api/                    HTTP layer: parse, validate, authorize, call services
+    auth/organizer/       Organizer register, login, logout, session
+    events/[code].get.js  Public event preview for the join page
     participants/         Participant self-service endpoints
-    organizer/            Organizer-only endpoints
+    organizer/events/     Organizer event endpoints (ownership-checked)
     [...].js              JSON 404 for unknown /api routes
     health.get.js
   services/               Business logic (no HTTP parsing, no storage details)
-  repositories/           In-memory storage behind an async interface (swap for a DB in Part 2)
-  middleware/             01.security (headers, body limits) and 02.organizer-auth
-  utils/                  Validation, email, tokens, auth helpers, errors, config, derangement
+  repositories/           Storage contracts, the adapter index and TEMPORARY in-memory adapters
+  plugins/                Start-up warning while storage is not persistent
+  middleware/             01.security (headers, origin check, body limits) and 02.organizer-auth
+  utils/                  Validation, passwords, sessions cookie, auth, ownership, rate limits, errors, config
   error-handler.js        Sanitized JSON errors for /api
 tests/                    Unit tests (node:test)
 bruno/                    Bruno API collection
-scripts/run-api-tests.mjs Runs the Bruno collection with the organizer key from .env
+scripts/run-api-tests.mjs Runs the Bruno collection (no secrets needed)
 scripts/run-e2e-tests.mjs Runs the browser suites in e2e/
+docs/ORGANIZER_ACCOUNTS.md Organizer accounts, sessions, ownership and the database plan
 docs/TEST_RESULTS.md      Verified backend test results
 docs/FRONTEND_TEST_RESULTS.md Verified frontend test results
 ```
@@ -77,27 +85,30 @@ Plain JavaScript Vue single-file components with scoped CSS, so there are no UI 
 | Page                       | Who         | What it does                                                                                    |
 | -------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
 | `/`                        | Everyone    | Hero, how it works, get started                                                                 |
-| `/register`                | Everyone    | Registration form, then the one-time access key (copy, download, "I saved it" confirmation)     |
+| `/register?code=…`         | Everyone    | Event preview, registration form, then the one-time access key; asks for a code if none is given |
 | `/login`                   | Participant | Sign in with the access key, optional "keep me signed in on this device"                        |
-| `/dashboard`               | Participant | Own registration, registration and assignment status, edit details, withdraw (before the draw) |
+| `/dashboard`               | Participant | Own registration and event, assignment status, edit details, withdraw (before the draw)         |
 | `/reveal`                  | Participant | Unwrap animation, then the recipient's name, wishlist, dislikes and notes                       |
-| `/organizer/login`         | Organizer   | Sign in with the organizer key                                                                  |
-| `/organizer`               | Organizer   | Statistics, draw readiness and latest registrations                                             |
-| `/organizer/participants`  | Organizer   | Search, sort and view each participant's details and preferences                                |
-| `/organizer/assignments`   | Organizer   | Draw names and reset, both with confirmation dialogs; pairings hidden until requested          |
-| `/organizer/complete`      | Organizer   | Festive confirmation of the draw and instructions to share with participants                    |
+| `/organizer/register`      | Everyone    | Create an organizer account (live password checklist)                                          |
+| `/organizer/login`         | Organizer   | Sign in with email and password                                                                 |
+| `/organizer`               | Organizer   | Own events, create an event, copy invite links                                                  |
+| `/organizer/events/:id`    | Owner       | Statistics, draw readiness, invite link, latest registrations, delete event                     |
+| `…/participants`           | Owner       | Search, sort and view each participant's details and preferences                                |
+| `…/assignments`            | Owner       | Draw names and reset, both with confirmation dialogs; pairings hidden until requested          |
+| `…/complete`               | Owner       | Festive confirmation of the draw and instructions to share with participants                    |
 
 ### Sessions and authorization
-
-The backend uses bearer credentials only, so the frontend has no login endpoint of its own:
 
 - **Participants** sign in with the access key returned once by `POST /api/participants`. The key is checked with
   `GET /api/participants/me` before a session starts. It is kept in `sessionStorage`, or in `localStorage` only
   when the participant ticks "keep me signed in".
-- **Organizers** sign in with `NUXT_ORGANIZER_API_KEY`. The key is checked with
-  `GET /api/organizer/participants/count` and kept in `sessionStorage` only, so it is cleared when the tab closes.
-- Route middleware keeps signed-out visitors away from private pages. Those pages render client-side only
-  (`routeRules`) because the credentials live in the browser. The backend still authorizes every request.
+- **Organizers** sign in with email and password. The server keeps the session and sets an `HttpOnly`,
+  `SameSite=Lax` cookie (`Secure` in production); the token is never visible to JavaScript or stored in Web
+  Storage. The frontend learns who is signed in from `GET /api/auth/organizer/session`, and signing out
+  revokes the session on the server.
+- Route middleware keeps signed-out visitors away from private pages; organizer guards ask the server. Private
+  pages render client-side only (`routeRules`). The backend still authenticates and authorizes every request,
+  including whether the organizer owns the event.
 - Any `401` response ends that session and returns to the matching sign-in page. `?redirect=` only accepts same-site paths.
 - The reveal page only calls `/api/participants/me/assignment`, so it can only ever show the signed-in participant's
   own assignment. Assignments are never generated or stored on the client.
@@ -112,14 +123,20 @@ Errors look like `{ "error": true, "statusCode", "message", "data": { "code", "d
 
 - **Participant:** `POST /api/participants` returns an `accessToken` **once**.
   Send it as `Authorization: Bearer <accessToken>`. Only its SHA-256 hash is stored.
-- **Organizer:** `Authorization: Bearer <NUXT_ORGANIZER_API_KEY>`.
+- **Organizer:** the `monita_organizer_session` cookie from `POST /api/auth/organizer/register` or
+  `/login`. Bearer keys are not accepted for organizer routes.
 
 ### Public
 
-| Method | Path                | Description                                                   |
-| ------ | ------------------- | ------------------------------------------------------------- |
-| GET    | `/api/health`       | Liveness probe                                                |
-| POST   | `/api/participants` | Register (201 with `participant` and `accessToken`)           |
+| Method | Path                                | Description                                                         |
+| ------ | ----------------------------------- | ------------------------------------------------------------------- |
+| GET    | `/api/health`                       | Liveness probe                                                      |
+| GET    | `/api/events/:code`                 | Event preview: name, description, date, whether registration is open |
+| POST   | `/api/participants`                 | Register into the event `eventCode` (201 with `participant` and `accessToken`) |
+| POST   | `/api/auth/organizer/register`      | Create an organizer account and sign in (201)                       |
+| POST   | `/api/auth/organizer/login`         | Sign in (200). 401 for wrong credentials, 429 after repeated failures |
+| POST   | `/api/auth/organizer/logout`        | End the session (204)                                               |
+| GET    | `/api/auth/organizer/session`       | Signed-in organizer and session expiry, or 401                      |
 
 ### Participant (own records only)
 
@@ -132,28 +149,34 @@ Errors look like `{ "error": true, "statusCode", "message", "data": { "code", "d
 | GET    | `/api/participants/:id/assignment`  | Own recipient: name and gift preferences only           |
 | GET    | `/api/participants/me/assignment`   | Same, resolved from the token                           |
 
-Participant fields: `fullName` (required, 2–100 characters), `email` (required, valid, unique regardless of case),
-`wishlist`, `dislikes`, `notes` (optional, up to 1000 characters each). Unknown fields are rejected.
+Participant fields: `eventCode` (required on registration only), `fullName` (required, 2–100 characters),
+`email` (required, valid, unique per event regardless of case), `wishlist`, `dislikes`, `notes` (optional, up to
+1000 characters each). Unknown fields are rejected.
 
-### Organizer
+### Organizer (signed in; event routes only for the event's owner)
 
-| Method | Path                                  | Description                                                   |
-| ------ | ------------------------------------- | ------------------------------------------------------------- |
-| GET    | `/api/organizer/participants`         | All participants                                              |
-| GET    | `/api/organizer/participants/count`   | Count, minimum required, `canGenerate`, `assignmentsFinalized` |
-| GET    | `/api/organizer/participants/:id`     | One participant's details                                     |
-| POST   | `/api/organizer/assignments`          | Draw and finalize (201). 409 if already final, 422 if too few |
-| GET    | `/api/organizer/assignments`          | Draw status and all giver → receiver pairs                    |
-| DELETE | `/api/organizer/assignments`          | Reset the draw and reopen registration (409 if nothing to reset) |
+| Method | Path                                                         | Description                                          |
+| ------ | ------------------------------------------------------------ | ---------------------------------------------------- |
+| GET    | `/api/organizer/events`                                      | Own events with counts and draw status               |
+| POST   | `/api/organizer/events`                                      | Create an event (201)                                |
+| GET    | `/api/organizer/events/:eventId`                             | Count, minimum, `canGenerate`, `assignmentsFinalized`, join code |
+| DELETE | `/api/organizer/events/:eventId`                             | Delete the event with its participants and draw (204) |
+| GET    | `/api/organizer/events/:eventId/participants`                | The event's participants                             |
+| GET    | `/api/organizer/events/:eventId/participants/:participantId` | One participant's details                            |
+| POST   | `/api/organizer/events/:eventId/assignments`                 | Draw and finalize (201). 409 if already final, 422 if too few |
+| GET    | `/api/organizer/events/:eventId/assignments`                 | Draw status and all giver → receiver pairs           |
+| DELETE | `/api/organizer/events/:eventId/assignments`                 | Reset the draw and reopen registration (409 if nothing to reset) |
 
-### Draw lifecycle
+Another organizer's event is answered exactly like a missing one (`404 EVENT_NOT_FOUND`).
+
+### Draw lifecycle (per event)
 
 ```
 OPEN --(organizer POST assignments)--> FINALIZED --(organizer DELETE assignments)--> OPEN
 ```
 
-While the draw is finalized, a second draw returns 409, and so do new registrations and withdrawals.
-Profile updates (for example, wishlist changes) are still allowed.
+While an event's draw is finalized, a second draw returns 409, and so do new registrations and withdrawals for
+that event. Profile updates (for example, wishlist changes) are still allowed. Other events are unaffected.
 
 ## Assignment algorithm
 
@@ -171,10 +194,13 @@ Because the result is a permutation, it cannot run into the dead end that indepe
 
 ## Security
 
-- Organizer key comes from an environment variable. If it is missing or weak the server fails closed (503).
-  Keys are compared in constant time.
+- Organizer passwords are hashed with Argon2id (OWASP parameters) and never stored, logged or returned. Failed
+  logins look and take the same whether the email exists or not, and are rate limited (429 with `Retry-After`).
+- Organizer sessions are server-side, stored as hashes, expire at a fixed time and are revoked on sign out. The
+  cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production; state-changing requests from another origin are
+  rejected (403).
 - Organizer routes are protected twice: by a middleware that normalizes the path (case, encoding, duplicate slashes)
-  and by a guard inside each handler.
+  and by a guard inside each handler. Event routes also check ownership and hide other organizers' events (404).
 - Participant tokens are 256-bit random values. Only their hashes are stored, and they are never returned again after registration.
 - Ownership is checked on every `:id` route. A mismatch is always 403, so the endpoint can't be used to probe which ids exist.
 - A participant's assignment shows only the recipient's name and preferences. It never shows emails or who the participant's own giver is.
@@ -185,14 +211,15 @@ Because the result is a permutation, it cannot run into the dead end that indepe
 ## Testing
 
 ```bash
-npm run test:unit     # algorithm invariants and uniformity
+npm run test:unit     # 39 tests: algorithm, passwords, sessions, rate limits, ownership
 npm run dev           # in another terminal
-npm run test:api      # Bruno collection (56 requests, 77 tests)
-npm run test:e2e      # browser suites (4 suites, 68 checks)
+npm run test:api      # Bruno collection (114 requests, 218 tests)
+npm run test:e2e      # browser suites (4 suites, 83 checks)
 ```
 
-The Bruno collection creates its own participants and deletes them at the end, so it can be re-run.
-It expects that no other participants are registered. Results: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
+The Bruno collection creates its own organizers, events and participants and deletes the events at the end, so it
+can be re-run and does not depend on other data on the server. No secrets are needed.
+Results: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
 The browser suites drive headless Edge or Chrome over the DevTools protocol, using only Node built-ins. Set
 `E2E_BROWSER` if the browser isn't found automatically, `BASE` to test another server (for example the production
@@ -202,12 +229,14 @@ Results: [docs/FRONTEND_TEST_RESULTS.md](docs/FRONTEND_TEST_RESULTS.md).
 
 ## Known limitations
 
-- Storage is in memory: data is lost on restart or dev hot reload, and it works only within a single server process.
-- There is one draw (event) per server. Multiple events and exclusion rules (such as couples) are not supported yet.
+- **No database:** accounts, sessions, events, participants and draws are kept in temporary memory. They are lost
+  on restart or dev hot reload and work only within a single server process. See
+  [docs/ORGANIZER_ACCOUNTS.md](docs/ORGANIZER_ACCOUNTS.md) for what a database will replace.
+- No organizer password reset, email verification, account deletion or event editing yet.
+- Exclusion rules (such as couples who should not draw each other) are not supported yet.
 - A lost participant token can't be recovered. There is no email delivery or token rotation yet.
-- The organizer has a single shared key, with no per-user accounts and no rate limiting on authentication attempts.
 - The body-size limit relies on `Content-Length`. Chunked bodies are still parsed by h3's own reader.
-- Credentials are bearer tokens kept in Web Storage, as the API offers no cookie session. Signing out only forgets
-  them in the browser; the backend has no way to revoke a participant token other than withdrawing.
+- Participant credentials are bearer tokens kept in Web Storage. Signing out only forgets them in the browser; the
+  backend has no way to revoke a participant token other than withdrawing (or deleting the event).
 - After the draw, a participant's profile edits (such as a wishlist change) are allowed by the API and immediately
   visible to their Monito/Monita, but nobody is notified about the change.
