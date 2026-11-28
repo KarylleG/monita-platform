@@ -1,0 +1,13 @@
+import { generateAssignments } from '../../../../../services/assignment-service.js'
+import { defineOwnedEventHandler } from '../../../../../utils/event-access.js'
+
+/**
+ * POST /api/organizer/events/:eventId/assignments
+ * Draws and finalizes assignments for the organizer's own event (201).
+ * 409 if already finalized, 422 if there are too few participants.
+ */
+export default defineOwnedEventHandler(async (event, { ownedEvent, minimumRequired }) => {
+  const result = await generateAssignments(ownedEvent.id, { minimumRequired })
+  setResponseStatus(event, 201)
+  return result
+})
