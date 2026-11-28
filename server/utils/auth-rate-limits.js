@@ -21,10 +21,11 @@ export const loginAccountLimiter = createRateLimiter({ limit: 5, windowMs: FIFTE
 export const loginIpLimiter = createRateLimiter({ limit: 50, windowMs: FIFTEEN_MINUTES })
 export const registrationIpLimiter = createRateLimiter({ limit: 20, windowMs: FIFTEEN_MINUTES })
 
-// Participant sign-in (email + personal access code). Personal codes are
-// short, so failures are limited as tightly as organizer passwords.
+// Participant accounts (email + password): same limits as organizers, with
+// separate counters so one role cannot lock out the other.
 export const participantLoginAccountLimiter = createRateLimiter({ limit: 5, windowMs: FIFTEEN_MINUTES })
-export const participantLoginIpLimiter = createRateLimiter({ limit: 30, windowMs: FIFTEEN_MINUTES })
+export const participantLoginIpLimiter = createRateLimiter({ limit: 50, windowMs: FIFTEEN_MINUTES })
+export const participantRegistrationIpLimiter = createRateLimiter({ limit: 20, windowMs: FIFTEEN_MINUTES })
 
 /**
  * The client address as seen by this server. Proxy headers are ignored on
