@@ -1,0 +1,32 @@
+meta {
+  name: 03 Session expires after its fixed lifetime
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/auth/organizer/session
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("expires 8 hours after it was created (default)", function () {
+    const lifetime = new Date(res.body.session.expiresAt) - new Date(res.body.session.createdAt);
+    expect(lifetime).to.be.within(8 * 3600 * 1000 - 5000, 8 * 3600 * 1000 + 5000);
+  });
+  test("has not expired yet", function () {
+    expect(new Date(res.body.session.expiresAt).getTime()).to.be.greaterThan(Date.now());
+  });
+}
+
+docs {
+  Checks the expiry the server enforces. Actually waiting for expiry is impractical over HTTP, so the moment of expiry (valid 1 ms before, rejected at expiresAt and deleted) is covered by tests/sessions.test.js with a mocked clock. Assumes the default NUXT_ORGANIZER_SESSION_TTL_MINUTES=480. Storage: TEMPORARY in-memory adapter. Passes today; data is gone after a server restart.
+}

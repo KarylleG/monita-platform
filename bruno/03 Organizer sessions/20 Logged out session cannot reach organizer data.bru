@@ -1,0 +1,21 @@
+meta {
+  name: 20 Logged out session cannot reach organizer data
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgALoggedOutCookie}}
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

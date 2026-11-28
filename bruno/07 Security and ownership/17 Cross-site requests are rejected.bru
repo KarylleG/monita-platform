@@ -1,0 +1,35 @@
+meta {
+  name: 17 Cross-site requests are rejected
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/organizer/events
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: https://evil.example
+  Cookie: {{orgACookie}}
+}
+
+body:json {
+  {
+    "name": "Planted by another site"
+  }
+}
+
+tests {
+  test("responds 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("reports FORBIDDEN", function () {
+    expect(res.body.data.code).to.equal("FORBIDDEN");
+  });
+}
+
+docs {
+  Second CSRF defence on top of the SameSite=Lax session cookie.
+}

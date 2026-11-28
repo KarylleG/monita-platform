@@ -1,0 +1,21 @@
+meta {
+  name: 01 Delete event
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

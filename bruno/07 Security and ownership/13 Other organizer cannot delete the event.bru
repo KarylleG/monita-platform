@@ -1,0 +1,28 @@
+meta {
+  name: 13 Other organizer cannot delete the event
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgBCookie}}
+}
+
+tests {
+  test("responds 404 as if the event did not exist", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("reports EVENT_NOT_FOUND", function () {
+    expect(res.body.data.code).to.equal("EVENT_NOT_FOUND");
+  });
+}
+
+docs {
+  Ben is signed in but does not own Ava's event. The server answers exactly like a missing event so ids cannot be probed. Storage: TEMPORARY in-memory adapter. Passes today; data is gone after a server restart. Ownership itself is enforced in code and does not depend on storage.
+}

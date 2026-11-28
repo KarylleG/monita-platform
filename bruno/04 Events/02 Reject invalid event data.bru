@@ -1,0 +1,37 @@
+meta {
+  name: 02 Reject invalid event data
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/organizer/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+body:json {
+  {
+    "name": "",
+    "exchangeDate": "2026-02-30",
+    "organizerId": "someone-else",
+    "joinCode": "MYCODE1234"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("explains each problem", function () {
+    const d = res.body.data.details;
+    expect(d.name).to.match(/required/);
+    expect(d.exchangeDate).to.match(/valid date/);
+    expect(d.organizerId).to.equal("Unknown field");
+    expect(d.joinCode).to.equal("Unknown field");
+  });
+}

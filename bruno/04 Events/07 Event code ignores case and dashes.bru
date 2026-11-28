@@ -1,0 +1,22 @@
+meta {
+  name: 07 Event code ignores case and dashes
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/events/{{eventCodeLoose}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const c = bru.getVar("eventCode");
+  bru.setVar("eventCodeLoose", (c.slice(0, 5) + "-" + c.slice(5)).toLowerCase());
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

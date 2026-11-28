@@ -1,0 +1,28 @@
+meta {
+  name: 02 Reject randomization with insufficient participants
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/assignments
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("reports INSUFFICIENT_PARTICIPANTS", function () {
+    expect(res.body.data.code).to.equal("INSUFFICIENT_PARTICIPANTS");
+  });
+  test("explains how many participants are required", function () {
+    expect(res.body.data.details.required).to.equal(3);
+    expect(res.body.data.details.registered).to.equal(1);
+  });
+}

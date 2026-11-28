@@ -1,0 +1,24 @@
+meta {
+  name: 10 Reject the retired shared organizer key
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: a-shared-organizer-key-that-used-to-work-0123456789
+}
+
+tests {
+  test("responds 401 because bearer keys are no longer accepted", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reveals no events", function () {
+    expect(res.body).to.not.have.property("events");
+  });
+}

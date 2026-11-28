@@ -1,0 +1,35 @@
+meta {
+  name: 16 Sixth attempt is rate limited
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/auth/organizer/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "locked.{{runId}}@example.com",
+    "password": "Guess-number-6"
+  }
+}
+
+tests {
+  test("responds 429 Too Many Requests", function () {
+    expect(res.status).to.equal(429);
+  });
+  test("reports TOO_MANY_REQUESTS", function () {
+    expect(res.body.data.code).to.equal("TOO_MANY_REQUESTS");
+  });
+  test("says when to retry", function () {
+    expect(Number(res.headers["retry-after"])).to.be.greaterThan(0);
+    expect(res.body.data.details.retryAfterSeconds).to.be.greaterThan(0);
+  });
+}
+
+docs {
+  Limits: 5 failures per email and address per 15 minutes, 50 per address. Counters are in memory, per server process.
+}

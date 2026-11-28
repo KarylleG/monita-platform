@@ -1,0 +1,32 @@
+meta {
+  name: 11 Reject invalid update
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/api/participants/{{anaId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  {
+    "fullName": "",
+    "email": "nope"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("reports both fields", function () {
+    expect(res.body.data.details).to.have.property("fullName");
+    expect(res.body.data.details).to.have.property("email");
+  });
+}

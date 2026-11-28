@@ -1,13 +1,27 @@
 docs {
   # Monita API test collection
 
-  Run against a running server (`npm run dev`), folders in order.
-  The collection registers its own participants with unique emails
-  (`runId`) and removes them again in `05 Cleanup`, so it can be re-run.
+  Run against a running server (`npm run dev`), folders in order, with
+  `npm run test:api`. The collection creates two organizer accounts, two
+  events and their participants with unique emails (`runId`), and removes
+  the events again in `08 Cleanup`, so it can be re-run and does not
+  depend on other data on the server.
 
-  It assumes no other participants are registered, because the
-  insufficient-participants test expects fewer than 3.
+  Organizer sessions are HttpOnly cookies. The runner passes
+  `--disable-cookies` and every request sends its session cookie
+  explicitly (`orgACookie`, `orgBCookie`), so "no session" tests really
+  send no cookie. No secrets are needed: the shared organizer key is gone.
 
-  `organizerKey` is a secret variable. Supply it with
-  `--env-var organizerKey=...` or simply run `npm run test:api`.
+  ## Storage
+
+  Every folder runs against the TEMPORARY in-memory storage adapter.
+  Passing tests prove the behaviour, not persistence: all accounts,
+  sessions and events vanish when the server restarts. Each request's docs
+  say whether it depends on that storage. Checks that can only pass with a
+  database (data surviving a restart, sessions shared between instances)
+  are listed as pending in docs/ORGANIZER_ACCOUNTS.md rather than written
+  as failing requests.
+
+  Test organizers are not deleted (there is no account deletion endpoint
+  yet); they disappear on the next server restart.
 }

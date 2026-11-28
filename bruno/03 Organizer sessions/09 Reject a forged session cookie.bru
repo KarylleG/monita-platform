@@ -1,0 +1,29 @@
+meta {
+  name: 09 Reject a forged session cookie
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/auth/organizer/session
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: monita_organizer_session=forged-session-token-value
+}
+
+tests {
+  function sessionCookie() {
+    const raw = res.headers["set-cookie"];
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    return list.find(function (v) { return v.indexOf("monita_organizer_session=") === 0; }) || "";
+  }
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("tells the browser to drop the bad cookie", function () {
+    expect(sessionCookie()).to.match(/Max-Age=0/);
+  });
+}

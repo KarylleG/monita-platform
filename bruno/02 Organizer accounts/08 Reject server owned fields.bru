@@ -1,0 +1,32 @@
+meta {
+  name: 08 Reject server owned fields
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/auth/organizer/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fullName": "  Ava Santos  ",
+    "email": "mass.{{runId}}@example.com",
+    "password": "Holly-jolly-24",
+    "confirmPassword": "Holly-jolly-24",
+    "id": "chosen-by-client",
+    "passwordHash": "attacker-controlled"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("names the unknown fields", function () {
+    expect(res.body.data.details.id).to.equal("Unknown field");
+    expect(res.body.data.details.passwordHash).to.equal("Unknown field");
+  });
+}

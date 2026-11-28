@@ -1,0 +1,64 @@
+meta {
+  name: 01 Register organizer successfully
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/auth/organizer/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fullName": "  Ava Santos  ",
+    "email": "Ava.{{runId}}@Example.com",
+    "password": "Holly-jolly-24",
+    "confirmPassword": "Holly-jolly-24"
+  }
+}
+
+script:post-response {
+  const raw = res.headers["set-cookie"];
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const found = list.find(function (v) { return v.indexOf("monita_organizer_session=") === 0; });
+  if (found) bru.setVar("orgACookie", found.split(";")[0]);
+  if (res.status === 201) bru.setVar("orgAEmail", res.body.organizer.email);
+}
+
+tests {
+  function sessionCookie() {
+    const raw = res.headers["set-cookie"];
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    return list.find(function (v) { return v.indexOf("monita_organizer_session=") === 0; }) || "";
+  }
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("returns the trimmed, lower-cased organizer", function () {
+    expect(res.body.organizer.id).to.be.a("string");
+    expect(res.body.organizer.fullName).to.equal("Ava Santos");
+    expect(res.body.organizer.email).to.equal("ava." + bru.getVar("runId") + "@example.com");
+  });
+  test("never exposes the password or its hash", function () {
+    const text = JSON.stringify(res.body);
+    expect(text).to.not.include("passwordHash");
+    expect(text).to.not.include("Holly-jolly-24");
+    expect(text).to.not.include("argon2");
+  });
+  test("is honest that storage is not persistent yet", function () {
+    expect(res.body.storage.persistent).to.equal(false);
+  });
+  test("signs the organizer in with a secure session cookie", function () {
+    const cookie = sessionCookie();
+    expect(cookie).to.match(/HttpOnly/i);
+    expect(cookie).to.match(/SameSite=Lax/i);
+    expect(cookie).to.match(/Path=\//);
+    expect(cookie).to.match(/Max-Age=\d+/);
+  });
+}
+
+docs {
+  Storage: TEMPORARY in-memory adapter. Passes today; data is gone after a server restart.
+}

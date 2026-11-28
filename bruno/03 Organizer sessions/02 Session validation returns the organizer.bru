@@ -1,0 +1,28 @@
+meta {
+  name: 02 Session validation returns the organizer
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/auth/organizer/session
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("identifies the signed-in organizer", function () {
+    expect(res.body.organizer.email).to.equal(bru.getVar("orgAEmail"));
+    expect(res.body.organizer).to.not.have.property("passwordHash");
+  });
+  test("exposes only timestamps about the session", function () {
+    expect(res.body.session).to.have.all.keys("createdAt", "expiresAt");
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: 20 Participant cannot view another participant's assignment
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/participants/{{benId}}/assignment
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("responds 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("reports FORBIDDEN", function () {
+    expect(res.body.data.code).to.equal("FORBIDDEN");
+  });
+  test("reveals nothing about Ben's recipient", function () {
+    expect(res.body).to.not.have.property("recipient");
+  });
+}

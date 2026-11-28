@@ -1,0 +1,35 @@
+meta {
+  name: 10 Update participant
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/participants/{{anaId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  {
+    "wishlist": "Board games\nHardcover novels",
+    "notes": "Shirt size M"
+  }
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("applies the changes and keeps other fields", function () {
+    const p = res.body.participant;
+    expect(p.wishlist).to.equal("Board games\nHardcover novels");
+    expect(p.notes).to.equal("Shirt size M");
+    expect(p.fullName).to.equal("Ana Cruz");
+    expect(p.dislikes).to.equal("Scented candles");
+  });
+}

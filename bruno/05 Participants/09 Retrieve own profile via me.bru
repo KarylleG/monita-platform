@@ -1,0 +1,26 @@
+meta {
+  name: 09 Retrieve own profile via me
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/participants/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("resolves the token and names the event", function () {
+    expect(res.body.participant.id).to.equal(bru.getVar("anaId"));
+    expect(res.body.participant.event.name).to.equal(bru.getVar("eventName"));
+    expect(res.body.participant.event).to.not.have.property("organizerId");
+  });
+}

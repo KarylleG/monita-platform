@@ -1,0 +1,24 @@
+meta {
+  name: 02 Deleted event is gone
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("reports EVENT_NOT_FOUND", function () {
+    expect(res.body.data.code).to.equal("EVENT_NOT_FOUND");
+  });
+}

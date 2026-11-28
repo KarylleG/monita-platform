@@ -1,0 +1,24 @@
+meta {
+  name: 20 Reject reset without assignments
+  type: http
+  seq: 20
+}
+
+delete {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/assignments
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("reports ASSIGNMENTS_NOT_GENERATED", function () {
+    expect(res.body.data.code).to.equal("ASSIGNMENTS_NOT_GENERATED");
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: 14 Failed sign-in attempt 4
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/auth/organizer/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "locked.{{runId}}@example.com",
+    "password": "Guess-number-4"
+  }
+}
+
+tests {
+  test("responds 401 while under the limit", function () {
+    expect(res.status).to.equal(401);
+  });
+}
+
+docs {
+  Part of the brute-force check: five wrong passwords for one email from one address.
+}

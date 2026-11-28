@@ -1,0 +1,34 @@
+meta {
+  name: 09 Second organizer creates their own event
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/organizer/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{orgBCookie}}
+}
+
+body:json {
+  {
+    "name": "Ben family exchange {{runId}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("otherEventId", res.body.event.id);
+    bru.setVar("otherEventCode", res.body.event.joinCode);
+  }
+}
+
+tests {
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: 01 Health check
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/health
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  // Unique suffix so every run uses fresh organizer and participant emails.
+  bru.setVar("runId", String(Date.now()));
+}
+
+tests {
+  test("responds 200 with status ok", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("sends security headers", function () {
+    expect(res.headers["cache-control"]).to.equal("no-store");
+    expect(res.headers["x-content-type-options"]).to.equal("nosniff");
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: 04 Reject invalid email
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/auth/organizer/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fullName": "  Ava Santos  ",
+    "email": "not-an-email@",
+    "password": "Holly-jolly-24",
+    "confirmPassword": "Holly-jolly-24"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("explains the email problem", function () {
+    expect(res.body.data.details.email).to.match(/valid email/);
+  });
+}

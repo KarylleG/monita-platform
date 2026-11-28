@@ -1,0 +1,21 @@
+meta {
+  name: 04 Participant cannot reset assignments
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/assignments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

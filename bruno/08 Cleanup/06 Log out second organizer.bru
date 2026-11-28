@@ -1,0 +1,21 @@
+meta {
+  name: 06 Log out second organizer
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/auth/organizer/logout
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgBCookie}}
+}
+
+tests {
+  test("responds 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

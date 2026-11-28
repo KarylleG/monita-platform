@@ -1,0 +1,28 @@
+meta {
+  name: 05 View own event
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("reports registration and draw status", function () {
+    const e = res.body.event;
+    expect(e.participantCount).to.equal(0);
+    expect(e.minimumRequired).to.equal(3);
+    expect(e.assignmentsFinalized).to.equal(false);
+    expect(e.canGenerate).to.equal(false);
+  });
+}

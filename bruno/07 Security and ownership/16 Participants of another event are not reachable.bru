@@ -1,0 +1,28 @@
+meta {
+  name: 16 Participants of another event are not reachable
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/participants/{{anaOtherId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("an id from another event is treated as unknown", function () {
+    expect(res.body).to.not.have.property("participant");
+  });
+}
+
+docs {
+  Ana also joined Ben's event with the same email. Even the owner of this event cannot read that other registration through this event's path.
+}

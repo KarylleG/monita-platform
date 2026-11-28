@@ -1,0 +1,20 @@
+meta {
+  name: 25 No public participant listing
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseUrl}}/api/participants
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("lists nobody", function () {
+    expect(res.body).to.not.have.property("participants");
+  });
+}

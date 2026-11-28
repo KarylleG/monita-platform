@@ -1,0 +1,21 @@
+meta {
+  name: 19 Session is rejected after logout
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/auth/organizer/session
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgALoggedOutCookie}}
+}
+
+tests {
+  test("responds 401 because the server revoked the session", function () {
+    expect(res.status).to.equal(401);
+  });
+}

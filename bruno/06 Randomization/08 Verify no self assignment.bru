@@ -1,0 +1,26 @@
+meta {
+  name: 08 Verify no self assignment
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/assignments
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("nobody is assigned to themselves", function () {
+    res.body.assignments.forEach(function (a) {
+      expect(a.receiver.id, a.giver.fullName + " drew themselves").to.not.equal(a.giver.id);
+    });
+  });
+}

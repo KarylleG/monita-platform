@@ -1,0 +1,21 @@
+meta {
+  name: 21 Participant cannot view another participant's profile
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/participants/{{benId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("responds 403", function () {
+    expect(res.status).to.equal(403);
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: 04 List own events
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("includes the new event", function () {
+    const ids = res.body.events.map(function (e) { return e.id; });
+    expect(ids).to.include(bru.getVar("eventId"));
+    expect(res.body.count).to.equal(res.body.events.length);
+  });
+}

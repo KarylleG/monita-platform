@@ -1,0 +1,22 @@
+meta {
+  name: 06 Public event preview
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/events/{{eventCode}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("shows only what a participant needs", function () {
+    expect(res.body.event).to.have.all.keys("name", "description", "exchangeDate", "registrationOpen");
+    expect(res.body.event.name).to.equal(bru.getVar("eventName"));
+    expect(res.body.event.registrationOpen).to.equal(true);
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: 07 Access without authentication
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reports UNAUTHORIZED", function () {
+    expect(res.body.data.code).to.equal("UNAUTHORIZED");
+  });
+  test("reveals no events", function () {
+    expect(res.body).to.not.have.property("events");
+  });
+}

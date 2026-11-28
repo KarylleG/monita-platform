@@ -1,0 +1,23 @@
+meta {
+  name: 03 Create event without a session
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/organizer/events
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Sneaky event"
+  }
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

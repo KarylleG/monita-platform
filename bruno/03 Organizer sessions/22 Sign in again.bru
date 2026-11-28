@@ -1,0 +1,31 @@
+meta {
+  name: 22 Sign in again
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/api/auth/organizer/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "ava.{{runId}}@example.com",
+    "password": "Holly-jolly-24"
+  }
+}
+
+script:post-response {
+  const raw = res.headers["set-cookie"];
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const found = list.find(function (v) { return v.indexOf("monita_organizer_session=") === 0; });
+  if (found) bru.setVar("orgACookie", found.split(";")[0]);
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

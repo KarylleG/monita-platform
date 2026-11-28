@@ -1,0 +1,23 @@
+meta {
+  name: 01 Organizer endpoint without a session
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/participants
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reports UNAUTHORIZED", function () {
+    expect(res.body.data.code).to.equal("UNAUTHORIZED");
+  });
+  test("reveals no participant data", function () {
+    expect(res.body).to.not.have.property("participants");
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: 06 Organizer path variants are also protected
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/API//Organizer/events
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 401 for a case and slash variant of the organizer path", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reveals no events", function () {
+    expect(res.body).to.not.have.property("events");
+  });
+}

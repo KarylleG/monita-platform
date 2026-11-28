@@ -1,0 +1,28 @@
+meta {
+  name: 07 Reject unknown event code
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/participants
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "eventCode": "ZZZZZZZZZZ",
+    "fullName": "Lost Person",
+    "email": "lost.{{runId}}@example.com"
+  }
+}
+
+tests {
+  test("responds 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("reports EVENT_NOT_FOUND", function () {
+    expect(res.body.data.code).to.equal("EVENT_NOT_FOUND");
+  });
+}

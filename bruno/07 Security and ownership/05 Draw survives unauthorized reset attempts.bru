@@ -1,0 +1,22 @@
+meta {
+  name: 05 Draw survives unauthorized reset attempts
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("assignments are still finalized", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.event.assignmentsFinalized).to.equal(true);
+  });
+}

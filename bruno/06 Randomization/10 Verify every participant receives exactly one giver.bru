@@ -1,0 +1,25 @@
+meta {
+  name: 10 Verify every participant receives exactly one giver
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/assignments
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  const ids = [bru.getVar("anaId"), bru.getVar("benId"), bru.getVar("caraId"), bru.getVar("danId")];
+  test("each participant gives and receives exactly one gift", function () {
+    ids.forEach(function (id) {
+      expect(res.body.assignments.filter(function (a) { return a.receiver.id === id; })).to.have.length(1);
+      expect(res.body.assignments.filter(function (a) { return a.giver.id === id; })).to.have.length(1);
+    });
+  });
+}

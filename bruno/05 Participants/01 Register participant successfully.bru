@@ -1,0 +1,50 @@
+meta {
+  name: 01 Register participant successfully
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/participants
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "eventCode": "{{eventCode}}",
+    "fullName": "  Ana Cruz  ",
+    "email": "Ana.{{runId}}@Example.com",
+    "wishlist": "Books, coffee beans",
+    "dislikes": "Scented candles",
+    "notes": "Allergic to peanuts"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("anaId", res.body.participant.id);
+    bru.setVar("anaToken", res.body.accessToken);
+    bru.setVar("anaEmail", res.body.participant.email);
+  }
+}
+
+tests {
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("returns the trimmed and lower-cased participant", function () {
+    const p = res.body.participant;
+    expect(p.fullName).to.equal("Ana Cruz");
+    expect(p.email).to.equal("ana." + bru.getVar("runId") + "@example.com");
+    expect(p.wishlist).to.equal("Books, coffee beans");
+  });
+  test("joins the event behind the code", function () {
+    expect(res.body.participant.eventId).to.equal(bru.getVar("eventId"));
+    expect(res.body.event.name).to.equal(bru.getVar("eventName"));
+  });
+  test("issues a personal access token and hides its hash", function () {
+    expect(res.body.accessToken.length).to.be.greaterThan(40);
+    expect(JSON.stringify(res.body)).to.not.include("tokenHash");
+  });
+}

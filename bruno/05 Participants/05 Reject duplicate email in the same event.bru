@@ -1,0 +1,28 @@
+meta {
+  name: 05 Reject duplicate email in the same event
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/participants
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "eventCode": "{{eventCode}}",
+    "fullName": "Ana Duplicate",
+    "email": "  ANA.{{runId}}@EXAMPLE.COM "
+  }
+}
+
+tests {
+  test("responds 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("reports EMAIL_ALREADY_REGISTERED", function () {
+    expect(res.body.data.code).to.equal("EMAIL_ALREADY_REGISTERED");
+  });
+}
