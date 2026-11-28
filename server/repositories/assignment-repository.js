@@ -9,12 +9,9 @@
  * concurrent generate requests can never both succeed.
  */
 
-export class DrawAlreadyFinalizedError extends Error {
-  constructor() {
-    super('Assignments have already been finalized')
-    this.name = 'DrawAlreadyFinalizedError'
-  }
-}
+import { DrawAlreadyFinalizedError } from './errors.js'
+
+export { DrawAlreadyFinalizedError }
 
 let draw = null // { finalizedAt, pairs: Map<giverId, receiverId> }
 

@@ -12,13 +12,9 @@ import { randomUUID } from 'node:crypto'
  *   { id, fullName, email, wishlist, dislikes, notes, tokenHash, createdAt, updatedAt }
  */
 
-export class UniqueConstraintError extends Error {
-  constructor(field) {
-    super(`Unique constraint violated on ${field}`)
-    this.name = 'UniqueConstraintError'
-    this.field = field
-  }
-}
+import { UniqueConstraintError } from './errors.js'
+
+export { UniqueConstraintError }
 
 const byId = new Map()
 
