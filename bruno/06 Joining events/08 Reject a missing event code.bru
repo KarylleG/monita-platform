@@ -1,0 +1,30 @@
+meta {
+  name: 08 Reject a missing event code
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "wishlist": "x"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("asks for the code", function () {
+    expect(res.body.data.details).to.have.property("eventCode");
+  });
+}

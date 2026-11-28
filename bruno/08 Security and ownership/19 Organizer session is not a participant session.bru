@@ -1,0 +1,24 @@
+meta {
+  name: 19 Organizer session is not a participant session
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 401 because organizer and participant are separate roles", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reveals no registrations", function () {
+    expect(res.body).to.not.have.property("registrations");
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: 11 Leave the second event
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/api/participant/events/{{anaOtherId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 204 No Content", function () {
+    expect(res.status).to.equal(204);
+  });
+}

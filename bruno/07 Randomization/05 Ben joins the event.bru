@@ -1,0 +1,33 @@
+meta {
+  name: 05 Ben joins the event
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{benCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{eventCode}}",
+    "wishlist": "Coffee mug",
+    "dislikes": "Socks"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar("benId", res.body.registration.id);
+}
+
+tests {
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+}

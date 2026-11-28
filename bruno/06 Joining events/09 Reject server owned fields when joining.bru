@@ -1,0 +1,38 @@
+meta {
+  name: 09 Reject server owned fields when joining
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{eventCode}}",
+    "accountId": "someone",
+    "eventId": "other",
+    "fullName": "Impostor",
+    "email": "x@example.com"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("names the unknown fields", function () {
+    const d = res.body.data.details;
+    expect(d.accountId).to.equal("Unknown field");
+    expect(d.eventId).to.equal("Unknown field");
+    expect(d.fullName).to.equal("Unknown field");
+    expect(d.email).to.equal("Unknown field");
+  });
+}

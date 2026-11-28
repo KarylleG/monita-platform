@@ -1,0 +1,33 @@
+meta {
+  name: 14 Create Late's account
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fullName": "Late Comer",
+    "email": "late.{{runId}}@example.com",
+    "password": "Holly-jolly-24",
+    "confirmPassword": "Holly-jolly-24"
+  }
+}
+
+script:post-response {
+  const raw = res.headers["set-cookie"];
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const found = list.find(function (v) { return v.indexOf("monita_participant_session=") === 0; });
+  if (found) bru.setVar("lateCookie", found.split(";")[0]);
+}
+
+tests {
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+}

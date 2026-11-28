@@ -1,0 +1,30 @@
+meta {
+  name: 07 Reject an unknown event code
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "NOTAWORD-1234"
+  }
+}
+
+tests {
+  test("responds 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("reports EVENT_NOT_FOUND", function () {
+    expect(res.body.data.code).to.equal("EVENT_NOT_FOUND");
+  });
+}

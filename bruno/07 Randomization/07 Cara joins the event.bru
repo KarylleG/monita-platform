@@ -1,0 +1,32 @@
+meta {
+  name: 07 Cara joins the event
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{caraCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{eventCode}}",
+    "wishlist": "Houseplants"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar("caraId", res.body.registration.id);
+}
+
+tests {
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+}

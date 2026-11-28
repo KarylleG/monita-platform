@@ -1,0 +1,21 @@
+meta {
+  name: 22 Assignment gone after reset
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events/{{anaId}}/assignment
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 404 after the organizer reset", function () {
+    expect(res.status).to.equal(404);
+  });
+}

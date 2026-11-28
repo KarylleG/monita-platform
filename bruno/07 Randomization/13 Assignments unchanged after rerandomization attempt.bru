@@ -1,0 +1,22 @@
+meta {
+  name: 13 Assignments unchanged after rerandomization attempt
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/assignments
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("the finalized draw is untouched", function () {
+    expect(res.body.finalizedAt).to.equal(bru.getVar("drawFinalizedAt"));
+    expect(JSON.stringify(res.body.assignments)).to.equal(bru.getVar("drawSnapshot"));
+  });
+}

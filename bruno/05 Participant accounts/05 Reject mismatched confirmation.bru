@@ -1,0 +1,29 @@
+meta {
+  name: 05 Reject mismatched confirmation
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fullName": "  Ana Cruz  ",
+    "email": "mismatch.{{runId}}@example.com",
+    "password": "Holly-jolly-24",
+    "confirmPassword": "Holly-jolly-25"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("says the passwords do not match", function () {
+    expect(res.body.data.details.confirmPassword).to.equal("Passwords do not match");
+  });
+}

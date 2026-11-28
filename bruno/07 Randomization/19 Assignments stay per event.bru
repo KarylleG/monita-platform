@@ -1,0 +1,25 @@
+meta {
+  name: 19 Assignments stay per event
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events/{{anaOtherId}}/assignment
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 404 because the other event has not been drawn", function () {
+    expect(res.status).to.equal(404);
+  });
+}
+
+docs {
+  Ana's registration in the other event has its own (not yet drawn) assignment.
+}

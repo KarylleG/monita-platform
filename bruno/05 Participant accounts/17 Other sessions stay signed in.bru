@@ -1,0 +1,21 @@
+meta {
+  name: 17 Other sessions stay signed in
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 200 for the session from the earlier sign in", function () {
+    expect(res.status).to.equal(200);
+  });
+}

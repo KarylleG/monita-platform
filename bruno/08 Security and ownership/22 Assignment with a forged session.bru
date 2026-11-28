@@ -1,0 +1,21 @@
+meta {
+  name: 22 Assignment with a forged session
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events/{{anaId}}/assignment
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: monita_participant_session=forged-participant-session
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

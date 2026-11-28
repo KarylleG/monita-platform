@@ -1,0 +1,45 @@
+meta {
+  name: 01 Join an event with its code
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{eventCode}}",
+    "wishlist": "Books, coffee beans",
+    "dislikes": "Scented candles",
+    "notes": "Allergic to peanuts"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar("anaId", res.body.registration.id);
+}
+
+tests {
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("registers the account in that event", function () {
+    const r = res.body.registration;
+    expect(r.eventId).to.equal(bru.getVar("eventId"));
+    expect(r.fullName).to.equal("Ana Cruz");
+    expect(r.email).to.equal(bru.getVar("anaEmail"));
+    expect(r.wishlist).to.equal("Books, coffee beans");
+    expect(r.event.name).to.equal(bru.getVar("eventName"));
+  });
+  test("does not expose the account link", function () {
+    expect(res.body.registration).to.not.have.property("accountId");
+  });
+}

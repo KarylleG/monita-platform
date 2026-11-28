@@ -1,0 +1,27 @@
+meta {
+  name: 20 My gift exchanges shows the draw status per event
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("only the drawn event offers a reveal", function () {
+    const byId = {};
+    res.body.registrations.forEach(function (r) { byId[r.id] = r; });
+    expect(byId[bru.getVar("anaId")].event.namesDrawn).to.equal(true);
+    expect(byId[bru.getVar("anaOtherId")].event.namesDrawn).to.equal(false);
+  });
+}

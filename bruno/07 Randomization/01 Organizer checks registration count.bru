@@ -1,0 +1,26 @@
+meta {
+  name: 01 Organizer checks registration count
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200 with only Ana registered", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("counts only this event's participants", function () {
+    expect(res.body.event.participantCount).to.equal(1);
+    expect(res.body.event.minimumRequired).to.equal(3);
+    expect(res.body.event.canGenerate).to.equal(false);
+  });
+}

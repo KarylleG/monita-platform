@@ -1,0 +1,30 @@
+meta {
+  name: 10 Reject moving a registration to another event
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/participant/events/{{anaId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{otherEventCode}}"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("treats the event code as an unknown field on updates", function () {
+    expect(res.body.data.details.eventCode).to.equal("Unknown field");
+  });
+}

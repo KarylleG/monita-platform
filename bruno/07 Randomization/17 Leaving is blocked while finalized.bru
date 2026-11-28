@@ -1,0 +1,24 @@
+meta {
+  name: 17 Leaving is blocked while finalized
+  type: http
+  seq: 17
+}
+
+delete {
+  url: {{baseUrl}}/api/participant/events/{{benId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{benCookie}}
+}
+
+tests {
+  test("responds 409 so the draw cannot be broken", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("reports ASSIGNMENTS_FINALIZED", function () {
+    expect(res.body.data.code).to.equal("ASSIGNMENTS_FINALIZED");
+  });
+}

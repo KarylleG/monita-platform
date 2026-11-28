@@ -1,0 +1,20 @@
+meta {
+  name: 14 Participant API without a session
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reports UNAUTHORIZED", function () {
+    expect(res.body.data.code).to.equal("UNAUTHORIZED");
+  });
+}

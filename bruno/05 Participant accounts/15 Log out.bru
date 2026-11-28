@@ -1,0 +1,29 @@
+meta {
+  name: 15 Log out
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/logout
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaRememberedCookie}}
+}
+
+tests {
+  function participantCookie() {
+    const raw = res.headers["set-cookie"];
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    return list.find(function (v) { return v.indexOf("monita_participant_session=") === 0; }) || "";
+  }
+  test("responds 204", function () {
+    expect(res.status).to.equal(204);
+  });
+  test("clears the cookie", function () {
+    expect(participantCookie()).to.match(/Max-Age=0/);
+  });
+}

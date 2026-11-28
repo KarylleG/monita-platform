@@ -1,0 +1,30 @@
+meta {
+  name: 18 Participant views own assignment
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events/{{anaId}}/assignment
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("matches the organizer's record for Ana", function () {
+    const draw = JSON.parse(bru.getVar("drawSnapshot"));
+    const mine = draw.find(function (a) { return a.giver.id === bru.getVar("anaId"); });
+    expect(res.body.recipient.id).to.equal(mine.receiver.id);
+  });
+  test("includes gift preferences but no private contact data", function () {
+    expect(res.body.recipient).to.have.all.keys("id", "fullName", "wishlist", "dislikes", "notes");
+    expect(res.body).to.not.have.property("giver");
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: 13 Session validation returns the account
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/auth/participant/session
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("identifies Ana", function () {
+    expect(res.body.account.email).to.equal(bru.getVar("anaEmail"));
+    expect(res.body.account).to.not.have.property("passwordHash");
+  });
+}

@@ -1,0 +1,32 @@
+meta {
+  name: 05 Update the wishlist for one event
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/participant/events/{{anaId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "wishlist": "Board games\nHardcover novels",
+    "notes": "Shirt size M"
+  }
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("changes only this registration", function () {
+    expect(res.body.registration.wishlist).to.equal("Board games\nHardcover novels");
+    expect(res.body.registration.dislikes).to.equal("Scented candles");
+  });
+}

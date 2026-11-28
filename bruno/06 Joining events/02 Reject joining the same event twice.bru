@@ -1,0 +1,33 @@
+meta {
+  name: 02 Reject joining the same event twice
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{eventCode}}"
+  }
+}
+
+tests {
+  test("responds 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("reports ALREADY_JOINED", function () {
+    expect(res.body.data.code).to.equal("ALREADY_JOINED");
+  });
+  test("points to the existing registration", function () {
+    expect(res.body.data.details.registrationId).to.equal(bru.getVar("anaId"));
+  });
+}

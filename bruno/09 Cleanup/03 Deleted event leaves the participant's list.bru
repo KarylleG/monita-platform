@@ -1,0 +1,24 @@
+meta {
+  name: 03 Deleted event leaves the participant's list
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("only the other event remains", function () {
+    expect(res.body.registrations.map(function (r) { return r.id; })).to.deep.equal([bru.getVar("anaOtherId")]);
+  });
+}

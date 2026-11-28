@@ -1,0 +1,17 @@
+meta {
+  name: 29 No public assignment listing
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{baseUrl}}/api/assignments
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

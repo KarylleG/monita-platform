@@ -1,0 +1,20 @@
+meta {
+  name: 16 Other events stay open
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/events/{{otherEventCode}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("a draw in one event does not close another", function () {
+    expect(res.body.event.registrationOpen).to.equal(true);
+  });
+}

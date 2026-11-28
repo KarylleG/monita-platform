@@ -1,0 +1,21 @@
+meta {
+  name: 16 Logged out session is rejected
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaRememberedCookie}}
+}
+
+tests {
+  test("responds 401 because the server revoked the session", function () {
+    expect(res.status).to.equal(401);
+  });
+}

@@ -1,0 +1,41 @@
+meta {
+  name: 03 Same account joins another event
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{otherEventCodeLoose}}",
+    "wishlist": "Board games for the office"
+  }
+}
+
+script:pre-request {
+  bru.setVar("otherEventCodeLoose", " " + bru.getVar("otherEventCode").replace("-", " ").toLowerCase() + " ");
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar("anaOtherId", res.body.registration.id);
+}
+
+tests {
+  test("responds 201 without creating another account", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("creates a separate registration in the other event", function () {
+    expect(res.body.registration.id).to.not.equal(bru.getVar("anaId"));
+    expect(res.body.registration.eventId).to.equal(bru.getVar("otherEventId"));
+    expect(res.body.registration.wishlist).to.equal("Board games for the office");
+  });
+}

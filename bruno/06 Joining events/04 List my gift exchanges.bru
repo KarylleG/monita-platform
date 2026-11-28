@@ -1,0 +1,33 @@
+meta {
+  name: 04 List my gift exchanges
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("shows both events with their own wishlists", function () {
+    const byId = {};
+    res.body.registrations.forEach(function (r) { byId[r.id] = r; });
+    expect(res.body.count).to.equal(2);
+    expect(byId[bru.getVar("anaId")].wishlist).to.equal("Books, coffee beans");
+    expect(byId[bru.getVar("anaOtherId")].wishlist).to.equal("Board games for the office");
+  });
+  test("includes event status for each card", function () {
+    res.body.registrations.forEach(function (r) {
+      expect(r.event).to.include.keys("name", "exchangeDate", "registrationOpen", "namesDrawn");
+    });
+  });
+}

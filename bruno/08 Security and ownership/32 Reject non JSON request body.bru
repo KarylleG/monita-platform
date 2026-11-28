@@ -1,0 +1,24 @@
+meta {
+  name: 32 Reject non JSON request body
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/login
+  body: text
+  auth: none
+}
+
+body:text {
+  email=ana@example.com&password=x
+}
+
+tests {
+  test("responds 415", function () {
+    expect(res.status).to.equal(415);
+  });
+  test("reports UNSUPPORTED_MEDIA_TYPE", function () {
+    expect(res.body.data.code).to.equal("UNSUPPORTED_MEDIA_TYPE");
+  });
+}

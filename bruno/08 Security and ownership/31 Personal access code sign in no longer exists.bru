@@ -1,0 +1,24 @@
+meta {
+  name: 31 Personal access code sign in no longer exists
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{baseUrl}}/api/participants/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{anaEmail}}",
+    "accessCode": "GIFT-7319"
+  }
+}
+
+tests {
+  test("responds 404 because participants sign in with email and password", function () {
+    expect(res.status).to.equal(404);
+  });
+}

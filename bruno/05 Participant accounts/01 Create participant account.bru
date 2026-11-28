@@ -1,0 +1,68 @@
+meta {
+  name: 01 Create participant account
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fullName": "  Ana Cruz  ",
+    "email": "Ana.{{runId}}@Example.com",
+    "password": "Holly-jolly-24",
+    "confirmPassword": "Holly-jolly-24"
+  }
+}
+
+script:post-response {
+  const raw = res.headers["set-cookie"];
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const found = list.find(function (v) { return v.indexOf("monita_participant_session=") === 0; });
+  if (found) bru.setVar("anaCookie", found.split(";")[0]);
+  if (res.status === 201) {
+    bru.setVar("anaEmail", res.body.account.email);
+    bru.setVar("anaAccountId", res.body.account.id);
+  }
+}
+
+tests {
+  function participantCookie() {
+    const raw = res.headers["set-cookie"];
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    return list.find(function (v) { return v.indexOf("monita_participant_session=") === 0; }) || "";
+  }
+  test("responds 201 Created", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("returns the trimmed, lower-cased account", function () {
+    expect(res.body.account.fullName).to.equal("Ana Cruz");
+    expect(res.body.account.email).to.equal("ana." + bru.getVar("runId") + "@example.com");
+  });
+  test("never exposes the password or its hash", function () {
+    const text = JSON.stringify(res.body);
+    expect(text).to.not.include("passwordHash");
+    expect(text).to.not.include("Holly-jolly-24");
+  });
+  test("signs in with an HttpOnly browser-session cookie", function () {
+    const cookie = participantCookie();
+    expect(cookie).to.match(/HttpOnly/i);
+    expect(cookie).to.match(/SameSite=Lax/i);
+    expect(cookie).to.not.match(/Max-Age/i);
+  });
+  test("is honest that storage is not persistent yet", function () {
+    expect(res.body.storage.persistent).to.equal(false);
+  });
+  test("issues no personal access code", function () {
+    expect(res.body).to.not.have.property("accessCode");
+    expect(res.body).to.not.have.property("accessToken");
+  });
+}
+
+docs {
+  Participant accounts are separate from organizer accounts and are used for every event the person joins. Storage: TEMPORARY in-memory adapter. Passes today; data is gone after a server restart.
+}

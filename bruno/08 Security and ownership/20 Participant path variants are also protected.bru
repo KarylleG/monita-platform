@@ -1,0 +1,17 @@
+meta {
+  name: 20 Participant path variants are also protected
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/API//Participant/events
+  body: none
+  auth: none
+}
+
+tests {
+  test("responds 401 for a case and slash variant of the participant path", function () {
+    expect(res.status).to.equal(401);
+  });
+}

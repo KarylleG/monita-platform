@@ -1,0 +1,32 @@
+meta {
+  name: 13 Rejoin the second event
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{otherEventCode}}",
+    "wishlist": "Board games for the office"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar("anaOtherId", res.body.registration.id);
+}
+
+tests {
+  test("responds 201 because leaving before the draw allows joining again", function () {
+    expect(res.status).to.equal(201);
+  });
+}

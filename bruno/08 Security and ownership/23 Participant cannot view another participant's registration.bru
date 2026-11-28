@@ -1,0 +1,28 @@
+meta {
+  name: 23 Participant cannot view another participant's registration
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events/{{benId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 404 as if Ben's registration did not exist", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("reports REGISTRATION_NOT_FOUND", function () {
+    expect(res.body.data.code).to.equal("REGISTRATION_NOT_FOUND");
+  });
+  test("reveals nothing of Ben's", function () {
+    expect(res.body).to.not.have.property("registration");
+    expect(res.body).to.not.have.property("recipient");
+  });
+}

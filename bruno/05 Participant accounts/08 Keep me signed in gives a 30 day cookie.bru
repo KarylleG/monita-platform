@@ -1,0 +1,42 @@
+meta {
+  name: 08 Keep me signed in gives a 30 day cookie
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{anaEmail}}",
+    "password": "Holly-jolly-24",
+    "remember": true
+  }
+}
+
+script:post-response {
+  const raw = res.headers["set-cookie"];
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const found = list.find(function (v) { return v.indexOf("monita_participant_session=") === 0; });
+  if (found) bru.setVar("anaRememberedCookie", found.split(";")[0]);
+}
+
+tests {
+  function participantCookie() {
+    const raw = res.headers["set-cookie"];
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    return list.find(function (v) { return v.indexOf("monita_participant_session=") === 0; }) || "";
+  }
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("sets a persistent HttpOnly cookie", function () {
+    expect(participantCookie()).to.match(/Max-Age=2592000/);
+    expect(participantCookie()).to.match(/HttpOnly/i);
+    expect(res.body.session.persistent).to.equal(true);
+  });
+}

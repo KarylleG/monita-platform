@@ -1,0 +1,27 @@
+meta {
+  name: 15 Event is untouched after foreign attempts
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("still has its participants, draw, name and code", function () {
+    expect(res.body.event.participantCount).to.equal(4);
+    expect(res.body.event.assignmentsFinalized).to.equal(true);
+    expect(res.body.event.name).to.equal(bru.getVar("eventName"));
+    expect(res.body.event.joinCode).to.equal(bru.getVar("eventCode"));
+  });
+}

@@ -1,0 +1,24 @@
+meta {
+  name: 21 Reset assignments successfully
+  type: http
+  seq: 21
+}
+
+delete {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/assignments
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("removes all four assignments", function () {
+    expect(res.body.removedAssignments).to.equal(4);
+  });
+}

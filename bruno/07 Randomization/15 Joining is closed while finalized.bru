@@ -1,0 +1,30 @@
+meta {
+  name: 15 Joining is closed while finalized
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/participant/events
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{lateCookie}}
+}
+
+body:json {
+  {
+    "eventCode": "{{eventCode}}"
+  }
+}
+
+tests {
+  test("responds 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("reports REGISTRATION_CLOSED", function () {
+    expect(res.body.data.code).to.equal("REGISTRATION_CLOSED");
+  });
+}

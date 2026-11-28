@@ -1,0 +1,27 @@
+meta {
+  name: 10 Unknown email gets the same answer
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "nobody.{{runId}}@example.com",
+    "password": "Holly-jolly-24"
+  }
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reports INVALID_CREDENTIALS", function () {
+    expect(res.body.data.code).to.equal("INVALID_CREDENTIALS");
+  });
+}

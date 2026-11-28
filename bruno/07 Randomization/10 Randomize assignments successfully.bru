@@ -1,0 +1,38 @@
+meta {
+  name: 10 Randomize assignments successfully
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}/assignments
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("drawSnapshot", JSON.stringify(res.body.assignments));
+    bru.setVar("drawFinalizedAt", res.body.finalizedAt);
+  }
+}
+
+tests {
+  const ids = [bru.getVar("anaId"), bru.getVar("benId"), bru.getVar("caraId"), bru.getVar("danId")];
+  test("responds 201 and finalizes the draw", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("creates exactly one assignment per participant of this event", function () {
+    expect(res.body.finalized).to.equal(true);
+    expect(res.body.assignmentCount).to.equal(4);
+  });
+  test("covers exactly this event's registrations", function () {
+    const givers = res.body.assignments.map(function (a) { return a.giver.id; });
+    expect(givers.slice().sort()).to.deep.equal(ids.slice().sort());
+    expect(givers).to.not.include(bru.getVar("anaOtherId"));
+  });
+}

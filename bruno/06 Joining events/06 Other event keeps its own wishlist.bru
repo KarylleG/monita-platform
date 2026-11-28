@@ -1,0 +1,24 @@
+meta {
+  name: 06 Other event keeps its own wishlist
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events/{{anaOtherId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("is unchanged by the edit in the first event", function () {
+    expect(res.body.registration.wishlist).to.equal("Board games for the office");
+  });
+}

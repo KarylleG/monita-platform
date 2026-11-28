@@ -1,0 +1,38 @@
+meta {
+  name: 02 Reject duplicate email
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "fullName": "Ana Again",
+    "email": "  ANA.{{runId}}@EXAMPLE.COM ",
+    "password": "Holly-jolly-24",
+    "confirmPassword": "Holly-jolly-24"
+  }
+}
+
+tests {
+  test("responds 409 regardless of case and spacing", function () {
+    expect(res.status).to.equal(409);
+  });
+  test("reports EMAIL_ALREADY_REGISTERED", function () {
+    expect(res.body.data.code).to.equal("EMAIL_ALREADY_REGISTERED");
+  });
+
+  function participantCookie() {
+    const raw = res.headers["set-cookie"];
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    return list.find(function (v) { return v.indexOf("monita_participant_session=") === 0; }) || "";
+  }
+  test("does not start a participant session", function () {
+    expect(participantCookie()).to.equal("");
+  });
+}

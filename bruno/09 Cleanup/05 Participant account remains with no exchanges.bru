@@ -1,0 +1,28 @@
+meta {
+  name: 05 Participant account remains with no exchanges
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/participant/events
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("the account still works", function () {
+    expect(res.body.count).to.equal(0);
+  });
+}
+
+docs {
+  Accounts are not deleted (no account deletion yet); they disappear on the next server restart. Storage: TEMPORARY in-memory adapter. Passes today; data is gone after a server restart.
+}

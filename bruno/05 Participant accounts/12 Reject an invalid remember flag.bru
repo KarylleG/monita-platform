@@ -1,0 +1,28 @@
+meta {
+  name: 12 Reject an invalid remember flag
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{anaEmail}}",
+    "password": "Holly-jolly-24",
+    "remember": "yes"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("explains the flag", function () {
+    expect(res.body.data.details.remember).to.match(/true or false/);
+  });
+}

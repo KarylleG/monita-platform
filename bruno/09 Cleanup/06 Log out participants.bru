@@ -1,0 +1,21 @@
+meta {
+  name: 06 Log out participants
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/auth/participant/logout
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{anaCookie}}
+}
+
+tests {
+  test("responds 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}
