@@ -4,9 +4,11 @@
  * tell). Every organizer request is still authorized by the backend, which
  * also checks that the organizer owns the event being viewed.
  */
+import type { PublicOrganizer } from '~~/shared/types/api'
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuth()
-  let organizer = null
+  let organizer: PublicOrganizer | null = null
   try {
     organizer = await auth.ensureOrganizerSession()
   } catch {

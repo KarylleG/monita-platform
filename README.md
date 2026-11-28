@@ -10,7 +10,8 @@ A web-based gift exchange management platform for participant registration, wish
 
 ## Getting started
 
-Requirements: Node.js `>=24.7` (organizer passwords use the built-in `crypto.argon2`).
+Requirements: Node.js `>=24.7` (organizer passwords use the built-in `crypto.argon2`, and the unit tests run the
+TypeScript server modules with Node's built-in type stripping).
 
 ```bash
 npm install
@@ -53,6 +54,7 @@ composables/              useApi (API client), useAuth (sessions), useNotify (to
 middleware/               participant, organizer and organizer-guest route guards
 plugins/auth.client.ts    Restores a participant session and checks for an organizer session
 utils/                    Form validation, formatting and safe-redirect helpers
+shared/types/api.ts       API contract types used by both the server and the client
 assets/css/main.css       Design tokens and base styles
 e2e/                      Browser end-to-end suites (headless Edge/Chrome over DevTools)
 server/
@@ -69,7 +71,7 @@ server/
   middleware/             01.security (headers, origin check, body limits) and 02.organizer-auth
   utils/                  Validation, passwords, sessions cookie, auth, ownership, rate limits, errors, config
   error-handler.ts        Sanitized JSON errors for /api
-tests/                    Unit tests (node:test)
+tests/                    Unit tests (node:test; they import the TypeScript server modules directly)
 bruno/                    Bruno API collection
 scripts/run-api-tests.mjs Runs the Bruno collection (no secrets needed)
 scripts/run-e2e-tests.mjs Runs the browser suites in e2e/
@@ -80,8 +82,8 @@ docs/FRONTEND_TEST_RESULTS.md Verified frontend test results
 
 ## Frontend
 
-Plain JavaScript Vue single-file components with scoped CSS, so there are no UI libraries or extra dependencies. Fonts
-(Fredoka and Nunito) load from Google Fonts with system fallbacks.
+TypeScript Vue single-file components (`<script setup lang="ts">`) with scoped CSS, so there are no UI libraries or
+extra runtime dependencies. Fonts (Fredoka and Nunito) load from Google Fonts with system fallbacks.
 
 | Page                       | Who         | What it does                                                                                    |
 | -------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |

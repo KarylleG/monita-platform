@@ -4,9 +4,11 @@
  * not count. The backend still authorizes every request, including whether
  * a registration belongs to the signed-in account.
  */
+import type { PublicParticipantAccount } from '~~/shared/types/api'
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuth()
-  let account = null
+  let account: PublicParticipantAccount | null = null
   try {
     account = await auth.ensureParticipantSession()
   } catch {
