@@ -1,62 +1,102 @@
 <script setup>
-import { ClipboardList, Dices, Gift, RefreshCw, Users } from 'lucide-vue-next'
+import { CalendarDays, Check, Copy, Plus, RefreshCw, Settings2, Users } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer' })
-useSeoMeta({ title: 'Organizer dashboard' })
+useSeoMeta({ title: 'My events' })
 
 const api = useApi()
 const auth = useAuth()
 const notify = useNotify()
+const router = useRouter()
+const config = useRuntimeConfig()
 
 const loading = ref(true)
 const refreshing = ref(false)
 const errorMessage = ref('')
-const summary = ref(null) // GET /api/organizer/participants/count
-const draw = ref(null) // GET /api/organizer/assignments
-const recent = ref([])
+const events = ref([])
+const copiedId = ref('')
 
-const progress = computed(() => {
-  if (!summary.value) return 0
-  return Math.min(100, Math.round((summary.value.count / summary.value.minimumRequired) * 100))
-})
+// Create-event dialog
+const createOpen = ref(false)
+const creating = ref(false)
+const createError = ref('')
+const form = reactive({ name: '', description: '', exchangeDate: '' })
+const formErrors = ref({})
 
-const nextStep = computed(() => {
-  if (!summary.value) return null
-  if (summary.value.assignmentsFinalized) {
-    return { tone: 'success', title: 'Names have been drawn', text: 'Participants can now sign in and reveal their Monito or Monita.' }
-  }
-  if (summary.value.canGenerate) {
-    return { tone: 'info', title: 'Ready for the draw', text: 'Enough people have registered. Run the draw whenever registration should close.' }
-  }
-  const missing = summary.value.minimumRequired - summary.value.count
-  return {
-    tone: 'warning',
-    title: 'Waiting for more participants',
-    text: `${missing} more ${missing === 1 ? 'participant is' : 'participants are'} needed before names can be drawn.`
-  }
-})
+const temporaryStorage = computed(() => !config.public.persistentStorage)
+const greetingName = computed(() => (auth.organizer.value ? firstName(auth.organizer.value.fullName) : ''))
+
+function statusOf(event) {
+  if (event.assignmentsFinalized) return { tone: 'success', label: 'Names drawn' }
+  if (event.canGenerate) return { tone: 'neutral', label: 'Ready to draw' }
+  return { tone: 'warning', label: 'Collecting sign-ups' }
+}
 
 async function load({ quiet = false } = {}) {
   if (quiet) refreshing.value = true
   else loading.value = true
   errorMessage.value = ''
   try {
-    const key = auth.organizerKey.value
-    const [countResult, drawResult, listResult] = await Promise.all([
-      api.organizer.count(key),
-      api.organizer.assignments(key),
-      api.organizer.participants(key)
-    ])
-    summary.value = countResult
-    draw.value = drawResult
-    recent.value = [...listResult.participants].reverse().slice(0, 5)
-    if (quiet) notify.success('Dashboard refreshed.')
+    events.value = (await api.organizer.events()).events
+    if (quiet) notify.success('Events refreshed.')
   } catch (error) {
     if (await auth.handleAuthError(error, 'organizer')) return
     errorMessage.value = error.message
   } finally {
     loading.value = false
     refreshing.value = false
+  }
+}
+
+async function copyInvite(event) {
+  try {
+    await navigator.clipboard.writeText(joinEventUrl(event.joinCode, window.location.origin))
+    copiedId.value = event.id
+    notify.success(`Invite link for "${event.name}" copied.`)
+    setTimeout(() => { if (copiedId.value === event.id) copiedId.value = '' }, 2500)
+  } catch {
+    notify.error('Copying is blocked in this browser. Open the event to copy its link manually.')
+  }
+}
+
+function openCreate() {
+  Object.assign(form, { name: '', description: '', exchangeDate: '' })
+  formErrors.value = {}
+  createError.value = ''
+  createOpen.value = true
+}
+
+function validateForm() {
+  const errors = {}
+  const name = form.name.trim()
+  if (!name) errors.name = 'Please give your event a name.'
+  else if (name.length < 3) errors.name = 'Event name must be at least 3 characters.'
+  else if (name.length > 80) errors.name = 'Event name must be at most 80 characters.'
+  if (form.description.trim().length > 500) errors.description = 'Description must be at most 500 characters.'
+  if (form.exchangeDate && !/^\d{4}-\d{2}-\d{2}$/.test(form.exchangeDate)) errors.exchangeDate = 'Please pick a valid date.'
+  formErrors.value = errors
+  return Object.keys(errors).length === 0
+}
+
+async function createEvent() {
+  if (creating.value || !validateForm()) return
+  creating.value = true
+  createError.value = ''
+  try {
+    const { event } = await api.organizer.createEvent({
+      name: form.name.trim(),
+      description: form.description.trim(),
+      exchangeDate: form.exchangeDate
+    })
+    createOpen.value = false
+    notify.success(`"${event.name}" is ready. Share the invite link to let people join.`, { title: 'Event created' })
+    await router.push(organizerEventPath(event.id))
+  } catch (error) {
+    if (await auth.handleAuthError(error, 'organizer')) return
+    if (error.code === 'VALIDATION_ERROR') formErrors.value = fieldErrorsFromApi(error.details)
+    else createError.value = error.message
+  } finally {
+    creating.value = false
   }
 }
 
@@ -68,106 +108,123 @@ onMounted(load)
     <header class="page-header org-header">
       <div>
         <span class="eyebrow">Organizer</span>
-        <h1>Gift exchange overview</h1>
-        <p>Keep an eye on registrations and run the draw when everyone is in.</p>
+        <h1>{{ greetingName ? `Hi, ${greetingName}!` : 'My events' }}</h1>
+        <p>Your gift exchanges. Only you can see their participants, wishlists and draws.</p>
       </div>
-      <BaseButton variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
-        <RefreshCw :size="16" />
-        Refresh
-      </BaseButton>
+      <div class="header-actions">
+        <BaseButton variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
+          <RefreshCw :size="16" />
+          Refresh
+        </BaseButton>
+        <BaseButton @click="openCreate">
+          <Plus :size="18" />
+          New event
+        </BaseButton>
+      </div>
     </header>
 
-    <OrganizerNav />
+    <AlertMessage v-if="temporaryStorage" tone="warning" title="Development preview" class="spaced">
+      Events, participants and draws are kept in temporary server memory and are lost when the server restarts.
+    </AlertMessage>
 
     <div v-if="loading" class="center-state">
-      <LoadingSpinner size="lg" label="Loading the overview…" />
+      <LoadingSpinner size="lg" label="Loading your events…" />
     </div>
 
-    <AlertMessage v-else-if="errorMessage && !summary" tone="error" title="We couldn't load the overview">
+    <AlertMessage v-else-if="errorMessage" tone="error" title="We couldn't load your events">
       {{ errorMessage }}
       <template #action>
         <BaseButton size="sm" variant="secondary" @click="load()">Try again</BaseButton>
       </template>
     </AlertMessage>
 
-    <template v-else-if="summary">
-      <AlertMessage v-if="errorMessage" tone="error" class="spaced">{{ errorMessage }}</AlertMessage>
+    <BaseCard v-else-if="events.length === 0" padding="lg" ribbon class="empty">
+      <FestiveIllustration name="gift" :size="110" />
+      <h2 class="empty-title">Create your first gift exchange</h2>
+      <p class="muted">
+        Give it a name and an exchange date, then share the invite link. Participants register with their
+        wishlists, and you run the draw when everyone is in.
+      </p>
+      <BaseButton size="lg" @click="openCreate">
+        <Plus :size="20" />
+        Create an event
+      </BaseButton>
+    </BaseCard>
 
-      <div class="stats-grid">
-        <StatCard
-          label="Registered participants"
-          :value="summary.count"
-          :detail="`Minimum needed: ${summary.minimumRequired}`"
-          :icon="Users"
-        />
-        <StatCard
-          label="Registration"
-          :value="summary.assignmentsFinalized ? 'Closed' : 'Open'"
-          :detail="summary.assignmentsFinalized ? 'Closed while names are drawn' : 'New participants can join'"
-          :icon="ClipboardList"
-          :tone="summary.assignmentsFinalized ? 'red' : 'green'"
-        />
-        <StatCard
-          label="Assignment status"
-          :value="summary.assignmentsFinalized ? 'Drawn' : 'Not drawn'"
-          :detail="draw?.finalizedAt ? `On ${formatDateTime(draw.finalizedAt)}` : 'Waiting for the draw'"
-          :icon="Dices"
-          :tone="summary.assignmentsFinalized ? 'green' : 'gold'"
-        />
-        <StatCard
-          label="Generated assignments"
-          :value="draw?.assignmentCount ?? 0"
-          detail="One gift per participant"
-          :icon="Gift"
-          tone="red"
-        />
-      </div>
-
-      <div class="overview-grid">
-        <BaseCard padding="md">
-          <template #header>
-            <h2 class="card-title">Draw readiness</h2>
-            <StatusBadge :tone="nextStep.tone === 'warning' ? 'warning' : 'success'">
-              {{ summary.assignmentsFinalized ? 'Finalized' : summary.canGenerate ? 'Ready' : 'Not ready' }}
-            </StatusBadge>
-          </template>
-
-          <progress
-            id="draw-progress"
-            class="progress"
-            :value="Math.min(summary.count, summary.minimumRequired)"
-            :max="summary.minimumRequired"
-            aria-describedby="draw-progress-label"
-          >
-            {{ progress }}%
-          </progress>
-          <p id="draw-progress-label" class="progress-label muted">
-            {{ summary.count }} of {{ summary.minimumRequired }} minimum participants registered
+    <ul v-else class="event-grid" aria-label="Your events">
+      <li v-for="event in events" :key="event.id">
+        <BaseCard as="article" padding="md" class="event-card">
+          <div class="event-top">
+            <h2 class="event-name">{{ event.name }}</h2>
+            <StatusBadge :tone="statusOf(event).tone">{{ statusOf(event).label }}</StatusBadge>
+          </div>
+          <p v-if="event.exchangeDate" class="event-meta">
+            <CalendarDays :size="16" /> {{ formatEventDate(event.exchangeDate) }}
           </p>
-
-          <AlertMessage :tone="nextStep.tone" :title="nextStep.title">{{ nextStep.text }}</AlertMessage>
+          <p class="event-meta">
+            <Users :size="16" />
+            {{ event.participantCount }} {{ event.participantCount === 1 ? 'participant' : 'participants' }}
+            <span class="muted">· minimum {{ event.minimumRequired }}</span>
+          </p>
+          <p v-if="event.description" class="event-description muted">{{ event.description }}</p>
 
           <template #footer>
-            <BaseButton to="/organizer/assignments">Manage assignments</BaseButton>
-            <BaseButton to="/organizer/participants" variant="secondary">View participants</BaseButton>
+            <BaseButton :to="organizerEventPath(event.id)" size="sm">
+              <Settings2 :size="16" />
+              Manage
+            </BaseButton>
+            <BaseButton variant="secondary" size="sm" @click="copyInvite(event)">
+              <Check v-if="copiedId === event.id" :size="16" />
+              <Copy v-else :size="16" />
+              {{ copiedId === event.id ? 'Copied' : 'Copy invite link' }}
+            </BaseButton>
           </template>
         </BaseCard>
+      </li>
+    </ul>
 
-        <BaseCard padding="md">
-          <template #header>
-            <h2 class="card-title">Latest registrations</h2>
-          </template>
-          <ul v-if="recent.length" class="recent-list">
-            <li v-for="person in recent" :key="person.id" class="recent-item">
-              <span class="recent-avatar" aria-hidden="true">{{ person.fullName.charAt(0).toUpperCase() }}</span>
-              <span class="recent-name">{{ person.fullName }}</span>
-              <span class="recent-date muted">{{ formatDate(person.createdAt) }}</span>
-            </li>
-          </ul>
-          <p v-else class="muted empty">No one has registered yet. Share the registration page to get started!</p>
-        </BaseCard>
-      </div>
-    </template>
+    <BaseModal v-model:open="createOpen" title="New gift exchange" :persistent="creating">
+      <AlertMessage v-if="createError" tone="error" class="spaced">{{ createError }}</AlertMessage>
+      <form id="create-event-form" class="create-form" novalidate @submit.prevent="createEvent">
+        <FormField
+          id="event-name"
+          v-model="form.name"
+          label="Event name"
+          required
+          :maxlength="80"
+          placeholder="Family Christmas 2026"
+          :error="formErrors.name"
+          :disabled="creating"
+        />
+        <FormField
+          id="event-date"
+          v-model="form.exchangeDate"
+          label="Exchange date"
+          type="date"
+          hint="When gifts will be exchanged."
+          :error="formErrors.exchangeDate"
+          :disabled="creating"
+        />
+        <FormField
+          id="event-description"
+          v-model="form.description"
+          label="Note for participants"
+          multiline
+          :rows="3"
+          :maxlength="500"
+          placeholder="Budget around 500 pesos. Bring gifts wrapped!"
+          :error="formErrors.description"
+          :disabled="creating"
+        />
+      </form>
+      <template #footer>
+        <BaseButton variant="secondary" :disabled="creating" @click="createOpen = false">Cancel</BaseButton>
+        <BaseButton type="submit" form="create-event-form" :loading="creating" loading-label="Creating…">
+          <Plus :size="18" />
+          Create event
+        </BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -182,115 +239,83 @@ onMounted(load)
 
 .org-header p { margin: 0; }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spaced { margin-bottom: 20px; }
+
 .center-state {
   display: grid;
   place-items: center;
   min-height: 35vh;
 }
 
-.spaced { margin-bottom: 20px; }
-
-.stats-grid {
+.empty {
+  max-width: 620px;
+  margin: 24px auto 0;
+  text-align: center;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
+  justify-items: center;
+  gap: 8px;
 }
 
-.overview-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
+.empty-title { margin: 8px 0 0; font-size: 1.6rem; }
+.empty p { max-width: 48ch; }
 
-.card-title { font-size: 1.3rem; }
-
-.progress {
-  display: block;
-  width: 100%;
-  height: 14px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--pink-100);
-  overflow: hidden;
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.progress::-webkit-progress-bar {
-  background: var(--pink-100);
-  border-radius: var(--radius-pill);
-}
-
-.progress::-webkit-progress-value {
-  border-radius: var(--radius-pill);
-  background: repeating-linear-gradient(-45deg, var(--red-500) 0 10px, #d9475d 10px 20px);
-  transition: width 0.6s ease;
-}
-
-.progress::-moz-progress-bar {
-  border-radius: var(--radius-pill);
-  background: repeating-linear-gradient(-45deg, var(--red-500) 0 10px, #d9475d 10px 20px);
-}
-
-.progress-label { margin: 8px 0 16px; font-size: 0.95rem; }
-
-.recent-list {
+.event-grid {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
 }
 
-.recent-item {
+.event-grid > li { display: flex; }
+.event-card { width: 100%; display: flex; flex-direction: column; }
+.event-card :deep(.card-footer) { margin-top: auto; }
+
+.event-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.event-name {
+  margin: 0;
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+.event-meta {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: var(--radius-md);
-  background: var(--pink-50);
-}
-
-.recent-avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--white);
-  color: var(--red-600);
-  font-weight: 800;
-}
-
-.recent-name {
-  flex: 1;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.recent-date { font-size: 0.85rem; white-space: nowrap; }
-.empty { margin: 0; }
+.event-meta .lucide { color: var(--red-500); }
 
-@media (max-width: 1024px) {
-  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.event-description {
+  margin: 8px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 860px) {
-  .overview-grid { grid-template-columns: 1fr; }
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 @media (max-width: 640px) {
   .org-header { flex-direction: column; align-items: flex-start; }
-}
-
-@media (max-width: 480px) {
-  .stats-grid { grid-template-columns: 1fr; }
 }
 </style>

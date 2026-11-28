@@ -1,35 +1,58 @@
 <script setup>
-/** Section tabs shared by the organizer pages. */
-import { Gift, LayoutDashboard, Users } from 'lucide-vue-next'
+/** Section tabs shared by the pages of one organizer event. */
+import { ArrowLeft, Gift, LayoutDashboard, Users } from 'lucide-vue-next'
 
-const links = [
-  { to: '/organizer', label: 'Overview', icon: LayoutDashboard },
-  { to: '/organizer/participants', label: 'Participants', icon: Users },
-  { to: '/organizer/assignments', label: 'Assignments', icon: Gift }
-]
+const props = defineProps({
+  eventId: { type: String, required: true }
+})
+
+const links = computed(() => [
+  { to: organizerEventPath(props.eventId), label: 'Overview', icon: LayoutDashboard },
+  { to: organizerEventPath(props.eventId, '/participants'), label: 'Participants', icon: Users },
+  { to: organizerEventPath(props.eventId, '/assignments'), label: 'Assignments', icon: Gift }
+])
 </script>
 
 <template>
-  <nav class="org-nav" aria-label="Organizer sections">
-    <NuxtLink
-      v-for="link in links"
-      :key="link.to"
-      :to="link.to"
-      class="org-link"
-      exact-active-class="is-active"
-    >
-      <component :is="link.icon" :size="18" />
-      {{ link.label }}
+  <div class="org-nav-wrap">
+    <NuxtLink to="/organizer" class="back-link">
+      <ArrowLeft :size="16" />
+      All my events
     </NuxtLink>
-  </nav>
+    <nav class="org-nav" aria-label="Event sections">
+      <NuxtLink
+        v-for="link in links"
+        :key="link.to"
+        :to="link.to"
+        class="org-link"
+        exact-active-class="is-active"
+      >
+        <component :is="link.icon" :size="18" />
+        {{ link.label }}
+      </NuxtLink>
+    </nav>
+  </div>
 </template>
 
 <style scoped>
+.org-nav-wrap { margin-bottom: 28px; }
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-weight: 700;
+  color: var(--red-600);
+  text-decoration: none;
+}
+
+.back-link:hover { text-decoration: underline; color: var(--red-700); }
+
 .org-nav {
   display: flex;
   gap: 6px;
   padding: 6px;
-  margin-bottom: 28px;
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);

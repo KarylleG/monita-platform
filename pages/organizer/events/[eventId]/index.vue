@@ -1,0 +1,372 @@
+<script setup>
+import { CalendarDays, ClipboardList, Dices, Gift, RefreshCw, Trash2, Users } from 'lucide-vue-next'
+
+definePageMeta({ middleware: 'organizer' })
+
+const api = useApi()
+const auth = useAuth()
+const notify = useNotify()
+const route = useRoute()
+const router = useRouter()
+
+const eventId = computed(() => String(route.params.eventId))
+const loading = ref(true)
+const refreshing = ref(false)
+const errorMessage = ref('')
+const notFound = ref(false)
+const summary = ref(null) // GET /api/organizer/events/:eventId
+const recent = ref([])
+
+const confirmDelete = ref(false)
+const deleting = ref(false)
+
+useSeoMeta({ title: () => summary.value?.name ?? 'Event overview' })
+
+const progress = computed(() => {
+  if (!summary.value) return 0
+  return Math.min(100, Math.round((summary.value.participantCount / summary.value.minimumRequired) * 100))
+})
+
+const nextStep = computed(() => {
+  if (!summary.value) return null
+  if (summary.value.assignmentsFinalized) {
+    return { tone: 'success', title: 'Names have been drawn', text: 'Participants can now sign in and reveal their Monito or Monita.' }
+  }
+  if (summary.value.canGenerate) {
+    return { tone: 'info', title: 'Ready for the draw', text: 'Enough people have registered. Run the draw whenever registration should close.' }
+  }
+  const missing = summary.value.minimumRequired - summary.value.participantCount
+  return {
+    tone: 'warning',
+    title: 'Waiting for more participants',
+    text: `${missing} more ${missing === 1 ? 'participant is' : 'participants are'} needed before names can be drawn.`
+  }
+})
+
+async function load({ quiet = false } = {}) {
+  if (quiet) refreshing.value = true
+  else loading.value = true
+  errorMessage.value = ''
+  try {
+    const [eventResult, listResult] = await Promise.all([
+      api.organizer.event(eventId.value),
+      api.organizer.participants(eventId.value)
+    ])
+    summary.value = eventResult.event
+    recent.value = [...listResult.participants].reverse().slice(0, 5)
+    if (quiet) notify.success('Event refreshed.')
+  } catch (error) {
+    if (await auth.handleAuthError(error, 'organizer')) return
+    if (error.code === 'EVENT_NOT_FOUND') notFound.value = true
+    else errorMessage.value = error.message
+  } finally {
+    loading.value = false
+    refreshing.value = false
+  }
+}
+
+async function deleteEvent() {
+  if (deleting.value) return
+  deleting.value = true
+  try {
+    await api.organizer.deleteEvent(eventId.value)
+    confirmDelete.value = false
+    notify.success(`"${summary.value.name}" was deleted.`)
+    await router.replace('/organizer')
+  } catch (error) {
+    if (await auth.handleAuthError(error, 'organizer')) return
+    confirmDelete.value = false
+    errorMessage.value = error.message
+  } finally {
+    deleting.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="container page">
+    <header class="page-header org-header">
+      <div>
+        <span class="eyebrow">Gift exchange</span>
+        <h1>{{ summary?.name ?? 'Event overview' }}</h1>
+        <p v-if="summary?.exchangeDate" class="event-date">
+          <CalendarDays :size="18" /> Exchange on {{ formatEventDate(summary.exchangeDate) }}
+        </p>
+        <p v-else>Keep an eye on registrations and run the draw when everyone is in.</p>
+      </div>
+      <BaseButton v-if="!notFound" variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
+        <RefreshCw :size="16" />
+        Refresh
+      </BaseButton>
+    </header>
+
+    <OrganizerNav v-if="!notFound" :event-id="eventId" />
+
+    <div v-if="loading" class="center-state">
+      <LoadingSpinner size="lg" label="Loading the event…" />
+    </div>
+
+    <AlertMessage v-else-if="notFound" tone="error" title="Event not found">
+      This event does not exist, or it belongs to another organizer.
+      <template #action>
+        <BaseButton size="sm" variant="secondary" to="/organizer">Back to my events</BaseButton>
+      </template>
+    </AlertMessage>
+
+    <AlertMessage v-else-if="errorMessage && !summary" tone="error" title="We couldn't load the overview">
+      {{ errorMessage }}
+      <template #action>
+        <BaseButton size="sm" variant="secondary" @click="load()">Try again</BaseButton>
+      </template>
+    </AlertMessage>
+
+    <template v-else-if="summary">
+      <AlertMessage v-if="errorMessage" tone="error" class="spaced">{{ errorMessage }}</AlertMessage>
+
+      <div class="stats-grid">
+        <StatCard
+          label="Registered participants"
+          :value="summary.participantCount"
+          :detail="`Minimum needed: ${summary.minimumRequired}`"
+          :icon="Users"
+        />
+        <StatCard
+          label="Registration"
+          :value="summary.assignmentsFinalized ? 'Closed' : 'Open'"
+          :detail="summary.assignmentsFinalized ? 'Closed while names are drawn' : 'New participants can join'"
+          :icon="ClipboardList"
+          :tone="summary.assignmentsFinalized ? 'red' : 'green'"
+        />
+        <StatCard
+          label="Assignment status"
+          :value="summary.assignmentsFinalized ? 'Drawn' : 'Not drawn'"
+          :detail="summary.finalizedAt ? `On ${formatDateTime(summary.finalizedAt)}` : 'Waiting for the draw'"
+          :icon="Dices"
+          :tone="summary.assignmentsFinalized ? 'green' : 'gold'"
+        />
+        <StatCard
+          label="Generated assignments"
+          :value="summary.assignmentCount"
+          detail="One gift per participant"
+          :icon="Gift"
+          tone="red"
+        />
+      </div>
+
+      <div class="overview-grid">
+        <BaseCard padding="md">
+          <template #header>
+            <h2 class="card-title">Draw readiness</h2>
+            <StatusBadge :tone="nextStep.tone === 'warning' ? 'warning' : 'success'">
+              {{ summary.assignmentsFinalized ? 'Finalized' : summary.canGenerate ? 'Ready' : 'Not ready' }}
+            </StatusBadge>
+          </template>
+
+          <progress
+            id="draw-progress"
+            class="progress"
+            :value="Math.min(summary.participantCount, summary.minimumRequired)"
+            :max="summary.minimumRequired"
+            aria-describedby="draw-progress-label"
+          >
+            {{ progress }}%
+          </progress>
+          <p id="draw-progress-label" class="progress-label muted">
+            {{ summary.participantCount }} of {{ summary.minimumRequired }} minimum participants registered
+          </p>
+
+          <AlertMessage :tone="nextStep.tone" :title="nextStep.title">{{ nextStep.text }}</AlertMessage>
+
+          <template #footer>
+            <BaseButton :to="organizerEventPath(eventId, '/assignments')">Manage assignments</BaseButton>
+            <BaseButton :to="organizerEventPath(eventId, '/participants')" variant="secondary">View participants</BaseButton>
+          </template>
+        </BaseCard>
+
+        <EventInviteCard :join-code="summary.joinCode" :registration-open="!summary.assignmentsFinalized" />
+
+        <BaseCard padding="md">
+          <template #header>
+            <h2 class="card-title">Latest registrations</h2>
+          </template>
+          <ul v-if="recent.length" class="recent-list">
+            <li v-for="person in recent" :key="person.id" class="recent-item">
+              <span class="recent-avatar" aria-hidden="true">{{ person.fullName.charAt(0).toUpperCase() }}</span>
+              <span class="recent-name">{{ person.fullName }}</span>
+              <span class="recent-date muted">{{ formatDate(person.createdAt) }}</span>
+            </li>
+          </ul>
+          <p v-else class="muted empty">No one has registered yet. Share the invite link to get started!</p>
+        </BaseCard>
+
+        <BaseCard padding="md" class="danger-zone">
+          <template #header>
+            <h2 class="card-title">Delete this event</h2>
+          </template>
+          <p class="muted">
+            Removes the event, every participant's registration and wishlist, and the draw. Their access keys
+            stop working. This cannot be undone.
+          </p>
+          <template #footer>
+            <BaseButton variant="danger" @click="confirmDelete = true">
+              <Trash2 :size="18" />
+              Delete event
+            </BaseButton>
+          </template>
+        </BaseCard>
+      </div>
+    </template>
+
+    <ConfirmDialog
+      v-model:open="confirmDelete"
+      title="Delete this event?"
+      confirm-label="Yes, delete event"
+      loading-label="Deleting…"
+      tone="danger"
+      :loading="deleting"
+      @confirm="deleteEvent"
+    >
+      <p>
+        <strong>{{ summary?.name }}</strong> and all {{ summary?.participantCount }} registrations will be
+        deleted permanently.
+      </p>
+    </ConfirmDialog>
+  </div>
+</template>
+
+<style scoped>
+.org-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.org-header p { margin: 0; }
+
+.event-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.event-date .lucide { color: var(--red-500); }
+
+.danger-zone p { margin: 0; }
+
+.center-state {
+  display: grid;
+  place-items: center;
+  min-height: 35vh;
+}
+
+.spaced { margin-bottom: 20px; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.card-title { font-size: 1.3rem; }
+
+.progress {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--pink-100);
+  overflow: hidden;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--pink-100);
+  border-radius: var(--radius-pill);
+}
+
+.progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: repeating-linear-gradient(-45deg, var(--red-500) 0 10px, #d9475d 10px 20px);
+  transition: width 0.6s ease;
+}
+
+.progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: repeating-linear-gradient(-45deg, var(--red-500) 0 10px, #d9475d 10px 20px);
+}
+
+.progress-label { margin: 8px 0 16px; font-size: 0.95rem; }
+
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--pink-50);
+}
+
+.recent-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--red-600);
+  font-weight: 800;
+}
+
+.recent-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-date { font-size: 0.85rem; white-space: nowrap; }
+.empty { margin: 0; }
+
+@media (max-width: 1024px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .overview-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .org-header { flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: 1fr; }
+}
+</style>

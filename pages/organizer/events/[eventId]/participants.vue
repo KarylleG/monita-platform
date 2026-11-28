@@ -7,7 +7,11 @@ useSeoMeta({ title: 'Participants' })
 const api = useApi()
 const auth = useAuth()
 const notify = useNotify()
+const route = useRoute()
 
+const eventId = computed(() => String(route.params.eventId))
+const eventName = ref('')
+const notFound = ref(false)
 const loading = ref(true)
 const refreshing = ref(false)
 const errorMessage = ref('')
@@ -40,12 +44,17 @@ async function load({ quiet = false } = {}) {
   else loading.value = true
   errorMessage.value = ''
   try {
-    const result = await api.organizer.participants(auth.organizerKey.value)
+    const [eventResult, result] = await Promise.all([
+      api.organizer.event(eventId.value),
+      api.organizer.participants(eventId.value)
+    ])
+    eventName.value = eventResult.event.name
     participants.value = result.participants
     if (quiet) notify.success('Participant list refreshed.')
   } catch (error) {
     if (await auth.handleAuthError(error, 'organizer')) return
-    errorMessage.value = error.message
+    if (error.code === 'EVENT_NOT_FOUND') notFound.value = true
+    else errorMessage.value = error.message
   } finally {
     loading.value = false
     refreshing.value = false
@@ -59,7 +68,7 @@ async function viewDetails(person) {
   detailsLoading.value = true
   try {
     // Always show the latest record from the backend, not the cached list entry.
-    const result = await api.organizer.participant(auth.organizerKey.value, person.id)
+    const result = await api.organizer.participant(eventId.value, person.id)
     if (selected.value?.id === person.id) selected.value = result.participant
   } catch (error) {
     if (await auth.handleAuthError(error, 'organizer')) return
@@ -78,21 +87,28 @@ onMounted(load)
   <div class="container page">
     <header class="page-header org-header">
       <div>
-        <span class="eyebrow">Organizer</span>
+        <span class="eyebrow">{{ eventName || 'Gift exchange' }}</span>
         <h1>Participants</h1>
-        <p>Everyone who has joined the exchange, with their wishlists and preferences.</p>
+        <p>Everyone who has joined this exchange, with their wishlists and preferences.</p>
       </div>
-      <BaseButton variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
+      <BaseButton v-if="!notFound" variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
         <RefreshCw :size="16" />
         Refresh
       </BaseButton>
     </header>
 
-    <OrganizerNav />
+    <OrganizerNav v-if="!notFound" :event-id="eventId" />
 
     <div v-if="loading" class="center-state">
       <LoadingSpinner size="lg" label="Loading participants…" />
     </div>
+
+    <AlertMessage v-else-if="notFound" tone="error" title="Event not found">
+      This event does not exist, or it belongs to another organizer.
+      <template #action>
+        <BaseButton size="sm" variant="secondary" to="/organizer">Back to my events</BaseButton>
+      </template>
+    </AlertMessage>
 
     <AlertMessage v-else-if="errorMessage" tone="error" title="We couldn't load participants">
       {{ errorMessage }}
@@ -146,7 +162,7 @@ onMounted(load)
           {{ participants.length ? 'No matches found' : 'No participants yet' }}
         </h2>
         <p class="muted">
-          {{ participants.length ? 'Try a different name or email.' : 'Share the registration page so people can join.' }}
+          {{ participants.length ? 'Try a different name or email.' : 'Share the event invite link so people can join.' }}
         </p>
         <BaseButton v-if="search" variant="secondary" @click="search = ''">Clear search</BaseButton>
       </BaseCard>

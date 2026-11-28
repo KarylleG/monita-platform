@@ -13,7 +13,10 @@ const api = useApi()
 const auth = useAuth()
 const notify = useNotify()
 const router = useRouter()
+const route = useRoute()
 
+const eventId = computed(() => String(route.params.eventId))
+const notFound = ref(false)
 const loading = ref(true)
 const errorMessage = ref('')
 const summary = ref(null)
@@ -44,13 +47,16 @@ async function load() {
   loading.value = true
   errorMessage.value = ''
   try {
-    const key = auth.organizerKey.value
-    const [countResult, drawResult] = await Promise.all([api.organizer.count(key), api.organizer.assignments(key)])
-    summary.value = countResult
+    const [eventResult, drawResult] = await Promise.all([
+      api.organizer.event(eventId.value),
+      api.organizer.assignments(eventId.value)
+    ])
+    summary.value = eventResult.event
     draw.value = drawResult
   } catch (error) {
     if (await auth.handleAuthError(error, 'organizer')) return
-    errorMessage.value = error.message
+    if (error.code === 'EVENT_NOT_FOUND') notFound.value = true
+    else errorMessage.value = error.message
   } finally {
     loading.value = false
   }
@@ -61,10 +67,10 @@ async function generate() {
   generating.value = true
   actionError.value = null
   try {
-    await api.organizer.generate(auth.organizerKey.value)
+    await api.organizer.generate(eventId.value)
     confirmGenerate.value = false
     notify.success('Names have been drawn!')
-    await router.push('/organizer/complete')
+    await router.push(organizerEventPath(eventId.value, '/complete'))
   } catch (error) {
     if (await auth.handleAuthError(error, 'organizer')) return
     confirmGenerate.value = false
@@ -85,7 +91,7 @@ async function reset() {
   resetting.value = true
   actionError.value = null
   try {
-    const result = await api.organizer.reset(auth.organizerKey.value)
+    const result = await api.organizer.reset(eventId.value)
     confirmReset.value = false
     showPairs.value = false
     notify.success(`Assignments reset. ${result.removedAssignments} pairings removed and registration is open again.`)
@@ -112,17 +118,24 @@ onMounted(load)
   <div class="container page">
     <header class="page-header org-header">
       <div>
-        <span class="eyebrow">Organizer</span>
+        <span class="eyebrow">{{ summary?.name ?? 'Gift exchange' }}</span>
         <h1>Assignments</h1>
         <p>Draw names when everyone has registered. Each participant gives exactly one gift and nobody draws themselves.</p>
       </div>
     </header>
 
-    <OrganizerNav />
+    <OrganizerNav v-if="!notFound" :event-id="eventId" />
 
     <div v-if="loading && !summary" class="center-state">
       <LoadingSpinner size="lg" label="Loading assignment status…" />
     </div>
+
+    <AlertMessage v-else-if="notFound" tone="error" title="Event not found">
+      This event does not exist, or it belongs to another organizer.
+      <template #action>
+        <BaseButton size="sm" variant="secondary" to="/organizer">Back to my events</BaseButton>
+      </template>
+    </AlertMessage>
 
     <AlertMessage v-else-if="errorMessage && !summary" tone="error" title="We couldn't load the assignments">
       {{ errorMessage }}
@@ -152,10 +165,10 @@ onMounted(load)
               Registration and withdrawals are closed until you reset.
             </p>
             <p v-else-if="summary.canGenerate" class="muted">
-              {{ summary.count }} participants are registered. Drawing names closes registration.
+              {{ summary.participantCount }} participants are registered. Drawing names closes registration.
             </p>
             <p v-else class="muted">
-              {{ summary.count }} of {{ summary.minimumRequired }} required participants have registered.
+              {{ summary.participantCount }} of {{ summary.minimumRequired }} required participants have registered.
               You need at least {{ summary.minimumRequired }} to draw names.
             </p>
           </div>
@@ -178,7 +191,7 @@ onMounted(load)
               <Dices :size="20" />
               Draw names
             </BaseButton>
-            <BaseButton v-if="!summary.canGenerate" to="/organizer/participants" variant="ghost">
+            <BaseButton v-if="!summary.canGenerate" :to="organizerEventPath(eventId, '/participants')" variant="ghost">
               View participants
             </BaseButton>
           </template>
@@ -244,7 +257,7 @@ onMounted(load)
       @confirm="generate"
     >
       <p>
-        This randomly assigns a Monito or Monita to all <strong>{{ summary?.count }} participants</strong>
+        This randomly assigns a Monito or Monita to all <strong>{{ summary?.participantCount }} participants</strong>
         and closes registration. Participants will be able to see their assignment right away.
       </p>
       <p>You can reset later, but everyone would then get a new assignment.</p>

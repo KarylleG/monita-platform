@@ -11,7 +11,10 @@ useSeoMeta({ title: 'Assignments complete' })
 const api = useApi()
 const auth = useAuth()
 const notify = useNotify()
+const route = useRoute()
 
+const eventId = computed(() => String(route.params.eventId))
+const notFound = ref(false)
 const loading = ref(true)
 const errorMessage = ref('')
 const draw = ref(null)
@@ -28,10 +31,11 @@ async function load() {
   loading.value = true
   errorMessage.value = ''
   try {
-    draw.value = await api.organizer.assignments(auth.organizerKey.value)
+    draw.value = await api.organizer.assignments(eventId.value)
   } catch (error) {
     if (await auth.handleAuthError(error, 'organizer')) return
-    errorMessage.value = error.message
+    if (error.code === 'EVENT_NOT_FOUND') notFound.value = true
+    else errorMessage.value = error.message
   } finally {
     loading.value = false
   }
@@ -58,6 +62,13 @@ onMounted(() => {
       <LoadingSpinner size="lg" label="Confirming the draw…" />
     </div>
 
+    <AlertMessage v-else-if="notFound" tone="error" title="Event not found">
+      This event does not exist, or it belongs to another organizer.
+      <template #action>
+        <BaseButton size="sm" variant="secondary" to="/organizer">Back to my events</BaseButton>
+      </template>
+    </AlertMessage>
+
     <AlertMessage v-else-if="errorMessage" tone="error" title="We couldn't confirm the draw">
       {{ errorMessage }}
       <template #action>
@@ -69,7 +80,7 @@ onMounted(() => {
       <FestiveIllustration name="ornament" :size="96" class="center-art" />
       <h1>No assignments yet</h1>
       <p class="muted">Names haven't been drawn, or the draw was reset. Head to assignments to run the draw.</p>
-      <BaseButton to="/organizer/assignments">Go to assignments</BaseButton>
+      <BaseButton :to="organizerEventPath(eventId, '/assignments')">Go to assignments</BaseButton>
     </BaseCard>
 
     <template v-else-if="draw">
@@ -118,7 +129,7 @@ onMounted(() => {
           <input id="share-link" class="share-input" :value="signInUrl" readonly @focus="$event.target.select()">
           <div class="share-actions">
             <BaseButton @click="copyLink">Copy link</BaseButton>
-            <BaseButton to="/organizer" variant="secondary">Back to overview</BaseButton>
+            <BaseButton :to="organizerEventPath(eventId)" variant="secondary">Back to overview</BaseButton>
           </div>
         </BaseCard>
       </div>
