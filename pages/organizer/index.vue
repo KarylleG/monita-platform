@@ -1,4 +1,6 @@
 <script setup>
+import { ClipboardList, Dices, Gift, RefreshCw, Users } from 'lucide-vue-next'
+
 definePageMeta({ middleware: 'organizer' })
 useSeoMeta({ title: 'Organizer dashboard' })
 
@@ -70,7 +72,8 @@ onMounted(load)
         <p>Keep an eye on registrations and run the draw when everyone is in.</p>
       </div>
       <BaseButton variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
-        ↻ Refresh
+        <RefreshCw :size="16" />
+        Refresh
       </BaseButton>
     </header>
 
@@ -95,27 +98,27 @@ onMounted(load)
           label="Registered participants"
           :value="summary.count"
           :detail="`Minimum needed: ${summary.minimumRequired}`"
-          icon="👥"
+          :icon="Users"
         />
         <StatCard
           label="Registration"
           :value="summary.assignmentsFinalized ? 'Closed' : 'Open'"
           :detail="summary.assignmentsFinalized ? 'Closed while names are drawn' : 'New participants can join'"
-          icon="📝"
+          :icon="ClipboardList"
           :tone="summary.assignmentsFinalized ? 'red' : 'green'"
         />
         <StatCard
           label="Assignment status"
           :value="summary.assignmentsFinalized ? 'Drawn' : 'Not drawn'"
           :detail="draw?.finalizedAt ? `On ${formatDateTime(draw.finalizedAt)}` : 'Waiting for the draw'"
-          icon="🎲"
+          :icon="Dices"
           :tone="summary.assignmentsFinalized ? 'green' : 'gold'"
         />
         <StatCard
           label="Generated assignments"
           :value="draw?.assignmentCount ?? 0"
           detail="One gift per participant"
-          icon="🎁"
+          :icon="Gift"
           tone="red"
         />
       </div>

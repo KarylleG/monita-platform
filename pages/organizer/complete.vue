@@ -1,4 +1,6 @@
 <script setup>
+import { TreePine } from 'lucide-vue-next'
+
 /**
  * Festive confirmation shown after a successful draw. The status is read
  * from the backend, so the page only celebrates assignments that exist.
@@ -19,7 +21,7 @@ const steps = [
   { title: 'Sign in', text: 'Open the participant sign-in page and paste the access key received at registration.' },
   { title: 'Open “My Monito/Monita”', text: 'The dashboard now shows that their assignment is ready to reveal.' },
   { title: 'Unwrap the gift', text: 'Tap the gift to reveal who they are buying for, plus that person’s wishlist and notes.' },
-  { title: 'Keep it secret', text: 'No peeking or sharing until the gift exchange day! 🤫' }
+  { title: 'Keep it secret', text: 'No peeking or sharing until the gift exchange day!' }
 ]
 
 async function load() {
@@ -80,7 +82,7 @@ onMounted(() => {
           <FestiveIllustration name="tree" :size="96" class="art-right" />
         </div>
         <span class="eyebrow">Ho ho ho!</span>
-        <h1 id="complete-title">Assignments complete! 🎄</h1>
+        <h1 id="complete-title">Assignments complete! <TreePine class="inline-icon" /></h1>
         <p class="lead">
           Every participant now has a Monito or Monita. The draw has been saved and registration is
           closed so the pairings stay complete.

@@ -1,4 +1,6 @@
 <script setup>
+import { RefreshCw, Search } from 'lucide-vue-next'
+
 definePageMeta({ middleware: 'organizer' })
 useSeoMeta({ title: 'Participants' })
 
@@ -81,7 +83,8 @@ onMounted(load)
         <p>Everyone who has joined the exchange, with their wishlists and preferences.</p>
       </div>
       <BaseButton variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
-        ↻ Refresh
+        <RefreshCw :size="16" />
+        Refresh
       </BaseButton>
     </header>
 
@@ -102,7 +105,7 @@ onMounted(load)
       <div class="toolbar" role="search">
         <div class="search">
           <label for="participant-search" class="sr-only">Search participants</label>
-          <span class="search-icon" aria-hidden="true">🔍</span>
+          <Search :size="18" class="search-icon" />
           <input
             id="participant-search"
             v-model="search"
@@ -222,6 +225,8 @@ onMounted(load)
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
 }
 
 .search-input,

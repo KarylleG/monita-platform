@@ -1,4 +1,6 @@
 <script setup>
+import { Gift, Lock, Sparkles } from 'lucide-vue-next'
+
 useSeoMeta({
   title: 'Holiday gift exchange made merry',
   ogTitle: 'Monita Platform',
@@ -49,9 +51,9 @@ const steps = [
             <BaseButton to="/login" variant="secondary" size="lg">I already registered</BaseButton>
           </div>
           <ul class="hero-points">
-            <li>🎁 Private wishlists</li>
-            <li>🔒 Fair, secret draw</li>
-            <li>✨ Festive reveal</li>
+            <li><Gift :size="18" /> Private wishlists</li>
+            <li><Lock :size="18" /> Fair, secret draw</li>
+            <li><Sparkles :size="18" /> Festive reveal</li>
           </ul>
         </div>
 
@@ -145,6 +147,9 @@ const steps = [
 }
 
 .hero-points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 6px 14px;
   background: var(--white);
   border: 1px solid var(--border);
@@ -152,6 +157,8 @@ const steps = [
   font-weight: 700;
   font-size: 0.95rem;
 }
+
+.hero-points .lucide { color: var(--red-500); }
 
 .hero-art {
   position: relative;

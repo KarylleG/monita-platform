@@ -1,4 +1,6 @@
 <script setup>
+import { Sparkle, Sparkles } from 'lucide-vue-next'
+
 /**
  * Shows the signed-in participant's own assignment. The recipient comes
  * exclusively from GET /api/participants/me/assignment, which resolves the
@@ -105,9 +107,9 @@ onBeforeUnmount(() => clearTimeout(unwrapTimer))
         >
           <span class="gift-art">
             <FestiveIllustration name="gift" :size="200" />
-            <span class="sparkle sparkle--1" aria-hidden="true">✦</span>
-            <span class="sparkle sparkle--2" aria-hidden="true">✦</span>
-            <span class="sparkle sparkle--3" aria-hidden="true">✧</span>
+            <Sparkles :size="24" class="sparkle sparkle--1" />
+            <Sparkle :size="24" class="sparkle sparkle--2" />
+            <Sparkle :size="20" class="sparkle sparkle--3" />
           </span>
           <span class="gift-cta">{{ unwrapping ? 'Unwrapping…' : 'Tap to unwrap' }}</span>
         </button>
@@ -193,7 +195,6 @@ onBeforeUnmount(() => clearTimeout(unwrapTimer))
 .sparkle {
   position: absolute;
   color: var(--gold-500);
-  font-size: 1.5rem;
   animation: twinkle 1.8s ease-in-out infinite;
 }
 

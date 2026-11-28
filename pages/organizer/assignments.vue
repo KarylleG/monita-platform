@@ -1,4 +1,6 @@
 <script setup>
+import { ArrowRight, Dices, Gift } from 'lucide-vue-next'
+
 /**
  * Organizer assignment management. The draw itself always happens on the
  * server (POST /api/organizer/assignments); this page only triggers it,
@@ -61,7 +63,7 @@ async function generate() {
   try {
     await api.organizer.generate(auth.organizerKey.value)
     confirmGenerate.value = false
-    notify.success('Names have been drawn! 🎄')
+    notify.success('Names have been drawn!')
     await router.push('/organizer/complete')
   } catch (error) {
     if (await auth.handleAuthError(error, 'organizer')) return
@@ -173,7 +175,8 @@ onMounted(load)
           </template>
           <template v-else>
             <BaseButton size="lg" :disabled="!summary.canGenerate" @click="confirmGenerate = true">
-              🎲 Draw names
+              <Dices :size="20" />
+              Draw names
             </BaseButton>
             <BaseButton v-if="!summary.canGenerate" to="/organizer/participants" variant="ghost">
               View participants
@@ -184,7 +187,7 @@ onMounted(load)
 
       <section v-if="finalized && showPairs" id="pairs-section" class="pairs" aria-labelledby="pairs-title">
         <div class="pairs-head">
-          <h2 id="pairs-title" class="pairs-title">Giver → Receiver pairings</h2>
+          <h2 id="pairs-title" class="pairs-title">Giver <ArrowRight class="inline-icon" /><span class="sr-only">to</span> Receiver pairings</h2>
           <div class="pairs-search">
             <label for="pair-search" class="sr-only">Search pairings</label>
             <input
@@ -217,7 +220,7 @@ onMounted(load)
                   <strong>{{ pair.giver?.fullName ?? 'Unknown participant' }}</strong>
                   <span class="cell-email">{{ pair.giver?.email }}</span>
                 </td>
-                <td class="arrow" aria-hidden="true">🎁 →</td>
+                <td class="arrow" aria-hidden="true"><Gift :size="18" /> <ArrowRight :size="18" /></td>
                 <td data-label="Receiver">
                   <strong>{{ pair.receiver?.fullName ?? 'Unknown participant' }}</strong>
                   <span class="cell-email">{{ pair.receiver?.email }}</span>
@@ -369,6 +372,7 @@ onMounted(load)
   width: 64px;
   text-align: center;
   white-space: nowrap;
+  color: var(--red-500);
 }
 
 .no-results { text-align: center; color: var(--ink-muted); }

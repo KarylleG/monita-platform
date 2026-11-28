@@ -1,4 +1,6 @@
 <script setup>
+import { Gift } from 'lucide-vue-next'
+
 useSeoMeta({ title: 'Join the gift exchange' })
 
 const api = useApi()
@@ -76,7 +78,8 @@ async function continueToDashboard({ remember }) {
             id-prefix="register"
             :loading="submitting"
             :server-errors="serverErrors"
-            submit-label="Register me 🎁"
+            submit-label="Register me"
+            :submit-icon="Gift"
             loading-label="Registering…"
             @submit="register"
           />

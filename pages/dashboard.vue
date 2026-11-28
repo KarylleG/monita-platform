@@ -1,4 +1,6 @@
 <script setup>
+import { Gift, Hand, Pencil, RefreshCw } from 'lucide-vue-next'
+
 definePageMeta({ middleware: 'participant' })
 useSeoMeta({ title: 'My dashboard' })
 
@@ -139,10 +141,10 @@ onMounted(load)
       <header class="page-header dash-header">
         <div>
           <span class="eyebrow">My dashboard</span>
-          <h1>Hi, {{ firstName(participant.fullName) }}! 👋</h1>
+          <h1>Hi, {{ firstName(participant.fullName) }}! <Hand class="inline-icon" /></h1>
           <p>Here's everything your Monito or Monita will see, plus the status of the draw.</p>
         </div>
-        <BaseButton variant="ghost" size="sm" @click="load({ quiet: true })">↻ Refresh</BaseButton>
+        <BaseButton variant="ghost" size="sm" @click="load({ quiet: true })"><RefreshCw :size="16" /> Refresh</BaseButton>
       </header>
 
       <AlertMessage v-if="loadError" tone="error" class="dash-alert">{{ loadError }}</AlertMessage>
@@ -164,7 +166,7 @@ onMounted(load)
           <p v-else class="status-meta muted">
             The organizer hasn't drawn names yet. Check back soon!
           </p>
-          <BaseButton v-if="assignmentStatus === 'ready'" to="/reveal" size="sm">Reveal my Monito/Monita 🎁</BaseButton>
+          <BaseButton v-if="assignmentStatus === 'ready'" to="/reveal" size="sm"><Gift :size="16" /> Reveal my Monito/Monita</BaseButton>
         </BaseCard>
       </div>
 
@@ -172,7 +174,8 @@ onMounted(load)
         <template #header>
           <h2>{{ editing ? 'Edit my registration' : 'My registration' }}</h2>
           <BaseButton v-if="!editing" variant="secondary" size="sm" @click="startEditing">
-            ✏️ Edit details
+            <Pencil :size="16" />
+            Edit details
           </BaseButton>
         </template>
 
