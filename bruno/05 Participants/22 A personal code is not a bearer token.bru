@@ -1,0 +1,24 @@
+meta {
+  name: 22 A personal code is not a bearer token
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/api/participants/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaCode}}
+}
+
+tests {
+  test("responds 401 because only session tokens authenticate API requests", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reveals no participant data", function () {
+    expect(res.body).to.not.have.property("participant");
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: 23 Reject an invalid sign-in body
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/api/participants/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "not-an-email"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("reports both fields", function () {
+    expect(res.body.data.details).to.have.property("email");
+    expect(res.body.data.details).to.have.property("accessCode");
+  });
+}

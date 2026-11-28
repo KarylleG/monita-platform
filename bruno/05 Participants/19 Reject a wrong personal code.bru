@@ -1,0 +1,30 @@
+meta {
+  name: 19 Reject a wrong personal code
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/participants/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{anaEmail}}",
+    "accessCode": "MERRY-0000"
+  }
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reports INVALID_CREDENTIALS", function () {
+    expect(res.body.data.code).to.equal("INVALID_CREDENTIALS");
+  });
+  test("explains without saying which part was wrong", function () {
+    expect(res.body.message).to.equal("Email or personal access code is incorrect");
+  });
+}

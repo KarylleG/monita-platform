@@ -1,0 +1,21 @@
+meta {
+  name: 26 Other sessions stay signed in
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/api/participants/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+tests {
+  test("responds 200 for the session from registration", function () {
+    expect(res.status).to.equal(200);
+  });
+}

@@ -26,6 +26,7 @@ script:post-response {
     bru.setVar("anaId", res.body.participant.id);
     bru.setVar("anaToken", res.body.accessToken);
     bru.setVar("anaEmail", res.body.participant.email);
+    bru.setVar("anaCode", res.body.accessCode);
   }
 }
 
@@ -43,8 +44,23 @@ tests {
     expect(res.body.participant.eventId).to.equal(bru.getVar("eventId"));
     expect(res.body.event.name).to.equal(bru.getVar("eventName"));
   });
-  test("issues a personal access token and hides its hash", function () {
+  test("issues a memorable WORD-4DIGITS personal access code", function () {
+    expect(res.body.accessCode).to.match(/^[A-Z]{3,8}-[0-9]{4}$/);
+  });
+  test("keeps the personal code separate from the event code", function () {
+    expect(res.body.accessCode).to.not.equal(bru.getVar("eventCode"));
+  });
+  test("issues a separate random session token for this browser", function () {
     expect(res.body.accessToken.length).to.be.greaterThan(40);
+    expect(res.body.accessToken).to.not.equal(res.body.accessCode);
+  });
+  test("never stores the code in the participant data", function () {
+    expect(JSON.stringify(res.body.participant)).to.not.include(res.body.accessCode);
+    expect(JSON.stringify(res.body)).to.not.include("accessCodeHash");
     expect(JSON.stringify(res.body)).to.not.include("tokenHash");
   });
+}
+
+docs {
+  The personal access code (e.g. GIFT-7319) is shown once; with the email it is how the participant signs in later. Only its hash is stored. Storage: TEMPORARY in-memory adapter. Passes today; data is gone after a server restart.
 }

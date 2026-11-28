@@ -1,0 +1,43 @@
+meta {
+  name: 17 Sign in with email and personal code
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/participants/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "  ANA.{{runId}}@EXAMPLE.COM ",
+    "accessCode": "{{anaCodeLoose}}"
+  }
+}
+
+script:pre-request {
+  // Typed loosely: upper-case email, lower-case code, a space instead of the hyphen.
+  bru.setVar("anaCodeLoose", " " + bru.getVar("anaCode").replace("-", " ").toLowerCase() + " ");
+}
+
+script:post-response {
+  if (res.status === 200) bru.setVar("anaLoginToken", res.body.accessToken);
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("returns the participant and their event", function () {
+    expect(res.body.participant.id).to.equal(bru.getVar("anaId"));
+    expect(res.body.participant.event.name).to.equal(bru.getVar("eventName"));
+    expect(res.body.participant).to.not.have.property("accessCodeHash");
+  });
+  test("issues a new session token, not the code", function () {
+    expect(res.body.accessToken.length).to.be.greaterThan(40);
+    expect(res.body.accessToken).to.not.equal(bru.getVar("anaToken"));
+    expect(JSON.stringify(res.body)).to.not.include(bru.getVar("anaCode"));
+  });
+}

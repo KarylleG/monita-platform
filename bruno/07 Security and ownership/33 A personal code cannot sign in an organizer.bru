@@ -1,0 +1,27 @@
+meta {
+  name: 33 A personal code cannot sign in an organizer
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{baseUrl}}/api/auth/organizer/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{anaEmail}}",
+    "password": "{{anaCode}}"
+  }
+}
+
+tests {
+  test("responds 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("reports INVALID_CREDENTIALS", function () {
+    expect(res.body.data.code).to.equal("INVALID_CREDENTIALS");
+  });
+}
