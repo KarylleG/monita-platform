@@ -8,9 +8,9 @@ Run on 2026-11-28 with Node.js 26.12.1, Nuxt 3.21.11, Bruno CLI 4.3.0 and headle
 
 | Suite | Command | Result |
 | ----- | ------- | ------ |
-| Unit tests | `npm run test:unit` | **39 / 39 passed** |
-| Bruno API collection | `npm run test:api -- --env-var baseUrl=http://localhost:3001` | **114 / 114 requests, 218 / 218 tests passed** |
-| Bruno API collection, re-run on the same server | same | **114 / 114 requests, 218 / 218 tests passed** |
+| Unit tests | `npm run test:unit` | **48 / 48 passed** |
+| Bruno API collection | `npm run test:api -- --env-var baseUrl=http://localhost:3001` | **122 / 122 requests, 239 / 239 tests passed** |
+| Bruno API collection, re-run on the same server | same | **122 / 122 requests, 239 / 239 tests passed** |
 | Production build | `npm run build` | Built with no warnings |
 
 The collection was also run twice against `npm run dev` during development with the same result.
@@ -40,6 +40,25 @@ The collection was also run twice against `npm run dev` during development with 
 | ---- | ------ |
 | Reports self-assignment and duplicate recipients | pass |
 
+### event access codes (`tests/event-codes.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Generates WORD-4DIGITS codes from the word list | pass |
+| Uses a clean word list: unique, upper-case letters only, 3 to 8 long | pass |
+| Spreads digits across the whole range, including leading zeros | pass |
+| Normalises case, spaces and separators | pass |
+| Reads look-alike letters in the digit part as digits | pass |
+| Rejects anything that cannot be a code | pass |
+
+### event code assignment (`tests/event-codes.test.js`)
+
+| Test | Result |
+| ---- | ------ |
+| Gives every event its own code and finds it again from loose input | pass |
+| Returns null for well-formed codes that no event uses | pass |
+| Keeps the code when the event is renamed | pass |
+
 ### event ownership (`tests/event-ownership.test.js`)
 
 | Test | Result |
@@ -49,7 +68,7 @@ The collection was also run twice against `npm run dev` during development with 
 | Keeps participants inside their event | pass |
 | Allows the same email in different events but not twice in one | pass |
 | Rejects unknown event codes | pass |
-| Normalises join codes and previews only public fields | pass |
+| Previews only public fields | pass |
 | Deleting an event removes its participants | pass |
 
 ### organizer validation (`tests/organizer-accounts.test.js`)
@@ -165,14 +184,18 @@ Runs against the temporary in-memory storage adapter.
 
 | Request | Status | Tests |
 | ------- | ------ | ----- |
-| Create event | 201 | 4/4 |
+| Create event | 201 | 6/6 |
 | Reject invalid event data | 400 | 2/2 |
 | Create event without a session | 401 | 1/1 |
 | List own events | 200 | 2/2 |
 | View own event | 200 | 2/2 |
 | Public event preview | 200 | 2/2 |
-| Event code ignores case and dashes | 200 | 1/1 |
-| Unknown event code | 404 | 2/2 |
+| Event code ignores case, spaces and the hyphen | 200 | 2/2 |
+| Malformed event code | 404 | 2/2 |
+| Rename event keeps its code | 200 | 3/3 |
+| Reject changing the event code | 400 | 2/2 |
+| Reject an invalid rename | 400 | 2/2 |
+| Preview shows the new name under the same code | 200 | 2/2 |
 | Second organizer creates their own event | 201 | 1/1 |
 
 ### 05 Participants
@@ -186,8 +209,8 @@ Runs against the temporary in-memory storage adapter.
 | Reject registration with invalid email | 400 | 2/2 |
 | Reject server owned fields | 400 | 2/2 |
 | Reject duplicate email in the same event | 409 | 2/2 |
-| Same email may join another event | 201 | 2/2 |
-| Reject unknown event code | 404 | 2/2 |
+| Same email may join another event with a loosely typed code | 201 | 2/2 |
+| Reject unknown event code | 404 | 3/3 |
 | Retrieve own participant | 200 | 2/2 |
 | Retrieve own profile via me | 200 | 2/2 |
 | Update participant | 200 | 2/2 |
@@ -260,6 +283,10 @@ Runs against the temporary in-memory storage adapter.
 | No public assignment listing | 404 | 2/2 |
 | No public event listing | 404 | 2/2 |
 | Reject non JSON request body | 415 | 2/2 |
+| Other organizer cannot rename the event | 404 | 2/2 |
+| Event name and code unchanged after the foreign rename | 200 | 2/2 |
+| An event code is not an organizer credential | 401 | 2/2 |
+| An event code cannot be used as a password | 401 | 2/2 |
 
 ### 08 Cleanup
 
@@ -287,3 +314,5 @@ Removes the events this run created. Organizer accounts stay in memory until the
 | `POST /api/auth/organizer/logout` with `Origin: https://evil.example` | dev | 403 `Cross-site requests are not allowed` |
 | Organizer account after editing server code | dev | Gone (dev-server reload clears the in-memory storage, as documented) |
 | Second organizer requests another organizer's event, participants, draw, reset, delete | dev | 404 for every one; the owner still gets 200 |
+| 31 unknown codes (`SNOW-0001` ... `SNOW-0031`) from one address | dev | 30 x 404, then 429 with `Retry-After` |
+| New event, participant joins with ` polar 8491 `, organizer renames the event | dev | Code stays `POLAR-8491`, participant count 1, participant sees the new name; `PATCH {"joinCode": ...}` is 400 |

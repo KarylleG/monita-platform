@@ -5,7 +5,7 @@ Run on 2026-11-28 with Node.js 26.12.1, Nuxt 3.21.11, Bruno CLI 4.3.0 and headle
 
 | Suite | Command | Result |
 | ----- | ------- | ------ |
-| Browser end-to-end | `BASE=http://localhost:3001 npm run test:e2e` | **4 / 4 suites, 83 / 83 checks** |
+| Browser end-to-end | `BASE=http://localhost:3001 npm run test:e2e` | **4 / 4 suites, 85 / 85 checks** |
 | Production build | `npm run build` | Built with no warnings |
 
 Each suite creates its own organizer account and event through the API, so the suites do not depend on each
@@ -24,6 +24,7 @@ All data lives in the temporary in-memory storage adapter; see [ORGANIZER_ACCOUN
 | Session cookie is HttpOnly and nothing is stored in Web Storage | pass |
 | Events dashboard lists the organizer’s event | pass |
 | Event overview shows live statistics and the invite link | pass |
+| Renaming the event keeps its code | pass |
 | Participant list supports search and details | pass |
 | Another organizer cannot open this event | pass |
 | Participant sees that the draw is pending | pass |
@@ -45,6 +46,7 @@ All data lives in the temporary in-memory storage adapter; see [ORGANIZER_ACCOUN
 | Landing page shows hero and how it works | pass |
 | Get started navigates to registration | pass |
 | Registration asks for an event code first | pass |
+| A malformed event code gets a format hint | pass |
 | A valid event code opens the registration form | pass |
 | Required fields are validated before submitting | pass |
 | Invalid email is rejected on the client | pass |
@@ -82,7 +84,7 @@ All data lives in the temporary in-memory storage adapter; see [ORGANIZER_ACCOUN
 | ----- | ------ |
 | Phone: / has no horizontal scrolling | pass |
 | Phone: /register has no horizontal scrolling | pass |
-| Phone: /register?code=<event code> has no horizontal scrolling | pass |
+| Phone: /register?code=<event code>-7863 has no horizontal scrolling | pass |
 | Phone: /login has no horizontal scrolling | pass |
 | Phone: /organizer/login has no horizontal scrolling | pass |
 | Phone: /organizer/register has no horizontal scrolling | pass |
@@ -93,7 +95,7 @@ All data lives in the temporary in-memory storage adapter; see [ORGANIZER_ACCOUN
 | Phone: /organizer/events/:eventId/assignments fits | pass |
 | Tablet: / has no horizontal scrolling | pass |
 | Tablet: /register has no horizontal scrolling | pass |
-| Tablet: /register?code=<event code> has no horizontal scrolling | pass |
+| Tablet: /register?code=<event code>-7863 has no horizontal scrolling | pass |
 | Tablet: /login has no horizontal scrolling | pass |
 | Tablet: /organizer/login has no horizontal scrolling | pass |
 | Tablet: /organizer/register has no horizontal scrolling | pass |
@@ -104,7 +106,7 @@ All data lives in the temporary in-memory storage adapter; see [ORGANIZER_ACCOUN
 | Tablet: /organizer/events/:eventId/assignments fits | pass |
 | Desktop: / has no horizontal scrolling | pass |
 | Desktop: /register has no horizontal scrolling | pass |
-| Desktop: /register?code=<event code> has no horizontal scrolling | pass |
+| Desktop: /register?code=<event code>-7863 has no horizontal scrolling | pass |
 | Desktop: /login has no horizontal scrolling | pass |
 | Desktop: /organizer/login has no horizontal scrolling | pass |
 | Desktop: /organizer/register has no horizontal scrolling | pass |

@@ -66,7 +66,7 @@ sessions is kept in `localStorage` or `sessionStorage`.
 | 5 failed logins per email + client address | 15 min | 429 `TOO_MANY_REQUESTS` with `Retry-After`; a success resets it |
 | 50 failed logins per client address | 15 min | 429, against credential stuffing |
 | 20 new accounts per client address | 15 min | 429; only well-formed requests count, since each costs a hash |
-| 120 event-code lookups per client address | 1 min | 429 on `GET /api/events/:code` |
+| 30 unknown or malformed event codes per client address | 15 min | 429 on the event preview and participant registration; correct codes never count |
 
 The client address ignores `X-Forwarded-For` on purpose (it is trivially spoofed). Behind a trusted reverse
 proxy, change `clientAddress()` in `server/utils/auth-rate-limits.js`.
@@ -99,8 +99,29 @@ Participants, wishlists and draws are scoped to their event:
   own event.
 - Deleting an event deletes its participants and draw; their access keys stop working.
 
-Join codes are 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (about 49 bits). `GET /api/events/:code`
-shows only `name`, `description`, `exchangeDate` and `registrationOpen`.
+### Event access codes
+
+Every event gets a memorable access code in the format **WORD-4DIGITS**, for example `MERRY-4821`, `NOEL-2026` or
+`SANTA-5842` (`server/utils/event-codes.js`):
+
+- The word comes from a fixed list of 62 short, readable festive words; the digits are four random digits
+  (`crypto.randomInt`, `0000`-`9999`).
+- The server generates the code when the event is created. It checks existing events before saving and draws a new
+  code on a collision; the repository's unique index on the code is the backstop for two simultaneous creations.
+- Nobody can choose or edit a code. Renaming an event (`PATCH /api/organizer/events/:eventId`) changes only its
+  name, note or date; the code stays tied to the same event, so invite links, participant registrations, access keys
+  and draws keep working. There is no regeneration feature yet.
+- Participant input is normalised on the server: case does not matter, spaces are trimmed, and a space, underscore
+  or nothing may replace the hyphen (`" merry 4821 "` becomes `MERRY-4821`). In the digit part, `O` is read as `0`
+  and `I`/`L` as `1`. Anything that is not a word from the list followed by four digits is rejected.
+- A code is **only an event identifier for participants**, never an organizer credential. It does not work as a
+  bearer token or as a password, and event management always needs the organizer's own session.
+- `GET /api/events/:code` shows only `name`, `description`, `exchangeDate` and `registrationOpen`.
+
+Memorable codes trade guessability for convenience: there are 620,000 possible codes, against about 10^14 for the
+previous random codes. A correctly guessed code lets someone see that event's name and date and register for it,
+nothing more. To keep guessing impractical, unknown or malformed codes on the event preview and on participant
+registration share a limit of 30 failures per client address per 15 minutes (`server/utils/event-code-limits.js`).
 
 ## API
 
@@ -114,6 +135,7 @@ shows only `name`, `description`, `exchangeDate` and `registrationOpen`.
 | GET | `/api/organizer/events` | Organizer | Own events with counts and draw status |
 | POST | `/api/organizer/events` | Organizer | Create an event (`name`, optional `description`, `exchangeDate`) |
 | GET | `/api/organizer/events/:eventId` | Owner | Event summary |
+| PATCH | `/api/organizer/events/:eventId` | Owner | Change name, description or date; the access code never changes |
 | DELETE | `/api/organizer/events/:eventId` | Owner | Delete the event, its participants and draw (204) |
 | GET | `/api/organizer/events/:eventId/participants` | Owner | Participants of the event |
 | GET | `/api/organizer/events/:eventId/participants/:participantId` | Owner | One participant |
@@ -177,7 +199,8 @@ CREATE TABLE events (
   name           VARCHAR(80) NOT NULL,
   description    VARCHAR(500) NOT NULL DEFAULT '',
   exchange_date  DATE NULL,                         -- '' in the API when NULL
-  join_code      CHAR(10) NOT NULL UNIQUE,
+  join_code      VARCHAR(13) NOT NULL UNIQUE      -- WORD-4DIGITS, e.g. MERRY-4821; never updated
+                 CHECK (join_code ~ '^[A-Z]{3,8}-[0-9]{4}$'),
   created_at     TIMESTAMPTZ NOT NULL,
   updated_at     TIMESTAMPTZ NOT NULL
 );
@@ -240,7 +263,8 @@ draws and assignments hang off `events` with `ON DELETE CASCADE`, which matches 
 | Account validation, duplicates, authentication | `tests/organizer-accounts.test.js` | Yes (memory repository) |
 | Session expiry at the exact moment, revocation | `tests/sessions.test.js` (mocked clock) | Yes |
 | Rate limiter windows and eviction | `tests/rate-limiter.test.js` | No |
-| Ownership rule, per-event scoping, join codes | `tests/event-ownership.test.js` | Yes |
+| Ownership rule, per-event scoping | `tests/event-ownership.test.js` | Yes |
+| WORD-4DIGITS format, normalisation, uniqueness over 200 events, renaming keeps the code | `tests/event-codes.test.js` | Partly (generation and normalisation do not) |
 | Registration, duplicates, invalid data | Bruno `02 Organizer accounts` | Yes |
 | Login, wrong credentials, session validation, expiry metadata, brute force, logout | Bruno `03 Organizer sessions` | Yes |
 | Events and public preview | Bruno `04 Events` | Yes |
@@ -261,7 +285,8 @@ draws and assignments hang off `events` with `ON DELETE CASCADE`, which matches 
 
 - No persistence (see above).
 - No password reset, email verification, password change or account deletion.
-- Events cannot be edited after creation, only deleted.
+- Event codes cannot be regenerated yet (for example after a code was shared too widely); the event would have to
+  be recreated.
 - Registration answers 409 for an email that already has an account, which reveals that the account exists.
   This was accepted so the form can give a clear message; the registration rate limit slows down probing.
 - Rate limits use the direct client address; behind a proxy every client may share one address until

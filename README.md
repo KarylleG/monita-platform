@@ -85,14 +85,14 @@ Plain JavaScript Vue single-file components with scoped CSS, so there are no UI 
 | Page                       | Who         | What it does                                                                                    |
 | -------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
 | `/`                        | Everyone    | Hero, how it works, get started                                                                 |
-| `/register?code=…`         | Everyone    | Event preview, registration form, then the one-time access key; asks for a code if none is given |
+| `/register?code=…`         | Everyone    | Enter an event code such as `MERRY-4821` (or open the invite link), then register and get the one-time access key |
 | `/login`                   | Participant | Sign in with the access key, optional "keep me signed in on this device"                        |
 | `/dashboard`               | Participant | Own registration and event, assignment status, edit details, withdraw (before the draw)         |
 | `/reveal`                  | Participant | Unwrap animation, then the recipient's name, wishlist, dislikes and notes                       |
 | `/organizer/register`      | Everyone    | Create an organizer account (live password checklist)                                          |
 | `/organizer/login`         | Organizer   | Sign in with email and password                                                                 |
-| `/organizer`               | Organizer   | Own events, create an event, copy invite links                                                  |
-| `/organizer/events/:id`    | Owner       | Statistics, draw readiness, invite link, latest registrations, delete event                     |
+| `/organizer`               | Organizer   | Own events with their codes, create an event, copy invite links                                 |
+| `/organizer/events/:id`    | Owner       | Statistics, draw readiness, event code and invite link, edit details, latest registrations, delete |
 | `…/participants`           | Owner       | Search, sort and view each participant's details and preferences                                |
 | `…/assignments`            | Owner       | Draw names and reset, both with confirmation dialogs; pairings hidden until requested          |
 | `…/complete`               | Owner       | Festive confirmation of the draw and instructions to share with participants                    |
@@ -131,7 +131,7 @@ Errors look like `{ "error": true, "statusCode", "message", "data": { "code", "d
 | Method | Path                                | Description                                                         |
 | ------ | ----------------------------------- | ------------------------------------------------------------------- |
 | GET    | `/api/health`                       | Liveness probe                                                      |
-| GET    | `/api/events/:code`                 | Event preview: name, description, date, whether registration is open |
+| GET    | `/api/events/:code`                 | Event preview by code (e.g. `MERRY-4821`, any case or spacing): name, description, date, whether registration is open |
 | POST   | `/api/participants`                 | Register into the event `eventCode` (201 with `participant` and `accessToken`) |
 | POST   | `/api/auth/organizer/register`      | Create an organizer account and sign in (201)                       |
 | POST   | `/api/auth/organizer/login`         | Sign in (200). 401 for wrong credentials, 429 after repeated failures |
@@ -160,6 +160,7 @@ Participant fields: `eventCode` (required on registration only), `fullName` (req
 | GET    | `/api/organizer/events`                                      | Own events with counts and draw status               |
 | POST   | `/api/organizer/events`                                      | Create an event (201)                                |
 | GET    | `/api/organizer/events/:eventId`                             | Count, minimum, `canGenerate`, `assignmentsFinalized`, join code |
+| PATCH  | `/api/organizer/events/:eventId`                             | Rename or change note/date; the event code never changes |
 | DELETE | `/api/organizer/events/:eventId`                             | Delete the event with its participants and draw (204) |
 | GET    | `/api/organizer/events/:eventId/participants`                | The event's participants                             |
 | GET    | `/api/organizer/events/:eventId/participants/:participantId` | One participant's details                            |
@@ -168,6 +169,10 @@ Participant fields: `eventCode` (required on registration only), `fullName` (req
 | DELETE | `/api/organizer/events/:eventId/assignments`                 | Reset the draw and reopen registration (409 if nothing to reset) |
 
 Another organizer's event is answered exactly like a missing one (`404 EVENT_NOT_FOUND`).
+
+Event codes look like `MERRY-4821` (a festive word and four random digits). The server generates them, keeps
+them unique, never changes them, and treats them only as a way for participants to find an event, never as an
+organizer credential. Wrong codes are rate limited (30 per address per 15 minutes).
 
 ### Draw lifecycle (per event)
 
@@ -211,10 +216,10 @@ Because the result is a permutation, it cannot run into the dead end that indepe
 ## Testing
 
 ```bash
-npm run test:unit     # 39 tests: algorithm, passwords, sessions, rate limits, ownership
+npm run test:unit     # 48 tests: algorithm, passwords, sessions, rate limits, ownership, event codes
 npm run dev           # in another terminal
-npm run test:api      # Bruno collection (114 requests, 218 tests)
-npm run test:e2e      # browser suites (4 suites, 83 checks)
+npm run test:api      # Bruno collection (122 requests, 239 tests)
+npm run test:e2e      # browser suites (4 suites, 85 checks)
 ```
 
 The Bruno collection creates its own organizers, events and participants and deletes the events at the end, so it
