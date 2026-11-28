@@ -1,24 +1,28 @@
-// Organizer sign in, overview, participants, draw, reveal, reset and completion.
-import { api, createSuite, launch, organizerKey, sleep } from './browser.mjs'
+// Organizer sign in, events, overview, participants, draw, reveal, reset and completion.
+import { BASE, api, createSuite, launch, sleep } from './browser.mjs'
 
 const suite = createSuite('Organizer and draw lifecycle')
 const { check, assert } = suite
 const page = await launch()
 
-await api.organizer('DELETE', '/assignments') // Start from an open draw.
+const organizer = await api.createOrganizer('Lifecycle Organizer')
+const event = await api.createEvent(organizer, 'Lifecycle exchange')
+const eventPath = `/organizer/events/${event.id}`
 const people = [
-  await api.register('Ana Reyes', { wishlist: 'Plants', dislikes: 'Mugs', notes: 'Loves green' }),
-  await api.register('Ben Cruz', { wishlist: 'Board games' }),
-  await api.register('Cara Lim', { wishlist: 'Tea' })
+  await api.register(event, 'Ana Reyes', { wishlist: 'Plants', dislikes: 'Mugs', notes: 'Loves green' }),
+  await api.register(event, 'Ben Cruz', { wishlist: 'Board games' }),
+  await api.register(event, 'Cara Lim', { wishlist: 'Tea' })
 ]
 const [ana] = people
 
-async function signInOrganizer() {
-  await page.goto('/organizer/login')
-  await page.waitFor(`!!document.querySelector('#organizer-key')`)
-  await page.type('#organizer-key', organizerKey())
+async function signInOrganizer(target = '/organizer') {
+  await page.clearOrganizerSession()
+  await page.goto(`/organizer/login?redirect=${encodeURIComponent(target)}`)
+  await page.waitFor(`!!document.querySelector('#organizer-email')`)
+  await page.type('#organizer-email', organizer.email)
+  await page.type('#organizer-password', organizer.password)
   await page.clickText('Sign in as organizer')
-  await page.waitFor(`location.pathname === '/organizer'`)
+  await page.waitFor(`location.pathname === ${JSON.stringify(target)}`)
 }
 
 async function signInParticipant(token) {
@@ -31,27 +35,42 @@ async function signInParticipant(token) {
 }
 
 await check('organizer pages require sign in', async () => {
-  await page.goto('/organizer/assignments')
+  await page.goto(`${eventPath}/assignments`)
   await page.waitFor(`location.pathname === '/organizer/login'`)
 })
 
-await check('wrong organizer key is rejected', async () => {
-  await page.waitFor(`!!document.querySelector('#organizer-key')`)
-  await page.type('#organizer-key', 'definitely-not-the-right-key')
+await check('wrong organizer password is rejected', async () => {
+  await page.waitFor(`!!document.querySelector('#organizer-email')`)
+  await page.type('#organizer-email', organizer.email)
+  await page.type('#organizer-password', 'Not-the-password-1')
   await page.clickText('Sign in as organizer')
-  await page.waitFor(`document.body.innerText.includes('organizer key is not correct')`)
+  await page.waitFor(`document.body.innerText.includes('email and password combination is not correct')`)
+  assert(await page.eval(`document.querySelector('#organizer-password').value === ''`), 'password kept after failure')
 })
 
-await check('overview shows live statistics', async () => {
+await check('session cookie is HttpOnly and nothing is stored in Web Storage', async () => {
   await signInOrganizer()
+  assert(await page.eval(`!document.cookie.includes('monita_organizer_session')`), 'session cookie readable from JavaScript')
+  const stored = await page.eval(`JSON.stringify({ ...localStorage, ...sessionStorage })`)
+  assert(!stored.includes(organizer.token), 'session token found in Web Storage')
+})
+
+await check('events dashboard lists the organizer’s event', async () => {
+  await page.waitFor(`document.body.innerText.includes(${JSON.stringify(event.name)})`)
+  await page.screenshot('organizer-events')
+})
+
+await check('event overview shows live statistics and the invite link', async () => {
+  await page.goto(eventPath)
   await page.waitFor(`document.body.innerText.includes('Registered participants')`)
-  const total = await api.count()
+  const total = await api.count(organizer, event)
   assert(await page.eval(`[...document.querySelectorAll('.stat-value')][0].innerText.trim() === '${total}'`), 'participant count mismatch')
+  assert((await page.eval(`document.querySelector('#invite-link').value`)).endsWith(`/register?code=${event.joinCode}`), 'invite link missing')
   await page.screenshot('organizer-overview')
 })
 
 await check('participant list supports search and details', async () => {
-  await page.goto('/organizer/participants')
+  await page.goto(`${eventPath}/participants`)
   await page.waitFor(`document.querySelectorAll('.p-grid li').length >= 3`)
   await page.type('#participant-search', 'Ben Cruz')
   await page.waitFor(`document.querySelectorAll('.p-grid li').length === 1`)
@@ -61,6 +80,16 @@ await check('participant list supports search and details', async () => {
   await page.waitFor(`!document.querySelector('[role=dialog]')`)
 })
 
+await check('another organizer cannot open this event', async () => {
+  const stranger = await api.createOrganizer('Stranger Organizer')
+  await page.clearOrganizerSession()
+  await page.useOrganizerSession(stranger)
+  await page.goto(`${eventPath}/participants`)
+  await page.waitFor(`document.body.innerText.includes('Event not found')`)
+  assert(!(await page.eval(`document.body.innerText.includes('Ben Cruz')`)), 'foreign participants were shown')
+  await page.clearOrganizerSession()
+})
+
 await check('participant sees that the draw is pending', async () => {
   await signInParticipant(ana.accessToken)
   await page.goto('/reveal')
@@ -68,28 +97,26 @@ await check('participant sees that the draw is pending', async () => {
 })
 
 await check('cancelling the draw confirmation changes nothing', async () => {
-  await signInOrganizer()
-  await page.goto('/organizer/assignments')
+  await signInOrganizer(`${eventPath}/assignments`)
   await page.waitFor(`document.body.innerText.includes('Ready to draw')`)
   await page.clickText('Draw names')
   await page.waitFor(`!!document.querySelector('[role=dialog]')`)
   await page.clickText('Cancel', '[role=dialog] button')
-  const status = await (await api.organizer('GET', '/participants/count')).json()
-  assert(!status.assignmentsFinalized, 'cancel still drew names')
+  assert(!(await api.eventSummary(organizer, event)).assignmentsFinalized, 'cancel still drew names')
 })
 
 await check('confirming the draw shows the completion page', async () => {
   await page.clickText('Draw names')
   await page.waitFor(`!!document.querySelector('[role=dialog]')`)
   await page.clickText('Yes, draw names')
-  await page.waitFor(`location.pathname === '/organizer/complete' && document.body.innerText.includes('Assignments complete')`, { timeout: 10000 })
+  await page.waitFor(`location.pathname === '${eventPath}/complete' && document.body.innerText.includes('Assignments complete')`, { timeout: 10000 })
   await sleep(1200)
   await page.screenshot('completion')
 })
 
 await check('pairings are hidden until requested', async () => {
-  const total = await api.count()
-  await page.goto('/organizer/assignments')
+  const total = await api.count(organizer, event)
+  await page.goto(`${eventPath}/assignments`)
   await page.waitFor(`document.body.innerText.includes('Names have been drawn')`)
   assert(!(await page.exists('.pairs-table')), 'pairings visible by default')
   await page.clickText('Show pairings')
@@ -104,7 +131,7 @@ await check('participant reveals exactly their backend assignment', async () => 
   await page.click('.gift-button')
   await page.waitFor(`!!document.querySelector('#recipient-name')`, { timeout: 4000 })
   const shown = await page.text('#recipient-name')
-  const response = await fetch(`${process.env.BASE || 'http://localhost:3000'}/api/participants/me/assignment`, { headers: { Authorization: `Bearer ${ana.accessToken}` } })
+  const response = await fetch(`${BASE}/api/participants/me/assignment`, { headers: { Authorization: `Bearer ${ana.accessToken}` } })
   const assignment = await response.json()
   assert(shown === assignment.recipient.fullName, 'reveal does not match the backend')
   assert(shown !== 'Ana Reyes', 'participant was shown themselves')
@@ -115,16 +142,13 @@ await check('participant reveals exactly their backend assignment', async () => 
 
 await check('registration is closed while the draw is final', async () => {
   await page.eval(`sessionStorage.clear()`)
-  await page.goto('/register')
-  await page.type('#register-fullName', 'Late Comer')
-  await page.type('#register-email', `late${Date.now()}@example.com`)
-  await page.clickText('Register me')
+  await page.goto(`/register?code=${event.joinCode}`)
   await page.waitFor(`document.body.innerText.includes('Registration is closed')`)
+  assert(!(await page.exists('#register-fullName')), 'registration form still shown')
 })
 
 await check('reset asks for confirmation and reopens registration', async () => {
-  await signInOrganizer()
-  await page.goto('/organizer/assignments')
+  await signInOrganizer(`${eventPath}/assignments`)
   await page.waitFor(`document.body.innerText.includes('Reset assignments')`)
   await page.clickText('Reset assignments')
   await page.waitFor(`!!document.querySelector('[role=dialog]')`)
@@ -133,15 +157,27 @@ await check('reset asks for confirmation and reopens registration', async () => 
 })
 
 await check('completion page reports when no draw exists', async () => {
-  await page.goto('/organizer/complete')
+  await page.goto(`${eventPath}/complete`)
   await page.waitFor(`document.body.innerText.includes('No assignments yet')`)
 })
 
-await check('an invalid stored organizer key ends the session', async () => {
-  await page.eval(`sessionStorage.setItem('monita.organizerKey', 'stale-key-stale-key-stale-key-stale')`)
-  await page.goto('/organizer')
-  await page.waitFor(`location.pathname === '/organizer/login' && location.search.includes('expired')`)
+await check('an invalid organizer session cookie ends the session', async () => {
+  await page.clearOrganizerSession()
+  await page.useOrganizerSession({ token: 'stale-session-token-stale-session-token' })
+  await page.goto(eventPath)
+  await page.waitFor(`location.pathname === '/organizer/login'`)
 })
 
-for (const person of people) await api.withdraw(person)
+await check('signing out revokes the server session', async () => {
+  await signInOrganizer()
+  const { cookies } = await page.send('Network.getCookies', { urls: [BASE] })
+  const session = cookies.find((cookie) => cookie.name === 'monita_organizer_session')
+  assert(session?.httpOnly, 'browser session cookie missing or not HttpOnly')
+  await page.clickText('Sign out')
+  await page.waitFor(`location.pathname === '/organizer/login'`)
+  const response = await fetch(`${BASE}/api/auth/organizer/session`, { headers: { Cookie: `monita_organizer_session=${session.value}` } })
+  assert(response.status === 401, 'the signed-out session still works on the server')
+})
+
+await api.deleteEvent(organizer, event)
 await suite.finish(page)

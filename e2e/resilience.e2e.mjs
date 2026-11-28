@@ -4,6 +4,9 @@ import { BASE, api, createSuite, launch, sleep } from './browser.mjs'
 const suite = createSuite('Resilience, security and accessibility')
 const { check, assert } = suite
 const page = await launch()
+const organizer = await api.createOrganizer('Resilience Organizer')
+const event = await api.createEvent(organizer, 'Resilience exchange')
+const joinPath = `/register?code=${event.joinCode}`
 const API_PATTERN = `${BASE}/api/*`
 const stamp = Date.now()
 let token = ''
@@ -12,7 +15,8 @@ const blockApi = () => page.send('Network.setBlockedURLs', { urls: [API_PATTERN]
 const unblockApi = () => page.send('Network.setBlockedURLs', { urls: [] })
 
 await check('network failure while registering keeps the form and explains', async () => {
-  await page.goto('/register')
+  await page.goto(joinPath)
+  await page.waitFor(`!!document.querySelector('#register-fullName')`)
   await page.type('#register-fullName', 'Offline Person')
   await page.type('#register-email', `offline${stamp}@example.com`)
   await blockApi()
@@ -26,18 +30,19 @@ await check('network failure while registering keeps the form and explains', asy
 })
 
 await check('rapid repeated clicks register only once', async () => {
-  const before = await api.count()
+  const before = await api.count(organizer, event)
   await page.type('#register-email', `rapid${stamp}@example.com`)
   await page.eval(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.includes('Register me')); b.click(); b.click(); b.click() })()`)
   await page.waitFor(`!!document.querySelector('#access-token')`)
   await sleep(400)
-  assert((await api.count()) === before + 1, 'duplicate registrations were created')
+  assert((await api.count(organizer, event)) === before + 1, 'duplicate registrations were created')
   await page.click('.token-row button')
   token = await page.eval(`document.querySelector('#access-token').value`)
 })
 
 await check('duplicate email is reported on the email field', async () => {
-  await page.goto('/register')
+  await page.goto(joinPath)
+  await page.waitFor(`!!document.querySelector('#register-fullName')`)
   await page.type('#register-fullName', 'Same Email')
   await page.type('#register-email', `RAPID${stamp}@example.com`)
   await page.clickText('Register me')
@@ -46,15 +51,16 @@ await check('duplicate email is reported on the email field', async () => {
 
 await check('participants cannot open organizer pages', async () => {
   await page.eval(`sessionStorage.clear(); sessionStorage.setItem('monita.participantToken', ${JSON.stringify(token)})`)
-  await page.goto('/organizer/participants')
+  await page.goto(`/organizer/events/${event.id}/participants`)
   await page.waitFor(`location.pathname === '/organizer/login'`)
 })
 
-await check('a participant key does not work as an organizer key', async () => {
-  await page.waitFor(`!!document.querySelector('#organizer-key')`)
-  await page.type('#organizer-key', token)
+await check('a participant key does not work as an organizer password', async () => {
+  await page.waitFor(`!!document.querySelector('#organizer-email')`)
+  await page.type('#organizer-email', organizer.email)
+  await page.type('#organizer-password', token)
   await page.clickText('Sign in as organizer')
-  await page.waitFor(`document.body.innerText.includes('organizer key is not correct')`)
+  await page.waitFor(`document.body.innerText.includes('email and password combination is not correct')`)
 })
 
 await check('a tampered participant token ends the session', async () => {
@@ -121,9 +127,10 @@ await check('dialogs trap focus, close on Escape and restore focus', async () =>
 })
 
 await check('reduced motion reveals immediately without confetti', async () => {
-  const others = [await api.register('Motion A'), await api.register('Motion B')]
-  await api.organizer('DELETE', '/assignments')
-  await api.organizer('POST', '/assignments')
+  const others = [await api.register(event, 'Motion A'), await api.register(event, 'Motion B')]
+  const draw = `/events/${event.id}/assignments`
+  await api.organizer(organizer, 'DELETE', draw)
+  await api.organizer(organizer, 'POST', draw)
   await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
   try {
     await page.goto('/reveal')
@@ -133,11 +140,12 @@ await check('reduced motion reveals immediately without confetti', async () => {
     assert(await page.eval(`getComputedStyle(document.querySelector('.confetti')).display === 'none'`), 'confetti shown')
   } finally {
     await page.send('Emulation.setEmulatedMedia', { features: [] })
-    await api.organizer('DELETE', '/assignments')
+    await api.organizer(organizer, 'DELETE', draw)
     for (const person of others) await api.withdraw(person)
   }
 })
 
 const me = await (await fetch(`${BASE}/api/participants/me`, { headers: { Authorization: `Bearer ${token}` } })).json()
 if (me.participant) await api.withdraw({ participant: me.participant, accessToken: token })
+await api.deleteEvent(organizer, event)
 await suite.finish(page)

@@ -1,5 +1,5 @@
 // Layout checks at phone, tablet and desktop widths, plus the mobile menu.
-import { api, createSuite, launch, organizerKey, sleep } from './browser.mjs'
+import { api, createSuite, launch, sleep } from './browser.mjs'
 
 const suite = createSuite('Responsive layout')
 const { check, assert } = suite
@@ -10,15 +10,19 @@ const DEVICES = [
   { name: 'tablet', width: 768, height: 1024, mobile: true },
   { name: 'desktop', width: 1280, height: 900, mobile: false }
 ]
-const PUBLIC_PAGES = ['/', '/register', '/login', '/organizer/login']
-const ORGANIZER_PAGES = ['/organizer', '/organizer/participants', '/organizer/assignments']
+const organizer = await api.createOrganizer('Layout Organizer')
+const event = await api.createEvent(organizer, 'A deliberately long gift exchange name that has to wrap on phones')
+const eventPath = `/organizer/events/${event.id}`
+const PUBLIC_PAGES = ['/', '/register', `/register?code=${event.joinCode}`, '/login', '/organizer/login', '/organizer/register']
+const ORGANIZER_PAGES = ['/organizer', eventPath, `${eventPath}/participants`, `${eventPath}/assignments`]
 
-const person = await api.register('Layout Tester', {
+const person = await api.register(event, 'Layout Tester', {
   wishlist: 'A long wishlist entry that should wrap nicely on small screens without overflowing its card'
 })
 
 for (const device of DEVICES) {
   await page.viewport(device.width, device.height, device.mobile)
+  await page.clearOrganizerSession()
 
   for (const path of PUBLIC_PAGES) {
     await check(`${device.name}: ${path} has no horizontal scrolling`, async () => {
@@ -37,11 +41,11 @@ for (const device of DEVICES) {
 
   for (const path of ORGANIZER_PAGES) {
     await check(`${device.name}: ${path} fits`, async () => {
-      await page.eval(`sessionStorage.setItem('monita.organizerKey', ${JSON.stringify(organizerKey())})`)
+      await page.useOrganizerSession(organizer)
       await page.goto(path)
       await page.waitFor(`!document.querySelector('.spinner-wrap[role=status]')`)
       assert(!(await page.hasHorizontalOverflow()), 'page is wider than the screen')
-      await page.screenshot(`${device.name}${path.replaceAll('/', '-')}`)
+      await page.screenshot(`${device.name}${path.replace(event.id, 'event').replaceAll('/', '-')}`)
     })
   }
 }
@@ -70,4 +74,5 @@ await check('phone: menu closes after navigating', async () => {
 })
 
 await api.withdraw(person)
+await api.deleteEvent(organizer, event)
 await suite.finish(page)

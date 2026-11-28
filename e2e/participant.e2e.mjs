@@ -4,6 +4,8 @@ import { api, createSuite, launch } from './browser.mjs'
 const suite = createSuite('Participant journey')
 const { check, assert } = suite
 const page = await launch()
+const organizer = await api.createOrganizer('Journey Organizer')
+const event = await api.createEvent(organizer, 'Journey exchange')
 const email = `journey${Date.now()}@example.com`
 let accessToken = ''
 
@@ -18,11 +20,24 @@ await check('get started navigates to registration', async () => {
   await page.waitFor(`location.pathname === '/register'`)
 })
 
+await check('registration asks for an event code first', async () => {
+  await page.waitFor(`!!document.querySelector('#register-code')`)
+  assert(!(await page.exists('#register-fullName')), 'form shown without an event')
+  await page.clickText('Find my exchange')
+  await page.waitFor(`document.body.innerText.includes('Please enter the event code')`)
+})
+
+await check('a valid event code opens the registration form', async () => {
+  await page.type('#register-code', event.joinCode.toLowerCase())
+  await page.clickText('Find my exchange')
+  await page.waitFor(`!!document.querySelector('#register-fullName') && document.body.innerText.includes(${JSON.stringify(event.name)})`)
+})
+
 await check('required fields are validated before submitting', async () => {
-  const before = await api.count()
+  const before = await api.count(organizer, event)
   await page.clickText('Register me')
   await page.waitFor(`document.querySelectorAll('[aria-invalid="true"]').length === 2`)
-  assert((await api.count()) === before, 'invalid form reached the API')
+  assert((await api.count(organizer, event)) === before, 'invalid form reached the API')
 })
 
 await check('invalid email is rejected on the client', async () => {
@@ -86,13 +101,14 @@ await check('edit form validates input', async () => {
 })
 
 await check('withdrawal asks for confirmation and removes the registration', async () => {
-  const before = await api.count()
+  const before = await api.count(organizer, event)
   await page.clickText('Withdraw registration')
   await page.waitFor(`!!document.querySelector('[role=dialog]')`)
   assert((await page.eval('document.activeElement.innerText')).includes('Cancel'), 'cancel is not the default focus')
   await page.clickText('Yes, withdraw')
   await page.waitFor(`location.pathname === '/'`)
-  assert((await api.count()) === before - 1, 'participant was not removed')
+  assert((await api.count(organizer, event)) === before - 1, 'participant was not removed')
 })
 
+await api.deleteEvent(organizer, event)
 await suite.finish(page)

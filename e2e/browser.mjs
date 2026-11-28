@@ -6,15 +6,13 @@
  * Set E2E_BROWSER to the browser executable if it is not auto-detected.
  */
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 
 export const BASE = (process.env.BASE || 'http://localhost:3000').replace(/\/$/, '')
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const screenshotDir = process.env.E2E_SCREENSHOTS ? resolve(process.env.E2E_SCREENSHOTS) : null
 
 const BROWSER_CANDIDATES = [
@@ -29,38 +27,65 @@ const BROWSER_CANDIDATES = [
   '/usr/bin/microsoft-edge'
 ].filter(Boolean)
 
-/** Organizer key from the environment or .env (never printed). */
-export function organizerKey() {
-  if (process.env.NUXT_ORGANIZER_API_KEY) return process.env.NUXT_ORGANIZER_API_KEY
-  const file = join(root, '.env')
-  if (!existsSync(file)) throw new Error('NUXT_ORGANIZER_API_KEY is not set (environment or .env).')
-  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const match = /^\s*NUXT_ORGANIZER_API_KEY\s*=\s*(.*?)\s*$/.exec(line)
-    if (match) return match[1].replace(/^(['"])(.*)\1$/, '$2')
-  }
-  throw new Error('NUXT_ORGANIZER_API_KEY is not set (environment or .env).')
+export const SESSION_COOKIE = 'monita_organizer_session'
+export const ORGANIZER_PASSWORD = 'Holly-jolly-24'
+
+const uniqueEmail = (name) =>
+  `${name.replace(/\W/g, '').toLowerCase()}${Date.now()}${Math.floor(Math.random() * 1e4)}@example.com`
+
+async function postJson(path, body, headers = {}) {
+  return fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body)
+  })
 }
 
-/** Small helpers that call the real API directly to arrange test data. */
+/**
+ * Small helpers that call the real API directly to arrange test data.
+ * Organizer helpers take an organizer object from createOrganizer(), whose
+ * `cookie` is the `name=value` pair of its session cookie.
+ */
 export const api = {
-  async register(fullName, extra = {}) {
-    const email = `${fullName.replace(/\W/g, '').toLowerCase()}${Date.now()}${Math.floor(Math.random() * 1e4)}@example.com`
-    const response = await fetch(`${BASE}/api/participants`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, ...extra })
+  /** Registers a fresh organizer account and returns its credentials and session cookie. */
+  async createOrganizer(fullName = 'E2E Organizer') {
+    const email = uniqueEmail(fullName)
+    const response = await postJson('/api/auth/organizer/register', {
+      fullName, email, password: ORGANIZER_PASSWORD, confirmPassword: ORGANIZER_PASSWORD
     })
+    if (response.status !== 201) throw new Error(`organizer registration failed with ${response.status}`)
+    const setCookie = response.headers.getSetCookie().find((value) => value.startsWith(`${SESSION_COOKIE}=`))
+    const { organizer } = await response.json()
+    return { ...organizer, password: ORGANIZER_PASSWORD, cookie: setCookie.split(';')[0], token: setCookie.split(';')[0].split('=')[1] }
+  },
+  organizer(organizer, method, path, body) {
+    return fetch(`${BASE}/api/organizer${path}`, {
+      method,
+      headers: { Cookie: organizer.cookie, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    })
+  },
+  async createEvent(organizer, name = 'E2E exchange') {
+    const response = await api.organizer(organizer, 'POST', '/events', { name: `${name} ${Date.now()}` })
+    if (response.status !== 201) throw new Error(`event creation failed with ${response.status}`)
+    return (await response.json()).event
+  },
+  async eventSummary(organizer, event) {
+    return (await (await api.organizer(organizer, 'GET', `/events/${event.id}`)).json()).event
+  },
+  async count(organizer, event) {
+    return (await api.eventSummary(organizer, event)).participantCount
+  },
+  async register(event, fullName, extra = {}) {
+    const response = await postJson('/api/participants', { eventCode: event.joinCode, fullName, email: uniqueEmail(fullName), ...extra })
     if (response.status !== 201) throw new Error(`register ${fullName} failed with ${response.status}`)
     return response.json()
   },
   async withdraw({ participant, accessToken }) {
     await fetch(`${BASE}/api/participants/${participant.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } })
   },
-  organizer(method, path) {
-    return fetch(`${BASE}/api/organizer${path}`, { method, headers: { Authorization: `Bearer ${organizerKey()}` } })
-  },
-  async count() {
-    return (await (await api.organizer('GET', '/participants/count')).json()).count
+  async deleteEvent(organizer, event) {
+    await api.organizer(organizer, 'DELETE', `/events/${event.id}`)
   }
 }
 
@@ -144,6 +169,17 @@ class Page {
     await this.send('Log.enable')
     await this.send('Network.enable')
     await this.viewport(1280, 900)
+  }
+
+  /** Puts an organizer session cookie into the browser (HttpOnly, as the server sets it). */
+  async useOrganizerSession(organizer) {
+    await this.send('Network.setCookie', {
+      name: SESSION_COOKIE, value: organizer.token, url: BASE, path: '/', httpOnly: true, sameSite: 'Lax'
+    })
+  }
+
+  async clearOrganizerSession() {
+    await this.send('Network.deleteCookies', { name: SESSION_COOKIE, url: BASE })
   }
 
   async viewport(width, height, mobile = false) {
