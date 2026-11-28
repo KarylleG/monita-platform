@@ -69,6 +69,17 @@ await check('event overview shows live statistics and the invite link', async ()
   await page.screenshot('organizer-overview')
 })
 
+await check('renaming the event keeps its code', async () => {
+  await page.clickText('Edit details')
+  await page.waitFor(`!!document.querySelector('#edit-event-name')`)
+  await page.type('#edit-event-name', 'Renamed lifecycle exchange')
+  await page.clickText('Save details', '[role=dialog] button')
+  await page.waitFor(`document.querySelector('h1').innerText === 'Renamed lifecycle exchange'`)
+  assert((await page.text('#event-code')) === event.joinCode, 'event code changed after renaming')
+  const preview = await (await fetch(`${BASE}/api/events/${event.joinCode}`)).json()
+  assert(preview.event.name === 'Renamed lifecycle exchange', 'participants do not see the new name')
+})
+
 await check('participant list supports search and details', async () => {
   await page.goto(`${eventPath}/participants`)
   await page.waitFor(`document.querySelectorAll('.p-grid li').length >= 3`)

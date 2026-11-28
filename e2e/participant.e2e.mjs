@@ -27,8 +27,15 @@ await check('registration asks for an event code first', async () => {
   await page.waitFor(`document.body.innerText.includes('Please enter the event code')`)
 })
 
+await check('a malformed event code gets a format hint', async () => {
+  await page.type('#register-code', 'hello')
+  await page.clickText('Find my exchange')
+  await page.waitFor(`document.body.innerText.includes('a word, a dash and four digits')`)
+})
+
 await check('a valid event code opens the registration form', async () => {
-  await page.type('#register-code', event.joinCode.toLowerCase())
+  assert(/^[A-Z]{3,8}-[0-9]{4}$/.test(event.joinCode), `unexpected code format ${event.joinCode}`)
+  await page.type('#register-code', ` ${event.joinCode.toLowerCase().replace('-', ' ')} `)
   await page.clickText('Find my exchange')
   await page.waitFor(`!!document.querySelector('#register-fullName') && document.body.innerText.includes(${JSON.stringify(event.name)})`)
 })
