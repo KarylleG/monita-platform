@@ -1,10 +1,10 @@
-import { randomInt } from 'node:crypto'
 import {
   assignmentRepository,
   eventRepository,
   participantRepository,
   UniqueConstraintError
 } from '../repositories/index.js'
+import { generateEventCode, normalizeEventCode } from '../utils/event-codes.js'
 
 /**
  * Gift exchange events.
@@ -14,26 +14,12 @@ import {
  * the event through utils/event-access.js, which refuses events owned by
  * someone else, before calling in here.
  *
- * Participants join an event with its join code: 10 characters from an
- * alphabet without look-alikes (no 0/O, 1/I/L), about 49 bits of
- * randomness, so codes cannot realistically be guessed.
+ * Participants join an event with its access code (`joinCode`), a memorable
+ * WORD-4DIGITS code generated here when the event is created
+ * (utils/event-codes.js). The code never changes afterwards, not even when
+ * the organizer renames the event.
  */
-const JOIN_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-export const JOIN_CODE_LENGTH = 10
-const JOIN_CODE_PATTERN = new RegExp(`^[${JOIN_CODE_ALPHABET}]{${JOIN_CODE_LENGTH}}$`)
-
-function generateJoinCode() {
-  let code = ''
-  for (let i = 0; i < JOIN_CODE_LENGTH; i++) code += JOIN_CODE_ALPHABET[randomInt(JOIN_CODE_ALPHABET.length)]
-  return code
-}
-
-/** Upper-cases and strips spaces/dashes; returns null when it cannot be a code. */
-export function normalizeJoinCode(raw) {
-  if (typeof raw !== 'string') return null
-  const code = raw.replace(/[\s-]/g, '').toUpperCase()
-  return JOIN_CODE_PATTERN.test(code) ? code : null
-}
+const MAX_CODE_ATTEMPTS = 25
 
 /** The event as its owner sees it (the owner id is implied). */
 export function toOrganizerEvent(record) {
@@ -41,33 +27,56 @@ export function toOrganizerEvent(record) {
   return fields
 }
 
-/** Creates an event owned by `organizerId`. */
+/**
+ * Draws codes until one is not used by any existing event. The repository
+ * still enforces uniqueness on save, which covers two events being created
+ * at the same moment with the same fresh code.
+ */
+async function generateUnusedEventCode() {
+  for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+    const code = generateEventCode()
+    if (!(await eventRepository.findByJoinCode(code))) return code
+  }
+  throw new Error('Could not generate an unused event code')
+}
+
+/** Creates an event owned by `organizerId` with a fresh access code. */
 export async function createEvent(organizerId, { name, description = '', exchangeDate = '' }) {
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
     try {
       const record = await eventRepository.create({
         organizerId,
         name,
         description,
         exchangeDate,
-        joinCode: generateJoinCode()
+        joinCode: await generateUnusedEventCode()
       })
       return toOrganizerEvent(record)
     } catch (error) {
       if (!(error instanceof UniqueConstraintError)) throw error
-      // Join code collision: astronomically rare, just draw another one.
+      // Another event took this code between the check and the save: draw again.
     }
   }
-  throw new Error('Could not generate a unique join code')
+  throw new Error('Could not save the event with a unique code')
 }
 
 export async function findEventById(id) {
   return typeof id === 'string' && id ? eventRepository.findById(id) : null
 }
 
+/** Looks up an event by what a participant typed (any case, spacing or separator). */
 export async function findEventByJoinCode(raw) {
-  const code = normalizeJoinCode(raw)
+  const code = normalizeEventCode(raw)
   return code ? eventRepository.findByJoinCode(code) : null
+}
+
+/**
+ * Changes an event's display details. The access code, owner and id are
+ * never touched, so participants, their access keys and the draw keep
+ * pointing at the same event.
+ */
+export async function updateEventDetails(eventId, changes) {
+  return eventRepository.update(eventId, changes)
 }
 
 /** Event plus live registration and draw figures for the organizer. */

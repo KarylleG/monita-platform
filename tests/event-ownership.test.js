@@ -6,8 +6,7 @@ import {
   findEventById,
   findEventByJoinCode,
   getPublicEventPreview,
-  listOrganizerEvents,
-  normalizeJoinCode
+  listOrganizerEvents
 } from '../server/services/event-service.js'
 import {
   getEventParticipant,
@@ -72,11 +71,8 @@ describe('event ownership', () => {
     )
   })
 
-  it('normalises join codes and previews only public fields', async () => {
+  it('previews only public fields', async () => {
     const created = await createEvent('o3', { name: 'Preview me', description: 'Bring cocoa', exchangeDate: '2026-12-20' })
-    assert.equal(normalizeJoinCode(` ${created.joinCode.slice(0, 5).toLowerCase()}-${created.joinCode.slice(5)} `), created.joinCode)
-    assert.equal(normalizeJoinCode('short'), null)
-    assert.equal(normalizeJoinCode('O0O0O0O0O0'), null, 'look-alike characters accepted')
     const record = await findEventByJoinCode(created.joinCode.toLowerCase())
     assert.deepEqual(await getPublicEventPreview(record), {
       name: 'Preview me',

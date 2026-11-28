@@ -51,6 +51,18 @@ export const eventRepository = {
       .map(copy)
   },
 
+  /** Only display fields can change; id, owner and access code are fixed. */
+  async update(id, changes) {
+    const existing = byId.get(id)
+    if (!existing) return null
+    const updated = { ...existing, updatedAt: new Date().toISOString() }
+    for (const field of ['name', 'description', 'exchangeDate']) {
+      if (changes[field] !== undefined) updated[field] = changes[field]
+    }
+    byId.set(id, updated)
+    return copy(updated)
+  },
+
   async delete(id) {
     const record = byId.get(id)
     if (!record) return false

@@ -61,7 +61,7 @@
  * @property {string} name
  * @property {string} description
  * @property {string} exchangeDate  'YYYY-MM-DD' or '' when not set.
- * @property {string} joinCode      Unique, unguessable code participants use to join.
+ * @property {string} joinCode      Unique WORD-4DIGITS access code participants use to join. Never changes.
  * @property {string} createdAt
  * @property {string} updatedAt
  */
@@ -73,6 +73,8 @@
  * @property {(id: string) => Promise<EventRecord|null>} findById
  * @property {(joinCode: string) => Promise<EventRecord|null>} findByJoinCode
  * @property {(organizerId: string) => Promise<EventRecord[]>} findByOrganizerId  Newest first.
+ * @property {(id: string, changes: { name?: string, description?: string, exchangeDate?: string }) => Promise<EventRecord|null>} update
+ *   Changes display fields only; must never change id, organizerId or joinCode.
  * @property {(id: string) => Promise<boolean>} delete
  */
 
