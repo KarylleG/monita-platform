@@ -26,6 +26,7 @@ Open `/organizer/register` to create an organizer account, create an event, and 
 | `npm run build`     | Production build (`node .output/server/index.mjs` to run it) |
 | `npm run preview`   | Preview the production build                                 |
 | `npm run test:unit` | Unit tests: draw algorithm, passwords, sessions, ownership   |
+| `npm run typecheck` | Type-check the app (vue-tsc) and the server code             |
 | `npm run test:api`  | Run the Bruno collection against a running server            |
 | `npm run test:e2e`  | Run the browser end-to-end suites against a running server   |
 
@@ -42,7 +43,7 @@ The shared `NUXT_ORGANIZER_API_KEY` is no longer used and can be removed from ex
 ## Project structure
 
 ```
-nuxt.config.js            Nuxt config, runtime config, route rules, error-handler registration
+nuxt.config.ts            Nuxt config, runtime config, route rules, error-handler registration
 app.vue, error.vue        App root and the festive 404/500 page
 layouts/default.vue       Navbar, footer, skip link, toasts, route announcer
 pages/                    index, register, login, dashboard, reveal, organizer/{login,register,index},

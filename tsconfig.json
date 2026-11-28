@@ -1,0 +1,10 @@
+{
+  // https://nuxt.com/docs/guide/concepts/typescript
+  // The app (pages, components, composables, client utils). Server code has
+  // its own project in server/tsconfig.json with Nitro's types.
+  "extends": "./.nuxt/tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "exclude": ["server", "dist", ".data", ".output", "node_modules", "bruno"]
+}

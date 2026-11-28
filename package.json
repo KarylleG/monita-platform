@@ -14,6 +14,7 @@
     "generate": "nuxt generate",
     "postinstall": "nuxt prepare",
     "test:unit": "node --test tests/",
+    "typecheck": "nuxi typecheck && vue-tsc --noEmit -p server/tsconfig.json",
     "test:api": "node scripts/run-api-tests.mjs",
     "test:e2e": "node scripts/run-e2e-tests.mjs"
   },
@@ -24,6 +25,8 @@
     "vue-router": "^4.6.5"
   },
   "devDependencies": {
-    "@usebruno/cli": "^4.3.0"
+    "@usebruno/cli": "^4.3.0",
+    "typescript": "~5.9.3",
+    "vue-tsc": "^3.3.14"
   }
 }

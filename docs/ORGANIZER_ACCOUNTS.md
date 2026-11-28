@@ -182,7 +182,7 @@ registration share a limit of 30 failures per client address per 15 minutes (`se
 - **Lost on restart:** accounts, sessions, events, participants and draws.
 - **Single process only:** two server instances would each have their own data and sessions.
 - **Rate-limit counters** are in memory too, so they also reset on restart and are not shared.
-- The server logs a warning at start-up, `nuxt.config.js` exposes `runtimeConfig.public.persistentStorage: false`,
+- The server logs a warning at start-up, `nuxt.config.ts` exposes `runtimeConfig.public.persistentStorage: false`,
   and the organizer registration page and dashboard show a "Development preview" notice while it is false.
 - There are no hardcoded organizer accounts. Every account is created through registration.
 
@@ -199,7 +199,7 @@ registration share a limit of 30 failures per client address per 15 minutes (`se
 | `server/repositories/memory/participant-session-repository.js` | Database (or Redis) `ParticipantSessionRepository` |
 | `server/repositories/memory/assignment-repository.js` | Database `AssignmentRepository` (transactional `saveFinalized`) |
 | Exports and `STORAGE` in `server/repositories/index.js` | Database adapters, `persistent: true` |
-| `runtimeConfig.public.persistentStorage` in `nuxt.config.js` | `true` (removes the UI notices) |
+| `runtimeConfig.public.persistentStorage` in `nuxt.config.ts` | `true` (removes the UI notices) |
 | `server/utils/rate-limiter.js` storage (optional) | Shared store such as Redis, if more than one instance runs |
 | `server/plugins/storage-notice.js` | Delete, or keep for future non-persistent adapters |
 
