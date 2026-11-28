@@ -41,3 +41,12 @@ const eventSchema = {
 export function validateEventCreation(body) {
   return { description: '', exchangeDate: '', ...validate(body, eventSchema) }
 }
+
+/**
+ * Validates an event details update (name, description, exchange date).
+ * At least one field is required. The access code is not an accepted field,
+ * so it is rejected like any other unknown field.
+ */
+export function validateEventUpdate(body) {
+  return validate(body, eventSchema, { partial: true })
+}
