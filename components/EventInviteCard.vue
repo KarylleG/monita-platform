@@ -45,8 +45,8 @@ async function copy(kind) {
     </template>
 
     <p class="muted invite-text">
-      Participants enter this code on the registration page to join this exchange. It stays the same even if
-      you rename the event.
+      Participants sign in to their account (or create one) and enter this code to join this exchange. It stays
+      the same even if you rename the event.
     </p>
 
     <div class="code-row">

@@ -263,8 +263,8 @@ onMounted(load)
             <h2 class="card-title">Delete this event</h2>
           </template>
           <p class="muted">
-            Removes the event, every participant's registration and wishlist, and the draw. Their personal access codes
-            stop working. This cannot be undone.
+            Removes the event, every participant's registration and wishlist, and the draw. Their participant accounts
+            stay, but this exchange disappears from them. This cannot be undone.
           </p>
           <template #footer>
             <BaseButton variant="danger" @click="confirmDelete = true">

@@ -6,11 +6,16 @@ export default defineNuxtConfig({
 
   ssr: true,
 
-  // Pages behind participant or organizer credentials depend on Web Storage,
-  // which only exists in the browser, so they render on the client only.
+  // Pages that depend on a participant or organizer session ask the server
+  // who is signed in from the browser, so they render on the client only.
+  // That includes the participant sign-in and sign-up pages, which send
+  // signed-in visitors straight to their dashboard.
   routeRules: {
+    '/login': { ssr: false },
+    '/register': { ssr: false },
     '/dashboard': { ssr: false },
-    '/reveal': { ssr: false },
+    '/join': { ssr: false },
+    '/exchanges/**': { ssr: false },
     '/organizer/**': { ssr: false }
   },
 

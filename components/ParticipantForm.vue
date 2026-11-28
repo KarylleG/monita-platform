@@ -13,7 +13,13 @@ const props = defineProps({
   /** Optional Lucide icon component shown before the submit label. */
   submitIcon: { type: [Object, Function], default: null },
   loadingLabel: { type: String, default: 'Saving…' },
-  idPrefix: { type: String, default: 'participant' }
+  idPrefix: { type: String, default: 'participant' },
+  /**
+   * Which fields to show. Joining or editing an event registration uses only
+   * PREFERENCE_FIELDS (wishlist, dislikes, notes): name and email belong to
+   * the participant's account.
+   */
+  fields: { type: Array, default: () => PARTICIPANT_FIELDS }
 })
 
 const emit = defineEmits(['submit', 'cancel'])
@@ -23,6 +29,7 @@ const errors = reactive({})
 const touched = reactive({})
 const formRef = ref(null)
 const limits = PARTICIPANT_FIELD_LIMITS
+const showIdentity = computed(() => props.fields.includes('fullName'))
 
 // Backend errors replace client errors for the fields they mention.
 watch(
@@ -43,7 +50,7 @@ function validateField(field) {
 
 // Re-check a touched field while the user corrects it.
 watch(values, () => {
-  for (const field of PARTICIPANT_FIELDS) {
+  for (const field of props.fields) {
     if (touched[field]) errors[field] = validateParticipantField(field, values[field])
   }
 })
@@ -56,8 +63,8 @@ async function focusFirstError() {
 
 function onSubmit() {
   if (props.loading) return // Guard against double submission.
-  const found = validateParticipantForm(values)
-  for (const field of PARTICIPANT_FIELDS) {
+  const found = validateParticipantForm(values, props.fields)
+  for (const field of props.fields) {
     touched[field] = true
     errors[field] = found[field] || ''
   }
@@ -65,17 +72,17 @@ function onSubmit() {
     focusFirstError()
     return
   }
-  emit('submit', toParticipantPayload(values))
+  emit('submit', toParticipantPayload(values, props.fields))
 }
 </script>
 
 <template>
   <form ref="formRef" class="participant-form" novalidate @submit.prevent="onSubmit">
-    <p class="form-legend muted">
+    <p v-if="showIdentity" class="form-legend muted">
       Fields marked with <span class="req" aria-hidden="true">*</span><span class="sr-only">an asterisk</span> are required.
     </p>
 
-    <div class="form-row">
+    <div v-if="showIdentity" class="form-row">
       <FormField
         :id="`${idPrefix}-fullName`"
         v-model="values.fullName"

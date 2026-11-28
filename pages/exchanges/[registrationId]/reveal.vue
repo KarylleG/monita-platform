@@ -2,16 +2,20 @@
 import { Sparkle, Sparkles } from 'lucide-vue-next'
 
 /**
- * Shows the signed-in participant's own assignment. The recipient comes
- * exclusively from GET /api/participants/me/assignment, which resolves the
- * participant from their token, so no other participant's assignment can
- * be requested from this page. Nothing is ever drawn on the client.
+ * Shows the signed-in participant's assignment for ONE of their gift
+ * exchanges. The recipient comes exclusively from
+ * GET /api/participant/events/:registrationId/assignment, which only answers
+ * for the caller's own registration, so no other participant's (or other
+ * event's) assignment can be shown here. Nothing is drawn on the client.
  */
 definePageMeta({ middleware: 'participant' })
 useSeoMeta({ title: 'Reveal my Monito/Monita' })
 
 const api = useApi()
 const auth = useAuth()
+const route = useRoute()
+const registrationId = computed(() => String(route.params.registrationId))
+const exchangePath = computed(() => `/exchanges/${registrationId.value}`)
 
 // 'loading' | 'pending' | 'ready' | 'error'
 const state = ref('loading')
@@ -28,11 +32,14 @@ async function load() {
   state.value = 'loading'
   errorMessage.value = ''
   try {
-    assignment.value = await api.participants.myAssignment(auth.participantToken.value)
+    assignment.value = await api.participant.assignment(registrationId.value)
     state.value = 'ready'
   } catch (error) {
     if (await auth.handleAuthError(error, 'participant')) return
-    if (error.status === 404) {
+    if (error.code === 'REGISTRATION_NOT_FOUND') {
+      errorMessage.value = 'This gift exchange is not in your account.'
+      state.value = 'error'
+    } else if (error.status === 404) {
       state.value = 'pending'
     } else {
       errorMessage.value = error.message
@@ -78,7 +85,7 @@ onBeforeUnmount(() => clearTimeout(unwrapTimer))
         In the meantime, make sure your wishlist is up to date!
       </p>
       <div class="center-actions">
-        <BaseButton to="/dashboard">Back to my dashboard</BaseButton>
+        <BaseButton :to="exchangePath">Back to this exchange</BaseButton>
         <BaseButton variant="secondary" @click="load">Check again</BaseButton>
       </div>
     </BaseCard>
@@ -89,7 +96,7 @@ onBeforeUnmount(() => clearTimeout(unwrapTimer))
       </AlertMessage>
       <div class="center-actions">
         <BaseButton @click="load">Try again</BaseButton>
-        <BaseButton to="/dashboard" variant="secondary">Back to my dashboard</BaseButton>
+        <BaseButton to="/dashboard" variant="secondary">My gift exchanges</BaseButton>
       </div>
     </BaseCard>
 
@@ -119,7 +126,7 @@ onBeforeUnmount(() => clearTimeout(unwrapTimer))
         <ConfettiBurst />
         <AssignmentCard :recipient="assignment.recipient" :finalized-at="assignment.finalizedAt" />
         <div class="center-actions">
-          <BaseButton to="/dashboard" variant="secondary">Back to my dashboard</BaseButton>
+          <BaseButton to="/dashboard" variant="secondary">My gift exchanges</BaseButton>
         </div>
       </section>
     </template>

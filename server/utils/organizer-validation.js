@@ -5,7 +5,6 @@ import { validateAccountLogin, validateAccountRegistration } from './account-val
  * ./account-validation.js (participants use the same ones for their own,
  * separate accounts).
  */
-export { passwordProblem, PASSWORD_RULES } from './account-validation.js'
 
 /** Validates an organizer registration body and returns { fullName, email, password }. */
 export const validateOrganizerRegistration = (body) => validateAccountRegistration(body)

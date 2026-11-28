@@ -1,7 +1,16 @@
 <script setup>
 import { CalendarDays, Gift, Search } from 'lucide-vue-next'
 
-useSeoMeta({ title: 'Join the gift exchange' })
+/**
+ * Join a gift exchange with an event access code (e.g. MERRY-4821), using
+ * the signed-in participant account. Invite links open /join?code=...;
+ * visitors without a session are sent to sign in (or create an account)
+ * first and come straight back here.
+ *
+ * The wishlist entered here belongs to THIS event only.
+ */
+definePageMeta({ middleware: 'participant' })
+useSeoMeta({ title: 'Join a gift exchange' })
 
 const api = useApi()
 const auth = useAuth()
@@ -9,8 +18,6 @@ const notify = useNotify()
 const route = useRoute()
 const router = useRouter()
 
-// The event comes from the organizer's invite link (/register?code=...) or
-// from a code typed in below.
 const code = computed(() => {
   const value = Array.isArray(route.query.code) ? route.query.code[0] : route.query.code
   return typeof value === 'string' ? value.trim() : ''
@@ -25,10 +32,10 @@ const previewStatus = ref(0)
 const submitting = ref(false)
 const serverErrors = ref({})
 const formError = ref(null)
-const registration = ref(null) // { participant, accessCode, accessToken, event } after success
+
+const firstNameOfAccount = computed(() => (auth.participantAccount.value ? firstName(auth.participantAccount.value.fullName) : ''))
 
 async function loadPreview() {
-  registration.value = null
   formError.value = null
   serverErrors.value = {}
   if (!code.value) {
@@ -63,42 +70,38 @@ async function findEvent() {
   await router.replace({ query: { code: value } })
 }
 
-async function register(payload) {
+async function join(payload) {
   if (submitting.value) return
   submitting.value = true
   formError.value = null
   serverErrors.value = {}
 
   try {
-    registration.value = await api.participants.register({ ...payload, eventCode: code.value })
-    notify.success(`Welcome aboard, ${registration.value.participant.fullName}!`, { title: 'You are registered' })
+    const { registration } = await api.participant.join({ ...payload, eventCode: code.value })
+    notify.success(`You joined ${registration.event.name}!`, { title: 'Welcome to the exchange' })
+    await router.push(`/exchanges/${registration.id}`)
   } catch (error) {
+    if (await auth.handleAuthError(error, 'participant')) return
     if (error.code === 'VALIDATION_ERROR') {
-      serverErrors.value = fieldErrorsFromApi(error.details)
-      formError.value = { title: 'Please check the highlighted fields', message: 'Some details need fixing before we can register you.' }
-    } else if (error.code === 'EMAIL_ALREADY_REGISTERED') {
-      serverErrors.value = { email: 'This email address is already registered for this exchange. Sign in with your email and personal access code instead.' }
-      formError.value = { title: 'Already registered', message: 'Someone has already joined this exchange with this email address.' }
+      serverErrors.value = fieldErrorsFromApi(error.details, PREFERENCE_FIELDS)
+      formError.value = { title: 'Please check the highlighted fields', message: 'Some details need fixing before you can join.' }
+    } else if (error.code === 'ALREADY_JOINED') {
+      formError.value = {
+        title: 'You already joined this exchange',
+        message: 'Your account is already registered for this gift exchange.',
+        existing: error.details?.registrationId ?? null
+      }
     } else if (error.code === 'REGISTRATION_CLOSED') {
       formError.value = { title: 'Registration is closed', message: 'Names have already been drawn for this exchange. Please ask the organizer if you would like to join.' }
     } else if (error.code === 'EVENT_NOT_FOUND') {
       eventState.value = 'not-found'
       codeInput.value = code.value
     } else {
-      formError.value = { title: 'Registration failed', message: error.message }
-      notify.error(error.message)
+      formError.value = { title: 'Could not join', message: error.message }
     }
   } finally {
     submitting.value = false
   }
-}
-
-// The token was just issued by the backend for this participant, so the
-// session can start without another round trip.
-async function continueToDashboard({ remember }) {
-  const { accessToken, participant, event } = registration.value
-  auth.startParticipantSession(accessToken, { ...participant, event }, { remember })
-  await router.push('/dashboard')
 }
 
 watch(code, loadPreview)
@@ -109,15 +112,15 @@ onMounted(loadPreview)
   <div class="container page register">
     <div class="register-grid">
       <aside class="register-aside">
-        <span class="eyebrow">Join the exchange</span>
-        <h1>{{ preview ? preview.name : 'Tell your Monito or Monita what you love' }}</h1>
+        <span class="eyebrow">Join a gift exchange</span>
+        <h1>{{ preview ? preview.name : 'Which exchange are you joining?' }}</h1>
         <p v-if="preview?.exchangeDate" class="aside-date">
           <CalendarDays :size="18" /> Gift exchange on {{ formatEventDate(preview.exchangeDate) }}
         </p>
         <p v-if="preview?.description" class="aside-note">{{ preview.description }}</p>
         <p class="muted">
-          Your wishlist is only shown to the person who draws your name. Your email stays private
-          and is only visible to the organizer.
+          Signed in as <strong>{{ auth.participantAccount.value?.email }}</strong>. Your wishlist here is only for this
+          exchange and is only shown to the person who draws your name.
         </p>
         <div class="aside-art" aria-hidden="true">
           <FestiveIllustration name="gift" :size="140" />
@@ -131,8 +134,8 @@ onMounted(loadPreview)
         </div>
 
         <template v-else-if="eventState === 'idle' || eventState === 'not-found' || eventState === 'error'">
-          <h2 class="card-title">Which exchange are you joining?</h2>
-          <p class="muted">Open the invite link your organizer shared, or enter the event code from it.</p>
+          <h2 class="card-title">Enter your event code</h2>
+          <p class="muted">Open the invite link your organizer shared, or type the event code from it.</p>
           <AlertMessage v-if="eventState === 'not-found'" tone="error" title="Event not found" class="form-alert">
             We could not find a gift exchange with that code. Check it with your organizer.
           </AlertMessage>
@@ -141,7 +144,7 @@ onMounted(loadPreview)
           </AlertMessage>
           <form class="code-form" novalidate @submit.prevent="findEvent">
             <FormField
-              id="register-code"
+              id="join-code"
               v-model="codeInput"
               label="Event code"
               required
@@ -158,41 +161,34 @@ onMounted(loadPreview)
           </form>
         </template>
 
-        <template v-else-if="eventState === 'ready' && !registration && !preview.registrationOpen">
+        <template v-else-if="eventState === 'ready' && !preview.registrationOpen">
           <h2 class="card-title">Registration is closed</h2>
           <AlertMessage tone="info" title="Names have already been drawn">
             The organizer has already drawn names for {{ preview.name }}. Please ask them if you would still like to join.
           </AlertMessage>
-          <p class="closed-hint muted">Already registered? <NuxtLink to="/login">Sign in with your personal access code</NuxtLink>.</p>
+          <p class="closed-hint muted">Already joined? <NuxtLink to="/dashboard">See my gift exchanges</NuxtLink>.</p>
         </template>
 
-        <template v-else-if="eventState === 'ready' && !registration">
-          <h2 class="card-title">Your details</h2>
-          <AlertMessage v-if="formError" tone="error" :title="formError.title" class="form-alert">
+        <template v-else-if="eventState === 'ready'">
+          <h2 class="card-title">{{ firstNameOfAccount ? `Your wishlist, ${firstNameOfAccount}` : 'Your wishlist' }}</h2>
+          <AlertMessage v-if="formError" :tone="formError.existing ? 'info' : 'error'" :title="formError.title" class="form-alert">
             {{ formError.message }}
-            <template v-if="serverErrors.email" #action>
-              <BaseButton to="/login" size="sm" variant="secondary">Sign in</BaseButton>
+            <template v-if="formError.existing" #action>
+              <BaseButton :to="`/exchanges/${formError.existing}`" size="sm" variant="secondary">Open it</BaseButton>
             </template>
           </AlertMessage>
+          <p class="muted form-intro">All optional, and you can change them later. Only your Monito or Monita sees them.</p>
           <ParticipantForm
-            id-prefix="register"
+            id-prefix="join"
+            :fields="PREFERENCE_FIELDS"
             :loading="submitting"
             :server-errors="serverErrors"
-            submit-label="Register me"
+            submit-label="Join this exchange"
             :submit-icon="Gift"
-            loading-label="Registering…"
-            @submit="register"
+            loading-label="Joining…"
+            @submit="join"
           />
         </template>
-
-        <AccessTokenCard
-          v-else-if="registration"
-          :code="registration.accessCode"
-          :name="registration.participant.fullName"
-          :email="registration.participant.email"
-          :event-name="registration.event?.name ?? ''"
-          @continue="continueToDashboard"
-        />
       </BaseCard>
     </div>
   </div>
@@ -237,6 +233,7 @@ onMounted(loadPreview)
 
 .card-title { margin-bottom: 16px; }
 .form-alert { margin-bottom: 20px; }
+.form-intro { margin-top: -8px; }
 
 .center-state {
   display: grid;

@@ -11,7 +11,7 @@ const steps = [
   {
     art: 'stocking',
     title: 'Register & share your wishlist',
-    text: 'Open the invite link from your organizer, then add your name, email, gift ideas and anything you would rather not receive. You get a short personal access code, like GIFT-7319.'
+    text: 'Create your free participant account once, then open the invite link from your organizer (or enter the event code) and add your gift ideas for that exchange.'
   },
   {
     art: 'tree',
@@ -26,7 +26,7 @@ const steps = [
   {
     art: 'gift',
     title: 'Unwrap your Monito/Monita',
-    text: 'Sign in with your email and personal access code to reveal who you are gifting, along with their wishlist and notes.'
+    text: 'Sign in with your email and password to reveal who you are gifting in each exchange, along with their wishlist and notes.'
   }
 ]
 </script>

@@ -3,14 +3,18 @@ export function organizerEventPath(eventId, suffix = '') {
   return `/organizer/events/${encodeURIComponent(eventId)}${suffix}`
 }
 
-/** The link participants open to join an event (absolute when `origin` is given). */
+/**
+ * The invite link participants open to join an event (absolute when `origin`
+ * is given). Without a participant session it leads through sign-in or
+ * account creation and back.
+ */
 export function joinEventUrl(joinCode, origin = '') {
-  return `${origin}/register?code=${encodeURIComponent(joinCode)}`
+  return `${origin}/join?code=${encodeURIComponent(joinCode)}`
 }
 
 /**
  * Quick client-side check that typed text has the WORD-4DIGITS shape used by
- * event codes (MERRY-4821) and personal access codes (GIFT-7319)
+ * event codes (MERRY-4821)
  * (e.g. "merry 4821"). Only for friendly feedback: the server normalises
  * and validates every code itself.
  */

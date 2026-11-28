@@ -21,7 +21,7 @@ const draw = ref(null)
 const signInUrl = ref('/login')
 
 const steps = [
-  { title: 'Sign in', text: 'Open the participant sign-in page and enter their email with the personal access code (like GIFT-7319) they received at registration.' },
+  { title: 'Sign in', text: 'Open the participant sign-in page and sign in with the email and password of their participant account.' },
   { title: 'Open “My Monito/Monita”', text: 'The dashboard now shows that their assignment is ready to reveal.' },
   { title: 'Unwrap the gift', text: 'Tap the gift to reveal who they are buying for, plus that person’s wishlist and notes.' },
   { title: 'Keep it secret', text: 'No peeking or sharing until the gift exchange day!' }
