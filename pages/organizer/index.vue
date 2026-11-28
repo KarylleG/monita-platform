@@ -278,12 +278,13 @@ onMounted(load)
 .event-card { width: 100%; display: flex; flex-direction: column; }
 .event-card :deep(.card-footer) { margin-top: auto; }
 
+/* Badge sits above the name so long names keep the full card width. */
 .event-top {
   display: flex;
+  flex-direction: column-reverse;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .event-name {
