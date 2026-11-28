@@ -10,7 +10,7 @@ const notify = useNotify()
 const router = useRouter()
 
 const guestLinks = [
-  { to: '/register', label: 'Register' },
+  { to: '/register', label: 'Create account' },
   { to: '/login', label: 'Participant sign in' },
   { to: '/organizer/login', label: 'Organizer' }
 ]
@@ -18,7 +18,7 @@ const guestLinks = [
 const sessionLinks = computed(() => {
   const links = []
   if (auth.isParticipant.value) {
-    links.push({ to: '/dashboard', label: 'My dashboard' }, { to: '/reveal', label: 'My Monito/Monita' })
+    links.push({ to: '/dashboard', label: 'My gift exchanges' }, { to: '/join', label: 'Join an event' })
   }
   if (auth.isOrganizer.value) {
     links.push({ to: '/organizer', label: 'My events' })
@@ -48,13 +48,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 async function signOut() {
   menuOpen.value = false
   const wasOrganizerOnly = auth.isOrganizer.value && !auth.isParticipant.value
-  auth.logoutParticipant()
-  if (auth.isOrganizer.value) {
-    try {
-      await auth.logoutOrganizer()
-    } catch {
-      notify.error('We could not reach the server, so your organizer session may still be active until it expires.')
-    }
+  // A browser may hold both kinds of session; signing out ends both.
+  const endings = []
+  if (auth.isParticipant.value) endings.push(auth.logoutParticipant())
+  if (auth.isOrganizer.value) endings.push(auth.logoutOrganizer())
+  const results = await Promise.allSettled(endings)
+  if (results.some((result) => result.status === 'rejected')) {
+    notify.error('We could not reach the server, so your session may stay active on the server until it expires.')
   }
   notify.info('You have been signed out. See you soon!')
   await router.push(wasOrganizerOnly ? '/organizer/login' : '/')

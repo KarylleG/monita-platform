@@ -81,18 +81,22 @@ export async function apiRequest(path, { token, headers, ...options } = {}) {
 /** Endpoints grouped by audience. Paths mirror server/api exactly. */
 export function useApi() {
   return {
-    participants: {
-      register: (payload) => apiRequest('/api/participants', { method: 'POST', body: payload }),
-      // { email, accessCode } -> { participant, accessToken }. The personal code is
-      // only ever sent here; later requests use the returned session token.
-      login: (payload) => apiRequest('/api/participants/login', { method: 'POST', body: payload }),
-      logout: (token) => apiRequest('/api/participants/logout', { method: 'POST', token }),
-      me: (token) => apiRequest('/api/participants/me', { token }),
-      update: (token, id, changes) =>
-        apiRequest(`/api/participants/${encodeURIComponent(id)}`, { method: 'PATCH', body: changes, token }),
-      withdraw: (token, id) =>
-        apiRequest(`/api/participants/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
-      myAssignment: (token) => apiRequest('/api/participants/me/assignment', { token })
+    // Participant accounts. Like organizers, the session lives in an HttpOnly
+    // cookie the browser sends automatically; no token is handled in JavaScript.
+    participantAuth: {
+      register: (payload) => apiRequest('/api/auth/participant/register', { method: 'POST', body: payload }),
+      login: (payload) => apiRequest('/api/auth/participant/login', { method: 'POST', body: payload }),
+      logout: () => apiRequest('/api/auth/participant/logout', { method: 'POST' }),
+      session: () => apiRequest('/api/auth/participant/session')
+    },
+    // The signed-in participant's own gift exchanges (one registration per event).
+    participant: {
+      registrations: () => apiRequest('/api/participant/events'),
+      join: (payload) => apiRequest('/api/participant/events', { method: 'POST', body: payload }),
+      registration: (id) => apiRequest(registrationPath(id)),
+      update: (id, changes) => apiRequest(registrationPath(id), { method: 'PATCH', body: changes }),
+      withdraw: (id) => apiRequest(registrationPath(id), { method: 'DELETE' }),
+      assignment: (id) => apiRequest(registrationPath(id, '/assignment'))
     },
     // Public preview of an event by its join code.
     events: {
@@ -119,6 +123,10 @@ export function useApi() {
       reset: (eventId) => apiRequest(eventPath(eventId, '/assignments'), { method: 'DELETE' })
     }
   }
+}
+
+function registrationPath(registrationId, suffix = '') {
+  return `/api/participant/events/${encodeURIComponent(registrationId)}${suffix}`
 }
 
 function eventPath(eventId, suffix = '') {

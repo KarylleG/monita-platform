@@ -1,12 +1,18 @@
 /**
- * Guards participant-only pages: requires a participant session.
- * The backend still enforces ownership on every request; this guard only
- * keeps signed-out visitors away from pages that cannot work for them.
+ * Guards participant-only pages: requires a live PARTICIPANT session, checked
+ * with the server (the session cookie is HttpOnly). An organizer session does
+ * not count. The backend still authorizes every request, including whether
+ * a registration belongs to the signed-in account.
  */
-export default defineNuxtRouteMiddleware((to) => {
+export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuth()
-  auth.restore()
-  if (!auth.isParticipant.value) {
+  let account = null
+  try {
+    account = await auth.ensureParticipantSession()
+  } catch {
+    // Server unreachable: send them to sign in, where the error is explained.
+  }
+  if (!account) {
     return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
   }
 })

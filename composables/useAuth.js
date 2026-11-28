@@ -1,156 +1,135 @@
 /**
- * Client-side session handling for both roles.
+ * Client-side session handling for the two account roles.
  *
- * Participants sign in with their email and memorable personal access code
- * (e.g. GIFT-7319). The server answers with a random session token, which is
- * what the browser keeps (sessionStorage, or localStorage when the
- * participant opts into "remember me on this device") and sends as a bearer
- * token. The personal code itself is never stored in the browser.
- *
- * Organizers sign in with email and password. The server keeps the session
- * and identifies it with an HttpOnly cookie, so the session token is never
- * visible to JavaScript and never stored in Web Storage. The client only
- * remembers *who* is signed in, which it learns from
- * GET /api/auth/organizer/session; the backend remains the source of truth
- * and authorizes every organizer request itself.
+ * Organizers and participants each sign in to their OWN kind of account with
+ * email and password. For both, the server keeps the session and identifies
+ * it with an HttpOnly cookie (a different cookie per role), so no session
+ * token is ever visible to JavaScript or stored in Web Storage. The client
+ * only remembers *who* is signed in, which it learns from
+ * GET /api/auth/{organizer|participant}/session; the backend remains the
+ * source of truth and authorizes every request itself.
  */
-const PARTICIPANT_STORAGE_KEY = 'monita.participantToken'
-// Written by the retired shared-key sign-in; removed on sight.
-const LEGACY_ORGANIZER_KEY = 'monita.organizerKey'
 
-function storage(kind) {
-  try {
-    return kind === 'local' ? window.localStorage : window.sessionStorage
-  } catch {
-    return null // Storage can be blocked (private mode, strict settings).
-  }
-}
+// Written by earlier versions (shared organizer key, participant tokens);
+// removed on sight so nothing stale lingers in the browser.
+const LEGACY_STORAGE_KEYS = ['monita.organizerKey', 'monita.participantToken']
 
-function readStored(kind, key) {
-  try {
-    return storage(kind)?.getItem(key) || null
-  } catch {
-    return null
-  }
-}
-
-function writeStored(kind, key, value) {
-  try {
-    storage(kind)?.setItem(key, value)
-  } catch {
-    // Session continues in memory only.
-  }
-}
-
-function removeStored(key) {
-  for (const kind of ['local', 'session']) {
-    try {
-      storage(kind)?.removeItem(key)
-    } catch {
-      // Ignore: nothing to clean up.
+function removeLegacyStorage() {
+  for (const kind of ['localStorage', 'sessionStorage']) {
+    for (const key of LEGACY_STORAGE_KEYS) {
+      try {
+        window[kind]?.removeItem(key)
+      } catch {
+        // Storage can be blocked; nothing to clean up then.
+      }
     }
   }
 }
 
-// One in-flight organizer session check shared by every caller (client only).
-let organizerCheck = null
+/** Clears leftovers from older versions (client only, once per load is enough). */
+function restore() {
+  if (!import.meta.server) removeLegacyStorage()
+}
+
+// One in-flight session check per role, shared by every caller (client only).
+const pendingChecks = { organizer: null, participant: null }
 
 export function useAuth() {
   const api = useApi()
   // Captured during setup: async callers may run after the Nuxt context is gone.
   const router = useRouter()
-  const participantToken = useState('auth:participantToken', () => null)
-  const participant = useState('auth:participant', () => null)
+
   const organizer = useState('auth:organizer', () => null)
   const organizerChecked = useState('auth:organizerChecked', () => false)
-  const restored = useState('auth:restored', () => false)
+  const participantAccount = useState('auth:participantAccount', () => null)
+  const participantChecked = useState('auth:participantChecked', () => false)
 
-  const isParticipant = computed(() => Boolean(participantToken.value))
   const isOrganizer = computed(() => Boolean(organizer.value))
+  const isParticipant = computed(() => Boolean(participantAccount.value))
 
-  /** Restores a persisted participant session once per page load (client only). */
-  function restore() {
-    if (import.meta.server || restored.value) return
-    participantToken.value =
-      readStored('session', PARTICIPANT_STORAGE_KEY) || readStored('local', PARTICIPANT_STORAGE_KEY)
-    removeStored(LEGACY_ORGANIZER_KEY)
-    restored.value = true
+  const roles = {
+    organizer: {
+      state: organizer,
+      checked: organizerChecked,
+      fetch: () => api.organizerAuth.session().then((result) => result.organizer)
+    },
+    participant: {
+      state: participantAccount,
+      checked: participantChecked,
+      fetch: () => api.participantAuth.session().then((result) => result.account)
+    }
   }
 
-  function startParticipantSession(token, profile, { remember = false } = {}) {
-    removeStored(PARTICIPANT_STORAGE_KEY)
-    writeStored(remember ? 'local' : 'session', PARTICIPANT_STORAGE_KEY, token)
-    participantToken.value = token
-    participant.value = profile ?? null
-  }
-
-  /** Signs in with email and personal access code; the server checks both. */
-  async function loginParticipant(email, accessCode, { remember = false } = {}) {
-    const { participant: profile, accessToken } = await api.participants.login({
-      email: String(email ?? '').trim(),
-      accessCode: String(accessCode ?? '')
-    })
-    startParticipantSession(accessToken, profile, { remember })
-    return profile
-  }
-
-  /** Forgets the session here and asks the server to revoke it (best effort). */
-  function logoutParticipant() {
-    if (participantToken.value) api.participants.logout(participantToken.value).catch(() => {})
-    removeStored(PARTICIPANT_STORAGE_KEY)
-    participantToken.value = null
-    participant.value = null
-  }
-
-  /** Loads (or reloads) the signed-in participant's own profile. */
-  async function loadParticipant({ force = false } = {}) {
-    if (!participantToken.value) return null
-    if (participant.value && !force) return participant.value
-    const { participant: profile } = await api.participants.me(participantToken.value)
-    participant.value = profile
-    return profile
-  }
-
-  function setOrganizer(profile) {
-    organizer.value = profile ?? null
-    organizerChecked.value = true
+  function setSession(role, profile) {
+    roles[role].state.value = profile ?? null
+    roles[role].checked.value = true
   }
 
   /**
-   * Asks the backend whether an organizer session cookie is live and returns
-   * the organizer (or null). The answer is cached for the page load; pass
-   * `force` to ask again. Network failures are rethrown, not treated as
-   * "signed out".
+   * Asks the backend whether this role's session cookie is live and returns
+   * the account (or null). Cached for the page load; pass `force` to ask
+   * again. Network failures are rethrown, not treated as "signed out".
    */
-  async function ensureOrganizerSession({ force = false } = {}) {
+  async function ensureSession(role, { force = false } = {}) {
     if (import.meta.server) return null
-    if (organizerChecked.value && !force) return organizer.value
-    organizerCheck ??= api.organizerAuth.session()
-      .then(({ organizer: profile }) => {
-        setOrganizer(profile)
+    const { state, checked, fetch } = roles[role]
+    if (checked.value && !force) return state.value
+    pendingChecks[role] ??= fetch()
+      .then((profile) => {
+        setSession(role, profile)
         return profile
       })
       .catch((error) => {
         if (error?.status !== 401) throw error
-        setOrganizer(null)
+        setSession(role, null)
         return null
       })
       .finally(() => {
-        organizerCheck = null
+        pendingChecks[role] = null
       })
-    return organizerCheck
+    return pendingChecks[role]
   }
+
+  // ----- Participants -------------------------------------------------------
+
+  const ensureParticipantSession = (options) => ensureSession('participant', options)
+
+  /** Creates a participant account; the server signs it in immediately. */
+  async function registerParticipant(payload) {
+    const result = await api.participantAuth.register(payload)
+    setSession('participant', result.account)
+    return result.account
+  }
+
+  async function loginParticipant(email, password, { remember = false } = {}) {
+    const result = await api.participantAuth.login({ email: String(email ?? '').trim(), password, remember })
+    setSession('participant', result.account)
+    return result.account
+  }
+
+  /** Ends the server session. Local state is cleared even if the request fails. */
+  async function logoutParticipant() {
+    try {
+      await api.participantAuth.logout()
+    } finally {
+      setSession('participant', null)
+    }
+  }
+
+  // ----- Organizers ---------------------------------------------------------
+
+  const ensureOrganizerSession = (options) => ensureSession('organizer', options)
 
   /** Creates an organizer account; the server signs it in immediately. */
   async function registerOrganizer(payload) {
     const result = await api.organizerAuth.register(payload)
-    setOrganizer(result.organizer)
+    setSession('organizer', result.organizer)
     return result
   }
 
   async function loginOrganizer(email, password) {
     const result = await api.organizerAuth.login({ email: String(email ?? '').trim(), password })
-    setOrganizer(result.organizer)
+    setSession('organizer', result.organizer)
     return result.organizer
   }
 
@@ -159,7 +138,7 @@ export function useAuth() {
     try {
       await api.organizerAuth.logout()
     } finally {
-      setOrganizer(null)
+      setSession('organizer', null)
     }
   }
 
@@ -170,27 +149,22 @@ export function useAuth() {
   async function handleAuthError(error, role) {
     if (error?.status !== 401) return false
     const redirect = router.currentRoute.value.fullPath
-    if (role === 'organizer') {
-      setOrganizer(null)
-      await router.replace({ path: '/organizer/login', query: { reason: 'expired', redirect } })
-    } else {
-      logoutParticipant()
-      await router.replace({ path: '/login', query: { reason: 'expired', redirect } })
-    }
+    setSession(role === 'organizer' ? 'organizer' : 'participant', null)
+    const path = role === 'organizer' ? '/organizer/login' : '/login'
+    await router.replace({ path, query: { reason: 'expired', redirect } })
     return true
   }
 
   return {
-    participantToken: readonly(participantToken),
-    participant,
     organizer: readonly(organizer),
-    isParticipant,
+    participantAccount: readonly(participantAccount),
     isOrganizer,
+    isParticipant,
     restore,
-    startParticipantSession,
+    ensureParticipantSession,
+    registerParticipant,
     loginParticipant,
     logoutParticipant,
-    loadParticipant,
     ensureOrganizerSession,
     registerOrganizer,
     loginOrganizer,

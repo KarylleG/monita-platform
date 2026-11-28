@@ -14,6 +14,9 @@ export const PARTICIPANT_FIELD_LIMITS = Object.freeze({
 
 export const PARTICIPANT_FIELDS = ['fullName', 'email', 'wishlist', 'dislikes', 'notes']
 
+/** The fields that belong to one event registration (the account holds name and email). */
+export const PREFERENCE_FIELDS = ['wishlist', 'dislikes', 'notes']
+
 // Same character rules as the backend: no control characters, and single
 // line fields may not contain line breaks or tabs.
 // eslint-disable-next-line no-control-regex
@@ -52,27 +55,27 @@ export function validateParticipantField(field, rawValue) {
 }
 
 /** Validates every field and returns `{ field: message }` for the invalid ones. */
-export function validateParticipantForm(values) {
+export function validateParticipantForm(values, fields = PARTICIPANT_FIELDS) {
   const errors = {}
-  for (const field of PARTICIPANT_FIELDS) {
+  for (const field of fields) {
     const message = validateParticipantField(field, values[field])
     if (message) errors[field] = message
   }
   return errors
 }
 
-/** Trimmed request body containing only fields the API accepts. */
-export function toParticipantPayload(values) {
-  return Object.fromEntries(PARTICIPANT_FIELDS.map((field) => [field, String(values[field] ?? '').trim()]))
+/** Trimmed request body containing only the given fields. */
+export function toParticipantPayload(values, fields = PARTICIPANT_FIELDS) {
+  return Object.fromEntries(fields.map((field) => [field, String(values[field] ?? '').trim()]))
 }
 
 /**
  * Maps a backend VALIDATION_ERROR `details` object onto form fields.
- * Unknown keys are ignored (they cannot come from this form).
+ * Keys that are not fields of this form are ignored.
  */
-export function fieldErrorsFromApi(details) {
+export function fieldErrorsFromApi(details, fields = PARTICIPANT_FIELDS) {
   if (!details || typeof details !== 'object') return {}
   return Object.fromEntries(
-    Object.entries(details).filter(([field]) => PARTICIPANT_FIELDS.includes(field))
+    Object.entries(details).filter(([field]) => fields.includes(field))
   )
 }

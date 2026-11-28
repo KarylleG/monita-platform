@@ -1,4 +1,7 @@
 <script setup>
+import { LogIn } from 'lucide-vue-next'
+
+definePageMeta({ middleware: 'participant-guest' })
 useSeoMeta({ title: 'Participant sign in' })
 
 const auth = useAuth()
@@ -7,48 +10,49 @@ const router = useRouter()
 const notify = useNotify()
 
 const email = ref('')
-const code = ref('')
+const password = ref('')
 const remember = ref(false)
-const showToken = ref(false)
+const showPassword = ref(false)
 const submitting = ref(false)
 const fieldErrors = ref({})
 const formError = ref('')
 
-const redirectTo = computed(() => safeRedirect(route.query.redirect, '/dashboard'))
-const expired = computed(() => route.query.reason === 'expired')
-
-// Already signed in: skip the form.
-onMounted(() => {
-  if (auth.isParticipant.value) router.replace(redirectTo.value)
+const redirectTo = computed(() => {
+  const target = safeRedirect(route.query.redirect, '/dashboard')
+  return target.startsWith('/organizer') ? '/dashboard' : target
 })
+const expired = computed(() => route.query.reason === 'expired')
+// Keep where they were heading (e.g. a join link) when they still need an account.
+const registerLink = computed(() =>
+  route.query.redirect ? { path: '/register', query: { redirect: redirectTo.value } } : '/register'
+)
 
 async function signIn() {
   if (submitting.value) return
   formError.value = ''
 
-  // Friendly checks only; the server normalises and verifies everything.
+  // Friendly checks only; the server verifies everything.
   const errors = {}
   const emailProblem = validateParticipantField('email', email.value)
   if (emailProblem) errors.email = emailProblem
-  const value = code.value.trim()
-  if (!value) errors.code = 'Please enter the personal access code you received when you registered.'
-  else if (!looksLikeMemorableCode(value)) errors.code = 'Personal access codes look like GIFT-7319: a word, a dash and four digits.'
+  if (!password.value) errors.password = 'Please enter your password.'
   fieldErrors.value = errors
   if (Object.keys(errors).length > 0) return
 
   submitting.value = true
   try {
-    const profile = await auth.loginParticipant(email.value, value, { remember: remember.value })
-    code.value = ''
-    notify.success(`Welcome back, ${profile.fullName}!`)
+    const account = await auth.loginParticipant(email.value, password.value, { remember: remember.value })
+    password.value = ''
+    notify.success(`Welcome back, ${firstName(account.fullName)}!`)
     await router.replace(redirectTo.value)
   } catch (error) {
+    password.value = ''
     if (error.code === 'INVALID_CREDENTIALS') {
-      formError.value = 'That email and personal access code do not match a registration. Check both for typos and try again.'
+      formError.value = 'That email and password combination is not correct.'
     } else if (error.status === 429) {
       formError.value = 'Too many attempts. For your security, sign-in is paused for a few minutes.'
     } else if (error.code === 'VALIDATION_ERROR') {
-      fieldErrors.value = { email: error.details?.email ?? '', code: error.details?.accessCode ?? '' }
+      fieldErrors.value = { email: error.details?.email ?? '', password: error.details?.password ?? '' }
     } else {
       formError.value = error.message
     }
@@ -68,10 +72,7 @@ async function signIn() {
           <h1 class="auth-title">Welcome back!</h1>
         </div>
       </div>
-      <p class="muted">
-        Sign in with the email you registered with and your personal access code, for example GIFT-7319.
-        This is not the event code you used to join.
-      </p>
+      <p class="muted">Sign in to your participant account to see all your gift exchanges.</p>
 
       <AlertMessage v-if="expired" tone="info" class="auth-alert">
         Your session ended. Please sign in again.
@@ -94,25 +95,23 @@ async function signIn() {
         />
         <div class="token-field">
           <FormField
-            id="login-code"
-            v-model="code"
-            label="Personal access code"
-            :type="showToken ? 'text' : 'password'"
+            id="login-password"
+            v-model="password"
+            label="Password"
+            :type="showPassword ? 'text' : 'password'"
             required
             autocomplete="current-password"
-            placeholder="GIFT-7319"
-            :maxlength="32"
-            :error="fieldErrors.code"
+            :error="fieldErrors.password"
             :disabled="submitting"
           />
           <button
             type="button"
             class="toggle-visibility"
-            :aria-pressed="showToken ? 'true' : 'false'"
-            aria-controls="login-code"
-            @click="showToken = !showToken"
+            :aria-pressed="showPassword ? 'true' : 'false'"
+            aria-controls="login-password"
+            @click="showPassword = !showPassword"
           >
-            {{ showToken ? 'Hide code' : 'Show code' }}
+            {{ showPassword ? 'Hide password' : 'Show password' }}
           </button>
         </div>
 
@@ -121,15 +120,16 @@ async function signIn() {
           <span>Keep me signed in on this device</span>
         </label>
 
-        <BaseButton type="submit" size="lg" block :loading="submitting" loading-label="Checking your code…">
+        <BaseButton type="submit" size="lg" block :loading="submitting" loading-label="Signing in…">
+          <LogIn :size="20" />
           Sign in
         </BaseButton>
       </form>
 
       <template #footer>
         <p class="auth-footer muted">
-          Not registered yet? <NuxtLink to="/register">Join the exchange</NuxtLink>.
-          Lost your code? Please contact your organizer.
+          New here? <NuxtLink :to="registerLink">Create a participant account</NuxtLink>.
+          Organizing an exchange? <NuxtLink to="/organizer/login">Organizer sign in</NuxtLink>.
         </p>
       </template>
     </BaseCard>

@@ -1,261 +1,257 @@
 <script setup>
-import { CalendarDays, Gift, Search } from 'lucide-vue-next'
+import { Check, Circle, UserPlus } from 'lucide-vue-next'
 
-useSeoMeta({ title: 'Join the gift exchange' })
+definePageMeta({ middleware: 'participant-guest' })
+useSeoMeta({ title: 'Create your participant account' })
 
-const api = useApi()
 const auth = useAuth()
-const notify = useNotify()
 const route = useRoute()
 const router = useRouter()
+const notify = useNotify()
+const config = useRuntimeConfig()
 
-// The event comes from the organizer's invite link (/register?code=...) or
-// from a code typed in below.
-const code = computed(() => {
-  const value = Array.isArray(route.query.code) ? route.query.code[0] : route.query.code
-  return typeof value === 'string' ? value.trim() : ''
-})
-const codeInput = ref('')
-const codeError = ref('')
-const eventState = ref('idle') // idle | loading | ready | not-found | error
-const preview = ref(null) // { name, description, exchangeDate, registrationOpen }
-const previewError = ref('')
-const previewStatus = ref(0)
-
+const form = reactive(emptyAccountForm())
+const showPassword = ref(false)
+const showConfirm = ref(false)
 const submitting = ref(false)
-const serverErrors = ref({})
+const attempted = ref(false)
+const fieldErrors = ref({})
 const formError = ref(null)
-const registration = ref(null) // { participant, accessCode, accessToken, event } after success
 
-async function loadPreview() {
-  registration.value = null
+const temporaryStorage = computed(() => !config.public.persistentStorage)
+const checks = computed(() => passwordChecks(form.password))
+
+// After creating the account: continue to the event they were invited to
+// (old invite links used /register?code=...), or wherever they were heading.
+const nextStep = computed(() => {
+  const code = Array.isArray(route.query.code) ? route.query.code[0] : route.query.code
+  if (typeof code === 'string' && code.trim()) return { path: '/join', query: { code: code.trim() } }
+  const target = safeRedirect(route.query.redirect, '/join')
+  return target.startsWith('/organizer') ? '/join' : target
+})
+const signInLink = computed(() => ({ path: '/login', query: route.query.redirect ? { redirect: route.query.redirect } : {} }))
+
+// After the first submit, keep feedback live as people fix their input.
+watch(form, () => {
+  if (attempted.value) fieldErrors.value = validateAccountForm(form)
+})
+
+async function register() {
+  if (submitting.value) return
+  attempted.value = true
   formError.value = null
-  serverErrors.value = {}
-  if (!code.value) {
-    eventState.value = 'idle'
-    preview.value = null
+  fieldErrors.value = validateAccountForm(form)
+  if (Object.keys(fieldErrors.value).length > 0) {
+    formError.value = { title: 'Please check the highlighted fields', message: 'A few details need fixing before we can create your account.' }
     return
   }
-  eventState.value = 'loading'
-  try {
-    preview.value = (await api.events.byCode(code.value)).event
-    eventState.value = 'ready'
-  } catch (error) {
-    preview.value = null
-    codeInput.value = code.value
-    if (error.code === 'EVENT_NOT_FOUND') {
-      eventState.value = 'not-found'
-    } else {
-      eventState.value = 'error'
-      previewStatus.value = error.status
-      previewError.value = error.message
-    }
-  }
-}
 
-async function findEvent() {
-  const value = codeInput.value.trim()
-  if (!value) codeError.value = 'Please enter the event code from your invitation.'
-  else if (!looksLikeMemorableCode(value)) codeError.value = 'Event codes look like MERRY-4821: a word, a dash and four digits.'
-  else codeError.value = ''
-  if (codeError.value) return
-  if (value.toUpperCase() === code.value.toUpperCase()) return loadPreview()
-  await router.replace({ query: { code: value } })
-}
-
-async function register(payload) {
-  if (submitting.value) return
   submitting.value = true
-  formError.value = null
-  serverErrors.value = {}
-
   try {
-    registration.value = await api.participants.register({ ...payload, eventCode: code.value })
-    notify.success(`Welcome aboard, ${registration.value.participant.fullName}!`, { title: 'You are registered' })
+    const account = await auth.registerParticipant({
+      fullName: form.fullName.trim(),
+      email: form.email.trim(),
+      password: form.password,
+      confirmPassword: form.confirmPassword
+    })
+    Object.assign(form, emptyAccountForm())
+    notify.success(`Welcome, ${firstName(account.fullName)}! Now join your first gift exchange.`, { title: 'Account created' })
+    await router.replace(nextStep.value)
   } catch (error) {
     if (error.code === 'VALIDATION_ERROR') {
-      serverErrors.value = fieldErrorsFromApi(error.details)
-      formError.value = { title: 'Please check the highlighted fields', message: 'Some details need fixing before we can register you.' }
+      fieldErrors.value = fieldErrorsFromApi(error.details, ['fullName', 'email', 'password', 'confirmPassword'])
+      formError.value = { title: 'Please check the highlighted fields', message: 'A few details need fixing before we can create your account.' }
     } else if (error.code === 'EMAIL_ALREADY_REGISTERED') {
-      serverErrors.value = { email: 'This email address is already registered for this exchange. Sign in with your email and personal access code instead.' }
-      formError.value = { title: 'Already registered', message: 'Someone has already joined this exchange with this email address.' }
-    } else if (error.code === 'REGISTRATION_CLOSED') {
-      formError.value = { title: 'Registration is closed', message: 'Names have already been drawn for this exchange. Please ask the organizer if you would like to join.' }
-    } else if (error.code === 'EVENT_NOT_FOUND') {
-      eventState.value = 'not-found'
-      codeInput.value = code.value
+      fieldErrors.value = { email: 'An account already uses this email address.' }
+      formError.value = { title: 'You already have an account', message: 'Sign in with this email address instead.', signIn: true }
+    } else if (error.status === 429) {
+      formError.value = { title: 'Too many new accounts', message: 'Too many accounts were created from this network. Please try again later.' }
     } else {
       formError.value = { title: 'Registration failed', message: error.message }
-      notify.error(error.message)
     }
   } finally {
     submitting.value = false
   }
 }
-
-// The token was just issued by the backend for this participant, so the
-// session can start without another round trip.
-async function continueToDashboard({ remember }) {
-  const { accessToken, participant, event } = registration.value
-  auth.startParticipantSession(accessToken, { ...participant, event }, { remember })
-  await router.push('/dashboard')
-}
-
-watch(code, loadPreview)
-onMounted(loadPreview)
 </script>
 
 <template>
-  <div class="container page register">
-    <div class="register-grid">
-      <aside class="register-aside">
-        <span class="eyebrow">Join the exchange</span>
-        <h1>{{ preview ? preview.name : 'Tell your Monito or Monita what you love' }}</h1>
-        <p v-if="preview?.exchangeDate" class="aside-date">
-          <CalendarDays :size="18" /> Gift exchange on {{ formatEventDate(preview.exchangeDate) }}
-        </p>
-        <p v-if="preview?.description" class="aside-note">{{ preview.description }}</p>
-        <p class="muted">
-          Your wishlist is only shown to the person who draws your name. Your email stays private
-          and is only visible to the organizer.
-        </p>
-        <div class="aside-art" aria-hidden="true">
-          <FestiveIllustration name="gift" :size="140" />
-          <FestiveIllustration name="snowflake" :size="60" class="aside-flake" />
+  <div class="container page auth-page">
+    <BaseCard padding="lg" ribbon class="auth-card">
+      <div class="auth-head">
+        <FestiveIllustration name="gift" :size="72" />
+        <div>
+          <span class="eyebrow">Participants</span>
+          <h1 class="auth-title">Create your account</h1>
         </div>
-      </aside>
+      </div>
+      <p class="muted">
+        One account for all your gift exchanges. After signing up, enter the event code from your organizer to join
+        an exchange, and use the same account for every other exchange you are invited to.
+      </p>
 
-      <BaseCard padding="lg" ribbon class="register-card">
-        <div v-if="eventState === 'loading'" class="center-state">
-          <LoadingSpinner label="Finding your gift exchange…" />
-        </div>
-
-        <template v-else-if="eventState === 'idle' || eventState === 'not-found' || eventState === 'error'">
-          <h2 class="card-title">Which exchange are you joining?</h2>
-          <p class="muted">Open the invite link your organizer shared, or enter the event code from it.</p>
-          <AlertMessage v-if="eventState === 'not-found'" tone="error" title="Event not found" class="form-alert">
-            We could not find a gift exchange with that code. Check it with your organizer.
-          </AlertMessage>
-          <AlertMessage v-if="eventState === 'error'" tone="error" :title="previewStatus === 429 ? 'Too many attempts' : 'Something went wrong'" class="form-alert">
-            {{ previewError }}
-          </AlertMessage>
-          <form class="code-form" novalidate @submit.prevent="findEvent">
-            <FormField
-              id="register-code"
-              v-model="codeInput"
-              label="Event code"
-              required
-              autocomplete="off"
-              placeholder="MERRY-4821"
-              hint="A word and four digits, for example MERRY-4821. Capital letters are optional."
-              :maxlength="32"
-              :error="codeError"
-            />
-            <BaseButton type="submit" size="lg" block>
-              <Search :size="20" />
-              Find my exchange
-            </BaseButton>
-          </form>
+      <AlertMessage v-if="temporaryStorage" tone="warning" title="Development preview" class="auth-alert">
+        Accounts are kept in temporary server memory for now. They disappear whenever the server restarts.
+      </AlertMessage>
+      <AlertMessage v-if="formError" tone="error" :title="formError.title" class="auth-alert">
+        {{ formError.message }}
+        <template v-if="formError.signIn" #action>
+          <BaseButton :to="signInLink" size="sm" variant="secondary">Sign in</BaseButton>
         </template>
+      </AlertMessage>
 
-        <template v-else-if="eventState === 'ready' && !registration && !preview.registrationOpen">
-          <h2 class="card-title">Registration is closed</h2>
-          <AlertMessage tone="info" title="Names have already been drawn">
-            The organizer has already drawn names for {{ preview.name }}. Please ask them if you would still like to join.
-          </AlertMessage>
-          <p class="closed-hint muted">Already registered? <NuxtLink to="/login">Sign in with your personal access code</NuxtLink>.</p>
-        </template>
-
-        <template v-else-if="eventState === 'ready' && !registration">
-          <h2 class="card-title">Your details</h2>
-          <AlertMessage v-if="formError" tone="error" :title="formError.title" class="form-alert">
-            {{ formError.message }}
-            <template v-if="serverErrors.email" #action>
-              <BaseButton to="/login" size="sm" variant="secondary">Sign in</BaseButton>
-            </template>
-          </AlertMessage>
-          <ParticipantForm
-            id-prefix="register"
-            :loading="submitting"
-            :server-errors="serverErrors"
-            submit-label="Register me"
-            :submit-icon="Gift"
-            loading-label="Registering…"
-            @submit="register"
-          />
-        </template>
-
-        <AccessTokenCard
-          v-else-if="registration"
-          :code="registration.accessCode"
-          :name="registration.participant.fullName"
-          :email="registration.participant.email"
-          :event-name="registration.event?.name ?? ''"
-          @continue="continueToDashboard"
+      <form class="auth-form" novalidate @submit.prevent="register">
+        <FormField
+          id="register-fullName"
+          v-model="form.fullName"
+          label="Full name"
+          required
+          autocomplete="name"
+          placeholder="e.g. Maria Santos"
+          :maxlength="100"
+          :error="fieldErrors.fullName"
+          :disabled="submitting"
         />
-      </BaseCard>
-    </div>
+        <FormField
+          id="register-email"
+          v-model="form.email"
+          label="Email address"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="name@example.com"
+          :error="fieldErrors.email"
+          :disabled="submitting"
+        />
+        <div class="password-field">
+          <FormField
+            id="register-password"
+            v-model="form.password"
+            label="Password"
+            :type="showPassword ? 'text' : 'password'"
+            required
+            autocomplete="new-password"
+            :error="fieldErrors.password"
+            :disabled="submitting"
+          />
+          <button
+            type="button"
+            class="toggle-visibility"
+            :aria-pressed="showPassword ? 'true' : 'false'"
+            aria-controls="register-password"
+            @click="showPassword = !showPassword"
+          >
+            {{ showPassword ? 'Hide password' : 'Show password' }}
+          </button>
+        </div>
+        <ul class="password-checks" aria-label="Password requirements">
+          <li v-for="check in checks" :key="check.id" :class="{ 'is-met': check.met }">
+            <Check v-if="check.met" :size="16" />
+            <Circle v-else :size="16" />
+            <span>{{ check.label }}</span>
+            <span class="sr-only">{{ check.met ? '(met)' : '(not met yet)' }}</span>
+          </li>
+        </ul>
+        <div class="password-field">
+          <FormField
+            id="register-confirm-password"
+            v-model="form.confirmPassword"
+            label="Confirm password"
+            :type="showConfirm ? 'text' : 'password'"
+            required
+            autocomplete="new-password"
+            :error="fieldErrors.confirmPassword"
+            :disabled="submitting"
+          />
+          <button
+            type="button"
+            class="toggle-visibility"
+            :aria-pressed="showConfirm ? 'true' : 'false'"
+            aria-controls="register-confirm-password"
+            @click="showConfirm = !showConfirm"
+          >
+            {{ showConfirm ? 'Hide password' : 'Show password' }}
+          </button>
+        </div>
+        <BaseButton type="submit" size="lg" block :loading="submitting" loading-label="Creating your account…">
+          <UserPlus :size="20" />
+          Create account
+        </BaseButton>
+      </form>
+
+      <template #footer>
+        <p class="auth-footer muted">
+          Already have an account? <NuxtLink :to="signInLink">Sign in</NuxtLink>.
+          Organizing an exchange? <NuxtLink to="/organizer/register">Create an organizer account</NuxtLink>.
+        </p>
+      </template>
+    </BaseCard>
   </div>
 </template>
 
 <style scoped>
-.register-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
-  gap: 40px;
-  align-items: start;
-}
+.auth-page { display: grid; place-items: center; }
+.auth-card { width: 100%; max-width: 560px; }
 
-.register-aside { position: sticky; top: 100px; }
-.register-aside h1 { overflow-wrap: anywhere; }
-
-.aside-date {
+.auth-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 700;
+  gap: 16px;
+  margin-bottom: 8px;
 }
 
-.aside-date .lucide { color: var(--red-500); }
+.auth-title { margin: 0; font-size: clamp(1.6rem, 4vw, 2.1rem); }
+.auth-alert { margin-bottom: 16px; }
 
-.aside-note {
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--white);
-  border: 1px solid var(--border);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.aside-art {
-  position: relative;
-  margin-top: 24px;
-  width: 180px;
-}
-
-.aside-flake { position: absolute; top: -10px; right: 0; }
-
-.card-title { margin-bottom: 16px; }
-.form-alert { margin-bottom: 20px; }
-
-.center-state {
-  display: grid;
-  place-items: center;
-  min-height: 200px;
-}
-
-.code-form {
+.auth-form {
   display: flex;
   flex-direction: column;
   gap: 18px;
   margin-top: 8px;
 }
 
-.closed-hint { margin: 16px 0 0; }
+.password-field { position: relative; }
 
-@media (max-width: 900px) {
-  .register-grid { grid-template-columns: 1fr; gap: 24px; }
-  .register-aside { position: static; }
-  .aside-art { display: none; }
+.toggle-visibility {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: none;
+  background: none;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--red-600);
+  cursor: pointer;
+}
+
+.toggle-visibility:hover { text-decoration: underline; }
+
+.password-checks {
+  list-style: none;
+  margin: -8px 0 0;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  border-radius: var(--radius-md);
+  background: var(--pink-50);
+  border: 1px solid var(--border);
+  font-size: 0.92rem;
+}
+
+.password-checks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+}
+
+.password-checks li.is-met { color: var(--green-700); font-weight: 700; }
+
+.auth-footer { margin: 0; }
+
+@media (max-width: 520px) {
+  .auth-head { flex-direction: column; align-items: flex-start; }
 }
 </style>
