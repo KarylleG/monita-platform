@@ -21,7 +21,11 @@ export const validationError = (details) =>
 export const unauthorized = (message = 'Authentication required') =>
   httpError(401, 'UNAUTHORIZED', message)
 
-export const forbidden = (message = 'You are not allowed to perform this action') =>
+// Deliberately identical for unknown emails and wrong passwords.
+export const invalidCredentials = () =>
+  httpError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect')
+
+export const forbidden =(message = 'You are not allowed to perform this action') =>
   httpError(403, 'FORBIDDEN', message)
 
 export const notFound = (message = 'Resource not found') =>
@@ -39,8 +43,8 @@ export const payloadTooLarge = (message = 'Request body is too large') =>
 export const unsupportedMediaType = (message = 'Unsupported media type') =>
   httpError(415, 'UNSUPPORTED_MEDIA_TYPE', message)
 
-export const tooManyRequests = (message = 'Too many attempts. Please try again later.', details) =>
-  httpError(429, 'TOO_MANY_REQUESTS', message, details)
+export const tooManyRequests = (message, details) =>
+  httpError(429, 'TOO_MANY_REQUESTS', message || 'Too many attempts. Please try again later.', details)
 
 export const serviceUnavailable =(message = 'Service unavailable') =>
   httpError(503, 'SERVICE_UNAVAILABLE', message)
