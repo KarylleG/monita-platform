@@ -1,4 +1,6 @@
 <script setup>
+import { Lock } from 'lucide-vue-next'
+
 /**
  * The participant's recipient as returned by the backend:
  * { fullName, wishlist, dislikes, notes }. Emails are never included.
@@ -29,7 +31,7 @@ defineProps({
     />
 
     <template #footer>
-      <p class="secret-note">🤫 Keep it a secret until the gift exchange!</p>
+      <p class="secret-note"><Lock :size="18" class="secret-icon" /> Keep it a secret until the gift exchange!</p>
     </template>
   </BaseCard>
 </template>
@@ -75,7 +77,12 @@ defineProps({
 .secret-note {
   margin: 0;
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+
+.secret-icon { color: var(--red-500); }
 
 @media (max-width: 520px) {
   .recipient-head { flex-direction: column; text-align: center; }

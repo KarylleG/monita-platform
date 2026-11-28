@@ -1,9 +1,11 @@
 <script setup>
 /** Section tabs shared by the organizer pages. */
+import { Gift, LayoutDashboard, Users } from 'lucide-vue-next'
+
 const links = [
-  { to: '/organizer', label: 'Overview', icon: '📊' },
-  { to: '/organizer/participants', label: 'Participants', icon: '👥' },
-  { to: '/organizer/assignments', label: 'Assignments', icon: '🎁' }
+  { to: '/organizer', label: 'Overview', icon: LayoutDashboard },
+  { to: '/organizer/participants', label: 'Participants', icon: Users },
+  { to: '/organizer/assignments', label: 'Assignments', icon: Gift }
 ]
 </script>
 
@@ -16,7 +18,7 @@ const links = [
       class="org-link"
       exact-active-class="is-active"
     >
-      <span aria-hidden="true">{{ link.icon }}</span>
+      <component :is="link.icon" :size="18" />
       {{ link.label }}
     </NuxtLink>
   </nav>

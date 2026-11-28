@@ -10,6 +10,8 @@ const props = defineProps({
   serverErrors: { type: Object, default: () => ({}) },
   loading: { type: Boolean, default: false },
   submitLabel: { type: String, default: 'Submit' },
+  /** Optional Lucide icon component shown before the submit label. */
+  submitIcon: { type: [Object, Function], default: null },
   loadingLabel: { type: String, default: 'Saving…' },
   idPrefix: { type: String, default: 'participant' }
 })
@@ -143,6 +145,7 @@ function onSubmit() {
     <div class="form-actions">
       <slot name="secondary-action" />
       <BaseButton type="submit" size="lg" :loading="loading" :loading-label="loadingLabel">
+        <component :is="submitIcon" v-if="submitIcon" :size="20" />
         {{ submitLabel }}
       </BaseButton>
     </div>

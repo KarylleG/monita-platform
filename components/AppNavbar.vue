@@ -1,4 +1,6 @@
 <script setup>
+import { Menu, X } from 'lucide-vue-next'
+
 /**
  * Top navigation. Links depend on the active session(s), which only exist
  * in the browser, so that part is rendered client-side.
@@ -69,9 +71,8 @@ async function signOut() {
         aria-controls="main-menu"
         @click="menuOpen = !menuOpen"
       >
-        <span class="menu-icon" :class="{ 'menu-icon--open': menuOpen }" aria-hidden="true">
-          <span /><span /><span />
-        </span>
+        <X v-if="menuOpen" :size="22" />
+        <Menu v-else :size="22" />
         <span class="sr-only">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
       </button>
 
@@ -167,29 +168,12 @@ async function signOut() {
   border: 2px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--white);
+  color: var(--ink);
   cursor: pointer;
 }
 
 .menu-toggle:focus-visible { box-shadow: var(--focus-ring); }
 
-.menu-icon {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.menu-icon span {
-  display: block;
-  width: 20px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--ink);
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.menu-icon--open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
-.menu-icon--open span:nth-child(2) { opacity: 0; }
-.menu-icon--open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
 @media (max-width: 960px) {
   .menu-toggle { display: inline-grid; place-items: center; }

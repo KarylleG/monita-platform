@@ -1,4 +1,6 @@
 <script setup>
+import { Check, Copy, Download, PartyPopper } from 'lucide-vue-next'
+
 /**
  * Shows the participant's access key right after registration.
  * The backend returns it exactly once and only stores its hash, so the
@@ -54,7 +56,7 @@ function downloadToken() {
     <div class="token-hero">
       <FestiveIllustration name="gift" :size="88" />
       <div>
-        <h2>You're on the list, {{ name }}! 🎉</h2>
+        <h2>You're on the list, {{ name }}! <PartyPopper class="inline-icon" /></h2>
         <p class="muted">Here is your personal access key. You'll use it to sign in and reveal your Monito or Monita.</p>
       </div>
     </div>
@@ -79,8 +81,15 @@ function downloadToken() {
         </BaseButton>
       </div>
       <div class="token-actions">
-        <BaseButton variant="secondary" @click="copyToken">{{ copied ? 'Copied ✓' : 'Copy key' }}</BaseButton>
-        <BaseButton variant="secondary" @click="downloadToken">Download as text file</BaseButton>
+        <BaseButton variant="secondary" @click="copyToken">
+          <Check v-if="copied" :size="18" />
+          <Copy v-else :size="18" />
+          {{ copied ? 'Copied' : 'Copy key' }}
+        </BaseButton>
+        <BaseButton variant="secondary" @click="downloadToken">
+          <Download :size="18" />
+          Download as text file
+        </BaseButton>
       </div>
     </div>
 

@@ -1,4 +1,6 @@
 <script setup>
+import { TreePine } from 'lucide-vue-next'
+
 const year = new Date().getFullYear()
 </script>
 
@@ -23,7 +25,7 @@ const year = new Date().getFullYear()
         </ul>
       </nav>
     </div>
-    <p class="container footer-copy">© {{ year }} Monita Platform · Made with 🎄 for gift exchanges</p>
+    <p class="container footer-copy">© {{ year }} Monita Platform · Made with <TreePine :size="16" class="footer-tree" role="img" aria-label="Christmas cheer" /> for gift exchanges</p>
   </footer>
 </template>
 
@@ -92,6 +94,8 @@ const year = new Date().getFullYear()
   font-size: 0.9rem;
   color: var(--ink-muted);
 }
+
+.footer-tree { color: var(--green-500); }
 
 @media (max-width: 640px) {
   .footer-links { flex-direction: column; }

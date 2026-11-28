@@ -10,10 +10,12 @@ defineProps({
   headingLevel: { type: Number, default: 3 }
 })
 
+import { Ban, Gift, NotebookPen } from 'lucide-vue-next'
+
 const sections = [
-  { key: 'wishlist', label: 'Wishlist & gift preferences', icon: '🎁', empty: 'No wishlist shared yet.' },
-  { key: 'dislikes', label: "Please don't give", icon: '🚫', empty: 'Nothing listed.' },
-  { key: 'notes', label: 'Additional notes', icon: '📝', empty: 'No additional notes.' }
+  { key: 'wishlist', label: 'Wishlist & gift preferences', icon: Gift, empty: 'No wishlist shared yet.' },
+  { key: 'dislikes', label: "Please don't give", icon: Ban, empty: 'Nothing listed.' },
+  { key: 'notes', label: 'Additional notes', icon: NotebookPen, empty: 'No additional notes.' }
 ]
 </script>
 
@@ -21,7 +23,7 @@ const sections = [
   <div class="prefs">
     <div v-for="section in sections" :key="section.key" class="pref" :class="`pref--${section.key}`">
       <component :is="`h${headingLevel}`" class="pref-label">
-        <span aria-hidden="true">{{ section.icon }}</span> {{ section.label }}
+        <component :is="section.icon" :size="18" class="pref-icon" /> {{ section.label }}
       </component>
       <p v-if="$props[section.key]" class="pref-text">{{ $props[section.key] }}</p>
       <p v-else class="pref-text pref-text--empty">{{ section.empty }}</p>
@@ -51,7 +53,13 @@ const sections = [
   font-size: 0.95rem;
   font-weight: 800;
   color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+
+.pref-icon { color: var(--red-500); }
+.pref--notes .pref-icon { color: var(--green-700); }
 
 .pref-text {
   margin: 0;

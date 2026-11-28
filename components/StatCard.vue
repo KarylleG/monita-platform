@@ -4,14 +4,15 @@ defineProps({
   label: { type: String, required: true },
   value: { type: [String, Number], required: true },
   detail: { type: String, default: '' },
-  icon: { type: String, default: '' },
+  /** A Lucide icon component, e.g. `Users` from lucide-vue-next. */
+  icon: { type: [Object, Function], default: null },
   tone: { type: String, default: 'pink', validator: (value) => ['pink', 'red', 'green', 'gold'].includes(value) }
 })
 </script>
 
 <template>
   <div class="stat" :class="`stat--${tone}`">
-    <span v-if="icon" class="stat-icon" aria-hidden="true">{{ icon }}</span>
+    <span v-if="icon" class="stat-icon" aria-hidden="true"><component :is="icon" :size="24" /></span>
     <div class="stat-body">
       <p class="stat-label">{{ label }}</p>
       <p class="stat-value">{{ value }}</p>
@@ -41,13 +42,13 @@ defineProps({
   width: 48px;
   height: 48px;
   border-radius: var(--radius-md);
-  font-size: 1.5rem;
+  color: var(--red-500);
 }
 
 .stat--pink .stat-icon { background: var(--pink-100); }
 .stat--red .stat-icon { background: var(--red-50); }
-.stat--green .stat-icon { background: var(--green-50); }
-.stat--gold .stat-icon { background: #fdf0cc; }
+.stat--green .stat-icon { background: var(--green-50); color: var(--green-700); }
+.stat--gold .stat-icon { background: #fdf0cc; color: #8a6116; }
 
 .stat-body { min-width: 0; }
 
