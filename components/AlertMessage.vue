@@ -12,13 +12,15 @@ const props = defineProps({
   title: { type: String, default: '' }
 })
 
-const ICONS = { info: '❄', success: '✓', warning: '!', error: '✕' }
+import { Check, Info, TriangleAlert, X } from 'lucide-vue-next'
+
+const ICONS = { info: Info, success: Check, warning: TriangleAlert, error: X }
 const icon = computed(() => ICONS[props.tone])
 </script>
 
 <template>
   <div class="alert" :class="`alert--${tone}`" :role="tone === 'error' ? 'alert' : 'status'">
-    <span class="alert-icon" aria-hidden="true">{{ icon }}</span>
+    <span class="alert-icon" aria-hidden="true"><component :is="icon" :size="16" :stroke-width="2.5" /></span>
     <div class="alert-body">
       <p v-if="title" class="alert-title">{{ title }}</p>
       <div class="alert-text"><slot /></div>

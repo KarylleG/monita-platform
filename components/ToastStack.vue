@@ -1,7 +1,9 @@
 <script setup>
 /** Renders toasts from useNotify() in a polite live region. */
 const notify = useNotify()
-const ICONS = { success: '🎁', info: '❄️', error: '⚠️' }
+import { CircleCheck, Info, TriangleAlert, X } from 'lucide-vue-next'
+
+const ICONS = { success: CircleCheck, info: Info, error: TriangleAlert }
 </script>
 
 <template>
@@ -14,7 +16,7 @@ const ICONS = { success: '🎁', info: '❄️', error: '⚠️' }
         :class="`toast--${toast.tone}`"
         :role="toast.tone === 'error' ? 'alert' : 'status'"
       >
-        <span class="toast-icon" aria-hidden="true">{{ ICONS[toast.tone] }}</span>
+        <span class="toast-icon" aria-hidden="true"><component :is="ICONS[toast.tone]" :size="20" /></span>
         <div class="toast-body">
           <p v-if="toast.title" class="toast-title">{{ toast.title }}</p>
           <p class="toast-message">{{ toast.message }}</p>
@@ -25,7 +27,7 @@ const ICONS = { success: '🎁', info: '❄️', error: '⚠️' }
           aria-label="Dismiss notification"
           @click="notify.dismiss(toast.id)"
         >
-          <span aria-hidden="true">×</span>
+          <X :size="18" />
         </button>
       </li>
     </TransitionGroup>
@@ -66,7 +68,8 @@ const ICONS = { success: '🎁', info: '❄️', error: '⚠️' }
 .toast--success { border-left-color: var(--green-500); }
 .toast--error { border-left-color: var(--red-500); }
 
-.toast-icon { font-size: 1.25rem; line-height: 1.4; }
+.toast-icon { display: flex; padding-top: 2px; color: var(--red-500); }
+.toast--success .toast-icon { color: var(--green-500); }
 .toast-body { flex: 1; min-width: 0; }
 .toast-title { margin: 0; font-weight: 800; }
 .toast-message { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
@@ -79,7 +82,8 @@ const ICONS = { success: '🎁', info: '❄️', error: '⚠️' }
   border-radius: 50%;
   background: transparent;
   color: var(--ink-muted);
-  font-size: 1.25rem;
+  display: grid;
+  place-items: center;
   cursor: pointer;
 }
 

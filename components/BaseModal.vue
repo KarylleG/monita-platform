@@ -1,4 +1,6 @@
 <script setup>
+import { X } from 'lucide-vue-next'
+
 /**
  * Accessible modal dialog.
  * - Teleported to <body>, with aria-modal and a labelled title.
@@ -98,7 +100,7 @@ onBeforeUnmount(() => {
               aria-label="Close dialog"
               @click="close"
             >
-              <span aria-hidden="true">×</span>
+              <X :size="20" />
             </button>
           </header>
           <div class="modal-body">
@@ -159,8 +161,8 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: var(--pink-50);
   color: var(--ink);
-  font-size: 1.5rem;
-  line-height: 1;
+  display: grid;
+  place-items: center;
   cursor: pointer;
 }
 
