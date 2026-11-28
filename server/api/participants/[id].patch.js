@@ -10,5 +10,5 @@ import { validateParticipantUpdate } from '../../utils/participant-validation.js
 export default defineEventHandler(async (event) => {
   const participant = await requireParticipantOwnership(event)
   const changes = validateParticipantUpdate(await readBody(event))
-  return { participant: await updateParticipant(participant.id, changes) }
+  return { participant: await updateParticipant(participant, changes) }
 })

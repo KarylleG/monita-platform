@@ -9,6 +9,7 @@ import { stringRule, validate } from './validation.js'
  *   wishlist  Gift Preferences / Wishlist        optional, up to 1000 chars
  *   dislikes  Things They Don't Want to Receive  optional, up to 1000 chars
  *   notes     Additional Notes                   optional, up to 1000 chars
+ *   eventCode Join code of the event             required on registration only
  */
 export const PARTICIPANT_LIMITS = Object.freeze({
   fullNameMin: 2,
@@ -31,9 +32,24 @@ const participantSchema = {
 
 /** Validates a registration body. Optional text fields default to ''. */
 export function validateParticipantRegistration(body) {
-  const data = validate(body, participantSchema)
+  const data = validate(body, registrationSchema)
   return { wishlist: '', dislikes: '', notes: '', ...data }
 }
+
+// The event to join. Only accepted on registration: a participant can never
+// move themselves to another event through an update.
+const eventCodeRule = {
+  required: true,
+  validate(raw) {
+    if (typeof raw !== 'string') return { error: 'Event code must be a string' }
+    const value = raw.trim()
+    if (value.length === 0) return { error: 'Event code is required' }
+    if (value.length > 32) return { error: 'Event code is not valid' }
+    return { value }
+  }
+}
+
+const registrationSchema = { ...participantSchema, eventCode: eventCodeRule }
 
 /** Validates a partial update body; at least one known field is required. */
 export function validateParticipantUpdate(body) {

@@ -8,5 +8,5 @@ import { requireParticipantOwnership } from '../../../utils/participant-auth.js'
  */
 export default defineEventHandler(async (event) => {
   const participant = await requireParticipantOwnership(event)
-  return getAssignmentForGiver(participant.id)
+  return getAssignmentForGiver(participant)
 })

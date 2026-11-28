@@ -7,5 +7,5 @@ import { requireParticipant } from '../../../utils/participant-auth.js'
  */
 export default defineEventHandler(async (event) => {
   const participant = await requireParticipant(event)
-  return getAssignmentForGiver(participant.id)
+  return getAssignmentForGiver(participant)
 })

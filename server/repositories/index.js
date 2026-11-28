@@ -13,8 +13,8 @@
 export { organizerRepository } from './memory/organizer-repository.js'
 export { sessionRepository } from './memory/session-repository.js'
 export { eventRepository } from './memory/event-repository.js'
-export { participantRepository } from './participant-repository.js'
-export { assignmentRepository } from './assignment-repository.js'
+export { participantRepository } from './memory/participant-repository.js'
+export { assignmentRepository } from './memory/assignment-repository.js'
 export { DrawAlreadyFinalizedError, UniqueConstraintError } from './errors.js'
 
 export const STORAGE = Object.freeze({

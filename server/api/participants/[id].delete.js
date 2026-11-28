@@ -8,7 +8,7 @@ import { requireParticipantOwnership } from '../../utils/participant-auth.js'
  */
 export default defineEventHandler(async (event) => {
   const participant = await requireParticipantOwnership(event)
-  await deleteParticipant(participant.id)
+  await deleteParticipant(participant)
   setResponseStatus(event, 204)
   return null
 })

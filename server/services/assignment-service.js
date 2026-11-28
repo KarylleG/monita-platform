@@ -1,20 +1,22 @@
 import {
   assignmentRepository,
-  DrawAlreadyFinalizedError
-} from '../repositories/assignment-repository.js'
-import { participantRepository } from '../repositories/participant-repository.js'
-import { getMinParticipants } from '../utils/config.js'
+  DrawAlreadyFinalizedError,
+  participantRepository
+} from '../repositories/index.js'
 import { generateDerangement } from '../utils/derangement.js'
 import { conflict, notFound, unprocessable } from '../utils/errors.js'
 
 /**
- * Assignment (draw) business logic.
+ * Assignment (draw) business logic, one draw per event.
  *
- * Lifecycle: OPEN (registration allowed) -> generate -> FINALIZED
+ * Lifecycle per event: OPEN (registration allowed) -> generate -> FINALIZED
  * (assignments locked, no re-draw) -> organizer reset -> OPEN.
+ *
+ * Organizer callers must already have checked event ownership
+ * (utils/event-access.js); participant callers pass their own record.
  */
 
-let generationInProgress = false
+const generationInProgress = new Set() // eventIds
 
 const alreadyFinalized = () =>
   conflict(
@@ -22,61 +24,53 @@ const alreadyFinalized = () =>
     'Assignments have already been finalized. Reset them before generating again.'
   )
 
-export async function getAssignmentStatus() {
-  return assignmentRepository.getStatus()
-}
+const inProgress = (message) => conflict('ASSIGNMENT_GENERATION_IN_PROGRESS', message)
 
-export async function isDrawFinalized() {
-  return (await assignmentRepository.getStatus()).finalized
+export async function isDrawFinalized(eventId) {
+  return (await assignmentRepository.getStatus(eventId)).finalized
 }
 
 /**
- * Draws and finalizes assignments for every registered participant.
+ * Draws and finalizes assignments for every participant of the event.
  * @throws 409 if already finalized or a draw is in progress,
  *         422 if there are not enough participants.
  */
-export async function generateAssignments() {
-  if (generationInProgress) {
-    throw conflict('ASSIGNMENT_GENERATION_IN_PROGRESS', 'Assignments are already being generated')
-  }
-  generationInProgress = true
+export async function generateAssignments(eventId, { minimumRequired }) {
+  if (generationInProgress.has(eventId)) throw inProgress('Assignments are already being generated')
+  generationInProgress.add(eventId)
   try {
-    if (await isDrawFinalized()) throw alreadyFinalized()
+    if (await isDrawFinalized(eventId)) throw alreadyFinalized()
 
-    const participants = await participantRepository.findAll()
-    const required = getMinParticipants()
-    if (participants.length < required) {
+    const participants = await participantRepository.findByEventId(eventId)
+    if (participants.length < minimumRequired) {
       throw unprocessable(
         'INSUFFICIENT_PARTICIPANTS',
-        `At least ${required} participants are required to generate assignments`,
-        { required, registered: participants.length }
+        `At least ${minimumRequired} participants are required to generate assignments`,
+        { required: minimumRequired, registered: participants.length }
       )
     }
 
     const pairs = generateDerangement(participants.map((p) => p.id))
-    await assignmentRepository.saveFinalized(pairs)
-    return getOrganizerAssignments()
+    await assignmentRepository.saveFinalized(eventId, pairs)
+    return getOrganizerAssignments(eventId)
   } catch (error) {
     if (error instanceof DrawAlreadyFinalizedError) throw alreadyFinalized()
     throw error
   } finally {
-    generationInProgress = false
+    generationInProgress.delete(eventId)
   }
 }
 
 /**
- * Discards the finalized draw so registration reopens and a new draw can
- * be generated. Organizer-only.
+ * Discards the event's finalized draw so registration reopens.
  * @throws 409 when there is nothing to reset.
  */
-export async function resetAssignments() {
-  if (generationInProgress) {
-    throw conflict('ASSIGNMENT_GENERATION_IN_PROGRESS', 'Assignments are currently being generated')
-  }
-  if (!(await isDrawFinalized())) {
+export async function resetAssignments(eventId) {
+  if (generationInProgress.has(eventId)) throw inProgress('Assignments are currently being generated')
+  if (!(await isDrawFinalized(eventId))) {
     throw conflict('ASSIGNMENTS_NOT_GENERATED', 'There are no assignments to reset')
   }
-  const removedAssignments = await assignmentRepository.clear()
+  const removedAssignments = await assignmentRepository.clear(eventId)
   return { reset: true, removedAssignments }
 }
 
@@ -85,12 +79,12 @@ const summarize = (participant) =>
     ? { id: participant.id, fullName: participant.fullName, email: participant.email }
     : null
 
-/** Full assignment list for the organizer, resolved to names and emails. */
-export async function getOrganizerAssignments() {
+/** The event's full assignment list, resolved to names and emails. */
+export async function getOrganizerAssignments(eventId) {
   const [status, pairs, participants] = await Promise.all([
-    assignmentRepository.getStatus(),
-    assignmentRepository.findAll(),
-    participantRepository.findAll()
+    assignmentRepository.getStatus(eventId),
+    assignmentRepository.findAll(eventId),
+    participantRepository.findByEventId(eventId)
   ])
   const byId = new Map(participants.map((p) => [p.id, p]))
   return {
@@ -107,16 +101,16 @@ export async function getOrganizerAssignments() {
  * person's gift preferences. Never reveals who gives to the caller, and
  * never reveals the recipient's email address.
  */
-export async function getAssignmentForGiver(giverId) {
-  const status = await assignmentRepository.getStatus()
-  if (!status.finalized) {
-    throw notFound('Assignments have not been generated yet')
-  }
-  const pair = await assignmentRepository.findByGiverId(giverId)
+export async function getAssignmentForGiver(participant) {
+  const { eventId } = participant
+  const status = await assignmentRepository.getStatus(eventId)
+  if (!status.finalized) throw notFound('Assignments have not been generated yet')
+
+  const pair = await assignmentRepository.findByGiverId(eventId, participant.id)
   if (!pair) throw notFound('No assignment found for this participant')
 
   const receiver = await participantRepository.findById(pair.receiverId)
-  if (!receiver) throw notFound('Assigned recipient no longer exists')
+  if (!receiver || receiver.eventId !== eventId) throw notFound('Assigned recipient no longer exists')
 
   return {
     finalizedAt: status.finalizedAt,

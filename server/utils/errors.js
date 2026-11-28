@@ -28,8 +28,8 @@ export const invalidCredentials = () =>
 export const forbidden =(message = 'You are not allowed to perform this action') =>
   httpError(403, 'FORBIDDEN', message)
 
-export const notFound = (message = 'Resource not found') =>
-  httpError(404, 'NOT_FOUND', message)
+export const notFound = (message = 'Resource not found', code = 'NOT_FOUND') =>
+  httpError(404, code, message)
 
 export const conflict = (code, message) =>
   httpError(409, code, message)
