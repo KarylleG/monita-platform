@@ -119,14 +119,15 @@
 
 /**
  * @typedef {object} ParticipantRecord
+ * One event REGISTRATION: a participant account taking part in one event.
  * @property {string} id
- * @property {string} eventId     The event the participant joined.
- * @property {string} fullName
- * @property {string} email       Lower-cased; unique within one event.
- * @property {string} wishlist
- * @property {string} dislikes
- * @property {string} notes
- * @property {string} accessCodeHash  Hash of the personal access code (WORD-4DIGITS); unique overall. Never changes.
+ * @property {string} eventId     The event joined.
+ * @property {string} accountId   The participant account; (eventId, accountId) is unique.
+ * @property {string} fullName    Copied from the account when joining (shown to organizer and giver).
+ * @property {string} email       Copied from the account when joining (shown to the organizer only).
+ * @property {string} wishlist    Specific to this event.
+ * @property {string} dislikes    Specific to this event.
+ * @property {string} notes       Specific to this event.
  * @property {string} createdAt
  * @property {string} updatedAt
  */
@@ -134,11 +135,10 @@
 /**
  * @typedef {object} ParticipantRepository
  * @property {(data: Omit<ParticipantRecord, 'id'|'createdAt'|'updatedAt'>) => Promise<ParticipantRecord>} create
- *   Throws UniqueConstraintError('email') when (eventId, email) is taken and
- *   UniqueConstraintError('accessCode') when accessCodeHash is taken.
+ *   Throws UniqueConstraintError('accountId') when the account already joined the event.
  * @property {(id: string) => Promise<ParticipantRecord|null>} findById
- * @property {(eventId: string, email: string) => Promise<ParticipantRecord|null>} findByEventAndEmail
- * @property {(accessCodeHash: string) => Promise<ParticipantRecord|null>} findByAccessCodeHash
+ * @property {(eventId: string, accountId: string) => Promise<ParticipantRecord|null>} findByEventAndAccount
+ * @property {(accountId: string) => Promise<ParticipantRecord[]>} findByAccountId  Newest first.
  * @property {(eventId: string) => Promise<ParticipantRecord[]>} findByEventId  Oldest first.
  * @property {(eventId: string) => Promise<number>} countByEventId
  * @property {(id: string, changes: object) => Promise<ParticipantRecord|null>} update

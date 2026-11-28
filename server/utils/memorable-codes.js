@@ -1,14 +1,10 @@
 import { randomInt } from 'node:crypto'
 
 /**
- * Memorable WORD-4DIGITS codes, e.g. MERRY-4821, NOEL-2026, GIFT-7319.
- *
- * The same easy-to-read format is used for two DIFFERENT things, which must
- * never be confused (see utils/event-codes.js and
- * services/participant-access-service.js):
- *   - event access codes: which gift exchange a participant wants to join;
- *   - participant personal access codes: part of a participant's sign-in.
- * Organizers never use codes; they sign in with email and password.
+ * Memorable WORD-4DIGITS codes, e.g. MERRY-4821 or NOEL-2026, used for event
+ * access codes (see utils/event-codes.js). Codes are never sign-in
+ * credentials: organizers and participants both sign in to their own
+ * accounts with email and password.
  *
  * - The word comes from a fixed list of short, readable, festive words.
  * - The four digits are drawn with crypto.randomInt (0000-9999).

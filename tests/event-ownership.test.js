@@ -10,15 +10,16 @@ import {
 } from '../server/services/event-service.js'
 import {
   getEventParticipant,
-  listEventParticipants,
-  registerParticipant
+  joinEvent,
+  listEventParticipants
 } from '../server/services/participant-service.js'
 import { isEventOwner } from '../server/utils/event-access.js'
 
 const options = { minimumRequired: 3 }
-const email = (name) => `${name}${Date.now()}${Math.floor(Math.random() * 1e6)}@example.com`
-const join = (record, fullName) =>
-  registerParticipant({ eventCode: record.joinCode, fullName, email: email(fullName.toLowerCase()), wishlist: '', dislikes: '', notes: '' })
+// Participant accounts are only needed as { id, fullName, email } here.
+let nextAccount = 0
+const account = (fullName) => ({ id: `account-${++nextAccount}-${Date.now()}`, fullName, email: `${fullName.toLowerCase()}${nextAccount}@example.com` })
+const join = (record, who) => joinEvent(who, { eventCode: record.joinCode, wishlist: '', dislikes: '', notes: '' })
 
 describe('event ownership', () => {
   it('only the creator owns an event', async () => {
@@ -43,30 +44,26 @@ describe('event ownership', () => {
   it('keeps participants inside their event', async () => {
     const first = await findEventById((await createEvent('o1', { name: 'First' })).id)
     const second = await findEventById((await createEvent('o2', { name: 'Second' })).id)
-    const { participant } = await join(first, 'Ana')
-    await join(second, 'Ben')
+    const ana = await join(first, account('Ana'))
+    await join(second, account('Ben'))
 
-    assert.equal((await getEventParticipant(first.id, participant.id)).fullName, 'Ana')
-    await assert.rejects(getEventParticipant(second.id, participant.id), (error) => error.statusCode === 404)
+    assert.equal((await getEventParticipant(first.id, ana.id)).fullName, 'Ana')
+    await assert.rejects(getEventParticipant(second.id, ana.id), (error) => error.statusCode === 404)
     assert.deepEqual((await listEventParticipants(second.id)).map((p) => p.fullName), ['Ben'])
   })
 
-  it('allows the same email in different events but not twice in one', async () => {
-    const first = await findEventById((await createEvent('o1', { name: 'First' })).id)
-    const second = await findEventById((await createEvent('o2', { name: 'Second' })).id)
-    const shared = email('shared')
-    const base = { fullName: 'Sam', email: shared, wishlist: '', dislikes: '', notes: '' }
-    await registerParticipant({ ...base, eventCode: first.joinCode })
-    await registerParticipant({ ...base, eventCode: second.joinCode })
-    await assert.rejects(
-      registerParticipant({ ...base, eventCode: first.joinCode }),
-      (error) => error.data.code === 'EMAIL_ALREADY_REGISTERED'
-    )
+  it('does not show account links to organizers', async () => {
+    const event = await findEventById((await createEvent('o5', { name: 'Private' })).id)
+    const who = account('Cy')
+    const registration = await join(event, who)
+    const seen = await getEventParticipant(event.id, registration.id)
+    assert.equal(seen.accountId, undefined)
+    assert.equal(seen.email, who.email)
   })
 
   it('rejects unknown event codes', async () => {
     await assert.rejects(
-      registerParticipant({ eventCode: 'ZZZZZZZZZZ', fullName: 'X', email: email('x'), wishlist: '', dislikes: '', notes: '' }),
+      joinEvent(account('X'), { eventCode: 'NOTAWORD-1234', wishlist: '', dislikes: '', notes: '' }),
       (error) => error.statusCode === 404 && error.data.code === 'EVENT_NOT_FOUND'
     )
   })
@@ -84,9 +81,9 @@ describe('event ownership', () => {
 
   it('deleting an event removes its participants', async () => {
     const record = await findEventById((await createEvent('o4', { name: 'Short lived' })).id)
-    const { participant } = await join(record, 'Gone')
+    const registration = await join(record, account('Gone'))
     assert.equal(await deleteEvent(record.id), true)
     assert.equal(await findEventById(record.id), null)
-    await assert.rejects(getEventParticipant(record.id, participant.id), (error) => error.statusCode === 404)
+    await assert.rejects(getEventParticipant(record.id, registration.id), (error) => error.statusCode === 404)
   })
 })

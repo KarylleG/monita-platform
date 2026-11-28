@@ -31,8 +31,8 @@ export const forbidden =(message = 'You are not allowed to perform this action')
 export const notFound = (message = 'Resource not found', code = 'NOT_FOUND') =>
   httpError(404, code, message)
 
-export const conflict = (code, message) =>
-  httpError(409, code, message)
+export const conflict = (code, message, details) =>
+  httpError(409, code, message, details)
 
 export const unprocessable = (code, message, details) =>
   httpError(422, code, message, details)

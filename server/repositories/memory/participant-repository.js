@@ -2,43 +2,40 @@ import { randomUUID } from 'node:crypto'
 import { UniqueConstraintError } from '../errors.js'
 
 /**
- * TEMPORARY development-only participant storage (in memory).
+ * TEMPORARY development-only storage for event REGISTRATIONS (in memory).
  *
- * NOT persistent: participants (and their wishlists) disappear when the
- * server restarts. Every participant belongs to exactly one event. Two
- * uniqueness rules mirror future database indexes:
- *   - UNIQUE (event_id, email): the same person may join several events;
- *   - UNIQUE (access_code_hash): personal access codes are unique overall.
+ * NOT persistent: registrations (and their wishlists) disappear when the
+ * server restarts.
+ *
+ * A registration links one participant account to one event and holds
+ * everything that is specific to that event: the name and email shown to
+ * the organizer (copied from the account when joining), the wishlist,
+ * dislikes and notes. The draw refers to registrations, so assignments are
+ * per event too. One account can have many registrations, but only one per
+ * event, which mirrors a UNIQUE (event_id, account_id) index.
+ *
  * Replace with a database repository implementing ParticipantRepository
  * (../contracts.js).
  */
 
 const byId = new Map()
-const idByAccessCodeHash = new Map()
 
 const copy = (record) => (record ? { ...record } : null)
 
-function emailTaken(eventId, email, exceptId) {
+function alreadyJoined(eventId, accountId) {
   for (const record of byId.values()) {
-    if (record.eventId === eventId && record.email === email && record.id !== exceptId) return true
+    if (record.eventId === eventId && record.accountId === accountId) return true
   }
   return false
-}
-
-function remove(record) {
-  byId.delete(record.id)
-  idByAccessCodeHash.delete(record.accessCodeHash)
 }
 
 /** @type {import('../contracts.js').ParticipantRepository} */
 export const participantRepository = {
   async create(data) {
-    if (emailTaken(data.eventId, data.email)) throw new UniqueConstraintError('email')
-    if (idByAccessCodeHash.has(data.accessCodeHash)) throw new UniqueConstraintError('accessCode')
+    if (alreadyJoined(data.eventId, data.accountId)) throw new UniqueConstraintError('accountId')
     const now = new Date().toISOString()
     const record = { ...data, id: randomUUID(), createdAt: now, updatedAt: now }
     byId.set(record.id, record)
-    idByAccessCodeHash.set(record.accessCodeHash, record.id)
     return copy(record)
   },
 
@@ -46,16 +43,18 @@ export const participantRepository = {
     return copy(byId.get(id))
   },
 
-  async findByEventAndEmail(eventId, email) {
+  async findByEventAndAccount(eventId, accountId) {
     for (const record of byId.values()) {
-      if (record.eventId === eventId && record.email === email) return copy(record)
+      if (record.eventId === eventId && record.accountId === accountId) return copy(record)
     }
     return null
   },
 
-  async findByAccessCodeHash(accessCodeHash) {
-    const id = idByAccessCodeHash.get(accessCodeHash)
-    return id ? copy(byId.get(id)) : null
+  async findByAccountId(accountId) {
+    return [...byId.values()]
+      .filter((record) => record.accountId === accountId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(copy)
   },
 
   async findByEventId(eventId) {
@@ -74,16 +73,13 @@ export const participantRepository = {
   async update(id, changes) {
     const existing = byId.get(id)
     if (!existing) return null
-    if (changes.email !== undefined && emailTaken(existing.eventId, changes.email, id)) {
-      throw new UniqueConstraintError('email')
-    }
-    // id, eventId and the access code can never be changed through an update.
+    // id, event and account links can never be changed through an update.
     const updated = {
       ...existing,
       ...changes,
       id,
       eventId: existing.eventId,
-      accessCodeHash: existing.accessCodeHash,
+      accountId: existing.accountId,
       updatedAt: new Date().toISOString()
     }
     byId.set(id, updated)
@@ -91,17 +87,14 @@ export const participantRepository = {
   },
 
   async delete(id) {
-    const record = byId.get(id)
-    if (!record) return false
-    remove(record)
-    return true
+    return byId.delete(id)
   },
 
   async deleteByEventId(eventId) {
     let removed = 0
-    for (const record of [...byId.values()]) {
+    for (const [id, record] of byId) {
       if (record.eventId === eventId) {
-        remove(record)
+        byId.delete(id)
         removed++
       }
     }

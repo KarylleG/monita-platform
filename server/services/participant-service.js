@@ -1,81 +1,110 @@
-import { participantRepository, UniqueConstraintError } from '../repositories/index.js'
+import { assignmentRepository, participantRepository, UniqueConstraintError } from '../repositories/index.js'
 import { conflict, notFound } from '../utils/errors.js'
 import { isDrawFinalized } from './assignment-service.js'
 import { findEventById, findEventByJoinCode } from './event-service.js'
-import { generateUniquePersonalCode, hashPersonalCode } from './participant-access-service.js'
-import { createParticipantSession, revokeParticipantSessions } from './participant-session-service.js'
 
 /**
- * Participant business logic.
+ * Event registrations: a participant ACCOUNT taking part in one event.
  *
- * Every participant belongs to one event and joins it with the event's
- * access code. On registration they receive a memorable personal access
- * code (their sign-in, with their email) and a session token for the
- * browser. Expects input already validated by
- * utils/participant-validation.js and talks to storage only through the
- * repository index.
+ * An account is global (participant-account-service.js); a registration is
+ * per event and holds the wishlist, dislikes and notes for that event only.
+ * The draw also works on registrations, so recipients are per event. One
+ * account may join many events, but each event only once.
+ *
+ * Expects input already validated by utils/participant-validation.js and
+ * talks to storage only through the repository index.
  */
-const MAX_CODE_COLLISIONS = 5
 
-const emailTaken = () =>
-  conflict('EMAIL_ALREADY_REGISTERED', 'A participant with this email address is already registered for this event')
+const eventNotFound = () => notFound('No gift exchange matches this event code', 'EVENT_NOT_FOUND')
 
-const eventNotFound = () =>
-  notFound('No gift exchange matches this event code', 'EVENT_NOT_FOUND')
-
-/** Strips server-only fields (the access code hash) before data leaves the service. */
+/** What an organizer sees about a registration (no account link). */
 export function toPublicParticipant(record) {
-  const { accessCodeHash, tokenHash, ...publicFields } = record
+  const { accountId, ...publicFields } = record
   return publicFields
 }
 
+/** Public, participant-safe facts about the event a registration belongs to. */
+async function eventFacts(eventId) {
+  const [event, status] = await Promise.all([findEventById(eventId), assignmentRepository.getStatus(eventId)])
+  if (!event) return null
+  return {
+    name: event.name,
+    description: event.description,
+    exchangeDate: event.exchangeDate,
+    registrationOpen: !status.finalized,
+    namesDrawn: status.finalized,
+    drawnAt: status.finalizedAt
+  }
+}
+
+/** A participant's own view of one of their registrations, with its event. */
+export async function getRegistrationView(record) {
+  return { ...toPublicParticipant(record), event: await eventFacts(record.eventId) }
+}
+
 /**
- * Registers a participant in the event identified by `eventCode`.
- * Returns the participant, their personal access code (shown exactly once,
- * only its hash is stored), a session token for this browser and the event.
+ * Adds the signed-in account to the event behind `eventCode`.
+ * @throws 404 EVENT_NOT_FOUND, 409 REGISTRATION_CLOSED, 409 ALREADY_JOINED
+ *   (with details.registrationId pointing at the existing registration).
  */
-export async function registerParticipant({ eventCode, ...data }) {
+export async function joinEvent(account, { eventCode, wishlist, dislikes, notes }) {
   const event = await findEventByJoinCode(eventCode)
   if (!event) throw eventNotFound()
+
+  const existing = await participantRepository.findByEventAndAccount(event.id, account.id)
+  const alreadyJoined = (registrationId) =>
+    conflict('ALREADY_JOINED', 'You have already joined this gift exchange', { registrationId })
+  if (existing) throw alreadyJoined(existing.id)
 
   // A finalized draw must stay complete: nobody may join until it is reset.
   if (await isDrawFinalized(event.id)) {
     throw conflict('REGISTRATION_CLOSED', 'Registration is closed because assignments have been finalized')
   }
-  if (await participantRepository.findByEventAndEmail(event.id, data.email)) throw emailTaken()
 
-  for (let attempt = 0; attempt < MAX_CODE_COLLISIONS; attempt++) {
-    const accessCode = await generateUniquePersonalCode()
-    try {
-      const record = await participantRepository.create({
-        eventId: event.id,
-        fullName: data.fullName,
-        email: data.email,
-        wishlist: data.wishlist,
-        dislikes: data.dislikes,
-        notes: data.notes,
-        accessCodeHash: hashPersonalCode(accessCode)
-      })
-      const session = await createParticipantSession(record.id)
-      return { participant: toPublicParticipant(record), accessCode, accessToken: session.token, event }
-    } catch (error) {
-      if (!(error instanceof UniqueConstraintError)) throw error
-      if (error.field === 'email') throw emailTaken()
-      // Someone else received the same fresh code a moment earlier: draw again.
-    }
+  try {
+    const record = await participantRepository.create({
+      eventId: event.id,
+      accountId: account.id,
+      fullName: account.fullName,
+      email: account.email,
+      wishlist,
+      dislikes,
+      notes
+    })
+    return getRegistrationView(record)
+  } catch (error) {
+    if (!(error instanceof UniqueConstraintError)) throw error
+    // The same account joined twice at the same moment.
+    const winner = await participantRepository.findByEventAndAccount(event.id, account.id)
+    throw alreadyJoined(winner?.id ?? null)
   }
-  throw new Error('Could not assign a unique personal access code')
 }
 
-/** The participant's own view of their event: name and date only. */
-export async function getParticipantEventInfo(participant) {
-  const event = await findEventById(participant.eventId)
-  return event ? { name: event.name, exchangeDate: event.exchangeDate } : null
+/** Every gift exchange an account has joined, newest first, with event facts. */
+export async function listAccountRegistrations(accountId) {
+  const records = await participantRepository.findByAccountId(accountId)
+  return Promise.all(records.map(getRegistrationView))
+}
+
+/** Updates the wishlist, dislikes or notes of one registration. */
+export async function updateRegistration(record, changes) {
+  const updated = await participantRepository.update(record.id, changes)
+  if (!updated) throw notFound('Registration not found', 'REGISTRATION_NOT_FOUND')
+  return getRegistrationView(updated)
+}
+
+/** Leaves an event. Not allowed once names are drawn (it would break the draw). */
+export async function withdrawRegistration(record) {
+  if (await isDrawFinalized(record.eventId)) {
+    throw conflict('ASSIGNMENTS_FINALIZED', 'You cannot leave this exchange after names have been drawn')
+  }
+  const deleted = await participantRepository.delete(record.id)
+  if (!deleted) throw notFound('Registration not found', 'REGISTRATION_NOT_FOUND')
 }
 
 /**
- * A participant of one specific event. A participant of any other event is
- * reported as not found, so event ids cannot be used to reach other data.
+ * A participant of one specific event, for its organizer. A participant of
+ * any other event is reported as not found.
  */
 export async function getEventParticipant(eventId, participantId) {
   const record = await participantRepository.findById(participantId)
@@ -86,29 +115,4 @@ export async function getEventParticipant(eventId, participantId) {
 export async function listEventParticipants(eventId) {
   const records = await participantRepository.findByEventId(eventId)
   return records.map(toPublicParticipant)
-}
-
-export async function updateParticipant(participant, changes) {
-  if (changes.email !== undefined) {
-    const owner = await participantRepository.findByEventAndEmail(participant.eventId, changes.email)
-    if (owner && owner.id !== participant.id) throw emailTaken()
-  }
-  try {
-    const record = await participantRepository.update(participant.id, changes)
-    if (!record) throw notFound('Participant not found')
-    return toPublicParticipant(record)
-  } catch (error) {
-    if (error instanceof UniqueConstraintError) throw emailTaken()
-    throw error
-  }
-}
-
-export async function deleteParticipant(participant) {
-  // Removing someone would leave a giver without a recipient (and vice versa).
-  if (await isDrawFinalized(participant.eventId)) {
-    throw conflict('ASSIGNMENTS_FINALIZED', 'Participants cannot be removed while assignments are finalized')
-  }
-  const deleted = await participantRepository.delete(participant.id)
-  if (!deleted) throw notFound('Participant not found')
-  await revokeParticipantSessions(participant.id)
 }
