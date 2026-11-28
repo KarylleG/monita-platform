@@ -39,5 +39,8 @@ export const payloadTooLarge = (message = 'Request body is too large') =>
 export const unsupportedMediaType = (message = 'Unsupported media type') =>
   httpError(415, 'UNSUPPORTED_MEDIA_TYPE', message)
 
+export const tooManyRequests = (message = 'Too many attempts. Please try again later.', details) =>
+  httpError(429, 'TOO_MANY_REQUESTS', message, details)
+
 export const serviceUnavailable =(message = 'Service unavailable') =>
   httpError(503, 'SERVICE_UNAVAILABLE', message)
