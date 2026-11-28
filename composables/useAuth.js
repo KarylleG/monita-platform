@@ -1,19 +1,21 @@
 /**
  * Client-side session handling for both roles.
  *
- * The backend authenticates with bearer credentials only (there is no login
- * or cookie endpoint):
- *   - participants use the personal access token issued once at registration;
- *   - organizers use the server's organizer API key.
+ * Participants authenticate with the personal access token issued once at
+ * registration. It is verified against the backend before a session starts
+ * and kept in sessionStorage, or in localStorage when the participant
+ * explicitly opts into "remember me on this device".
  *
- * Credentials are verified against a real endpoint before a session starts,
- * kept in reactive state, and persisted only in Web Storage:
- *   - organizer key: sessionStorage only (cleared when the tab closes);
- *   - participant token: sessionStorage, or localStorage when the participant
- *     explicitly opts into "remember me on this device".
+ * Organizers sign in with email and password. The server keeps the session
+ * and identifies it with an HttpOnly cookie, so the session token is never
+ * visible to JavaScript and never stored in Web Storage. The client only
+ * remembers *who* is signed in, which it learns from
+ * GET /api/auth/organizer/session; the backend remains the source of truth
+ * and authorizes every organizer request itself.
  */
 const PARTICIPANT_STORAGE_KEY = 'monita.participantToken'
-const ORGANIZER_STORAGE_KEY = 'monita.organizerKey'
+// Written by the retired shared-key sign-in; removed on sight.
+const LEGACY_ORGANIZER_KEY = 'monita.organizerKey'
 
 function storage(kind) {
   try {
@@ -49,24 +51,28 @@ function removeStored(key) {
   }
 }
 
+// One in-flight organizer session check shared by every caller (client only).
+let organizerCheck = null
+
 export function useAuth() {
   const api = useApi()
   // Captured during setup: async callers may run after the Nuxt context is gone.
   const router = useRouter()
   const participantToken = useState('auth:participantToken', () => null)
   const participant = useState('auth:participant', () => null)
-  const organizerKey = useState('auth:organizerKey', () => null)
+  const organizer = useState('auth:organizer', () => null)
+  const organizerChecked = useState('auth:organizerChecked', () => false)
   const restored = useState('auth:restored', () => false)
 
   const isParticipant = computed(() => Boolean(participantToken.value))
-  const isOrganizer = computed(() => Boolean(organizerKey.value))
+  const isOrganizer = computed(() => Boolean(organizer.value))
 
-  /** Restores persisted credentials once per page load (client only). */
+  /** Restores a persisted participant session once per page load (client only). */
   function restore() {
     if (import.meta.server || restored.value) return
     participantToken.value =
       readStored('session', PARTICIPANT_STORAGE_KEY) || readStored('local', PARTICIPANT_STORAGE_KEY)
-    organizerKey.value = readStored('session', ORGANIZER_STORAGE_KEY)
+    removeStored(LEGACY_ORGANIZER_KEY)
     restored.value = true
   }
 
@@ -100,17 +106,56 @@ export function useAuth() {
     return profile
   }
 
-  /** Verifies the organizer key against an organizer-only endpoint. */
-  async function loginOrganizer(key) {
-    const cleaned = String(key ?? '').trim()
-    await api.organizer.count(cleaned)
-    writeStored('session', ORGANIZER_STORAGE_KEY, cleaned)
-    organizerKey.value = cleaned
+  function setOrganizer(profile) {
+    organizer.value = profile ?? null
+    organizerChecked.value = true
   }
 
-  function logoutOrganizer() {
-    removeStored(ORGANIZER_STORAGE_KEY)
-    organizerKey.value = null
+  /**
+   * Asks the backend whether an organizer session cookie is live and returns
+   * the organizer (or null). The answer is cached for the page load; pass
+   * `force` to ask again. Network failures are rethrown, not treated as
+   * "signed out".
+   */
+  async function ensureOrganizerSession({ force = false } = {}) {
+    if (import.meta.server) return null
+    if (organizerChecked.value && !force) return organizer.value
+    organizerCheck ??= api.organizerAuth.session()
+      .then(({ organizer: profile }) => {
+        setOrganizer(profile)
+        return profile
+      })
+      .catch((error) => {
+        if (error?.status !== 401) throw error
+        setOrganizer(null)
+        return null
+      })
+      .finally(() => {
+        organizerCheck = null
+      })
+    return organizerCheck
+  }
+
+  /** Creates an organizer account; the server signs it in immediately. */
+  async function registerOrganizer(payload) {
+    const result = await api.organizerAuth.register(payload)
+    setOrganizer(result.organizer)
+    return result
+  }
+
+  async function loginOrganizer(email, password) {
+    const result = await api.organizerAuth.login({ email: String(email ?? '').trim(), password })
+    setOrganizer(result.organizer)
+    return result.organizer
+  }
+
+  /** Ends the server session. Local state is cleared even if the request fails. */
+  async function logoutOrganizer() {
+    try {
+      await api.organizerAuth.logout()
+    } finally {
+      setOrganizer(null)
+    }
   }
 
   /**
@@ -121,7 +166,7 @@ export function useAuth() {
     if (error?.status !== 401) return false
     const redirect = router.currentRoute.value.fullPath
     if (role === 'organizer') {
-      logoutOrganizer()
+      setOrganizer(null)
       await router.replace({ path: '/organizer/login', query: { reason: 'expired', redirect } })
     } else {
       logoutParticipant()
@@ -133,7 +178,7 @@ export function useAuth() {
   return {
     participantToken: readonly(participantToken),
     participant,
-    organizerKey: readonly(organizerKey),
+    organizer: readonly(organizer),
     isParticipant,
     isOrganizer,
     restore,
@@ -141,6 +186,8 @@ export function useAuth() {
     loginParticipant,
     logoutParticipant,
     loadParticipant,
+    ensureOrganizerSession,
+    registerOrganizer,
     loginOrganizer,
     logoutOrganizer,
     handleAuthError

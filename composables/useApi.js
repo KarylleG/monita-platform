@@ -90,14 +90,32 @@ export function useApi() {
         apiRequest(`/api/participants/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
       myAssignment: (token) => apiRequest('/api/participants/me/assignment', { token })
     },
+    // Public preview of an event by its join code.
+    events: {
+      byCode: (code) => apiRequest(`/api/events/${encodeURIComponent(code)}`)
+    },
+    // Organizer accounts. The session lives in an HttpOnly cookie that the
+    // browser sends automatically; no token is ever handled in JavaScript.
+    organizerAuth: {
+      register: (payload) => apiRequest('/api/auth/organizer/register', { method: 'POST', body: payload }),
+      login: (payload) => apiRequest('/api/auth/organizer/login', { method: 'POST', body: payload }),
+      logout: () => apiRequest('/api/auth/organizer/logout', { method: 'POST' }),
+      session: () => apiRequest('/api/auth/organizer/session')
+    },
     organizer: {
-      count: (key) => apiRequest('/api/organizer/participants/count', { token: key }),
-      participants: (key) => apiRequest('/api/organizer/participants', { token: key }),
-      participant: (key, id) =>
-        apiRequest(`/api/organizer/participants/${encodeURIComponent(id)}`, { token: key }),
-      assignments: (key) => apiRequest('/api/organizer/assignments', { token: key }),
-      generate: (key) => apiRequest('/api/organizer/assignments', { method: 'POST', token: key }),
-      reset: (key) => apiRequest('/api/organizer/assignments', { method: 'DELETE', token: key })
+      events: () => apiRequest('/api/organizer/events'),
+      createEvent: (payload) => apiRequest('/api/organizer/events', { method: 'POST', body: payload }),
+      event: (eventId) => apiRequest(eventPath(eventId)),
+      deleteEvent: (eventId) => apiRequest(eventPath(eventId), { method: 'DELETE' }),
+      participants: (eventId) => apiRequest(eventPath(eventId, '/participants')),
+      participant: (eventId, id) => apiRequest(eventPath(eventId, `/participants/${encodeURIComponent(id)}`)),
+      assignments: (eventId) => apiRequest(eventPath(eventId, '/assignments')),
+      generate: (eventId) => apiRequest(eventPath(eventId, '/assignments'), { method: 'POST' }),
+      reset: (eventId) => apiRequest(eventPath(eventId, '/assignments'), { method: 'DELETE' })
     }
   }
+}
+
+function eventPath(eventId, suffix = '') {
+  return `/api/organizer/events/${encodeURIComponent(eventId)}${suffix}`
 }

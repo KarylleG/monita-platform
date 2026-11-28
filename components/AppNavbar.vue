@@ -21,7 +21,7 @@ const sessionLinks = computed(() => {
     links.push({ to: '/dashboard', label: 'My dashboard' }, { to: '/reveal', label: 'My Monito/Monita' })
   }
   if (auth.isOrganizer.value) {
-    links.push({ to: '/organizer', label: 'Organizer dashboard' })
+    links.push({ to: '/organizer', label: 'My events' })
   }
   return links
 })
@@ -49,7 +49,13 @@ async function signOut() {
   menuOpen.value = false
   const wasOrganizerOnly = auth.isOrganizer.value && !auth.isParticipant.value
   auth.logoutParticipant()
-  auth.logoutOrganizer()
+  if (auth.isOrganizer.value) {
+    try {
+      await auth.logoutOrganizer()
+    } catch {
+      notify.error('We could not reach the server, so your organizer session may still be active until it expires.')
+    }
+  }
   notify.info('You have been signed out. See you soon!')
   await router.push(wasOrganizerOnly ? '/organizer/login' : '/')
 }

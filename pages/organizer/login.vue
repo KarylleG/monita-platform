@@ -1,4 +1,7 @@
 <script setup>
+import { LogIn } from 'lucide-vue-next'
+
+definePageMeta({ middleware: 'organizer-guest' })
 useSeoMeta({ title: 'Organizer sign in' })
 
 const auth = useAuth()
@@ -6,10 +9,11 @@ const route = useRoute()
 const router = useRouter()
 const notify = useNotify()
 
-const key = ref('')
-const showKey = ref(false)
+const email = ref('')
+const password = ref('')
+const showPassword = ref(false)
 const submitting = ref(false)
-const fieldError = ref('')
+const fieldErrors = ref({})
 const formError = ref(null)
 
 const redirectTo = computed(() => {
@@ -18,34 +22,42 @@ const redirectTo = computed(() => {
 })
 const expired = computed(() => route.query.reason === 'expired')
 
-onMounted(() => {
-  if (auth.isOrganizer.value) router.replace(redirectTo.value)
-})
+function validate() {
+  const errors = {}
+  const emailProblem = validateParticipantField('email', email.value)
+  if (emailProblem) errors.email = emailProblem
+  if (!password.value) errors.password = 'Please enter your password.'
+  fieldErrors.value = errors
+  return Object.keys(errors).length === 0
+}
+
+function minutesFrom(seconds) {
+  const minutes = Math.max(1, Math.ceil(Number(seconds || 60) / 60))
+  return `${minutes} minute${minutes === 1 ? '' : 's'}`
+}
 
 async function signIn() {
   if (submitting.value) return
-  fieldError.value = ''
   formError.value = null
-
-  if (!key.value.trim()) {
-    fieldError.value = 'Please enter the organizer key.'
-    return
-  }
+  if (!validate()) return
 
   submitting.value = true
   try {
-    await auth.loginOrganizer(key.value)
-    key.value = ''
-    notify.success('Signed in as organizer.')
+    const organizer = await auth.loginOrganizer(email.value, password.value)
+    password.value = ''
+    notify.success(`Welcome back, ${firstName(organizer.fullName)}!`)
     await router.replace(redirectTo.value)
   } catch (error) {
-    if (error.status === 401) {
-      fieldError.value = 'That organizer key is not correct.'
-    } else if (error.status === 503) {
+    password.value = ''
+    if (error.code === 'INVALID_CREDENTIALS') {
+      formError.value = { title: 'Sign in failed', message: 'That email and password combination is not correct.' }
+    } else if (error.status === 429) {
       formError.value = {
-        title: 'Organizer access is not set up',
-        message: 'The server has no organizer key configured yet. Set NUXT_ORGANIZER_API_KEY and restart the server.'
+        title: 'Too many attempts',
+        message: `For your security, sign-in is paused. Please try again in ${minutesFrom(error.details?.retryAfterSeconds)}.`
       }
+    } else if (error.code === 'VALIDATION_ERROR') {
+      fieldErrors.value = fieldErrorsFromApi(error.details)
     } else {
       formError.value = { title: 'Sign in failed', message: error.message }
     }
@@ -66,8 +78,7 @@ async function signIn() {
         </div>
       </div>
       <p class="muted">
-        Use the organizer key configured on the server to manage participants and run the draw.
-        Your session ends when you close this tab.
+        Sign in with your organizer account to manage your gift exchange events, participants and draws.
       </p>
 
       <AlertMessage v-if="expired" tone="info" class="auth-alert">
@@ -78,36 +89,50 @@ async function signIn() {
       </AlertMessage>
 
       <form class="auth-form" novalidate @submit.prevent="signIn">
-        <div class="key-field">
+        <FormField
+          id="organizer-email"
+          v-model="email"
+          label="Email address"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="you@example.com"
+          :error="fieldErrors.email"
+          :disabled="submitting"
+        />
+        <div class="password-field">
           <FormField
-            id="organizer-key"
-            v-model="key"
-            label="Organizer key"
-            :type="showKey ? 'text' : 'password'"
+            id="organizer-password"
+            v-model="password"
+            label="Password"
+            :type="showPassword ? 'text' : 'password'"
             required
             autocomplete="current-password"
-            placeholder="Enter the organizer key"
-            :error="fieldError"
+            :error="fieldErrors.password"
             :disabled="submitting"
           />
           <button
             type="button"
             class="toggle-visibility"
-            :aria-pressed="showKey ? 'true' : 'false'"
-            aria-controls="organizer-key"
-            @click="showKey = !showKey"
+            :aria-pressed="showPassword ? 'true' : 'false'"
+            aria-controls="organizer-password"
+            @click="showPassword = !showPassword"
           >
-            {{ showKey ? 'Hide key' : 'Show key' }}
+            {{ showPassword ? 'Hide password' : 'Show password' }}
           </button>
         </div>
-        <BaseButton type="submit" size="lg" block :loading="submitting" loading-label="Verifying…">
+        <BaseButton type="submit" size="lg" block :loading="submitting" loading-label="Signing in…">
+          <LogIn :size="20" />
           Sign in as organizer
         </BaseButton>
       </form>
 
       <template #footer>
         <p class="auth-footer muted">
-          Taking part in the exchange? <NuxtLink to="/login">Participant sign in</NuxtLink>
+          New organizer? <NuxtLink to="/organizer/register">Create an account</NuxtLink>
+        </p>
+        <p class="auth-footer muted">
+          Taking part in an exchange? <NuxtLink to="/login">Participant sign in</NuxtLink>
         </p>
       </template>
     </BaseCard>
@@ -135,7 +160,7 @@ async function signIn() {
   margin-top: 8px;
 }
 
-.key-field { position: relative; }
+.password-field { position: relative; }
 
 .toggle-visibility {
   position: absolute;
@@ -153,4 +178,5 @@ async function signIn() {
 
 .toggle-visibility:hover { text-decoration: underline; }
 .auth-footer { margin: 0; }
+.auth-footer + .auth-footer { margin-top: 6px; }
 </style>
