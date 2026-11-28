@@ -40,10 +40,9 @@ export default defineNuxtConfig({
     }
   },
 
-  // Server-only secrets and settings. Every key can be overridden with a
-  // NUXT_* environment variable (e.g. NUXT_ORGANIZER_API_KEY).
+  // Server-only settings. Every key can be overridden with a NUXT_*
+  // environment variable (e.g. NUXT_MIN_PARTICIPANTS).
   runtimeConfig: {
-    organizerApiKey: '',
     minParticipants: 3,
     // Organizer session lifetime (NUXT_ORGANIZER_SESSION_TTL_MINUTES).
     organizerSessionTtlMinutes: 480,

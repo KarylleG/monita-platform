@@ -21,9 +21,9 @@ function normalisePath(rawPath) {
   return decoded.toLowerCase().replace(/\/{2,}/g, '/')
 }
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const path = normalisePath(event.path)
   if (path === ORGANIZER_PREFIX || path.startsWith(`${ORGANIZER_PREFIX}/`)) {
-    requireOrganizer(event)
+    await requireOrganizer(event)
   }
 })

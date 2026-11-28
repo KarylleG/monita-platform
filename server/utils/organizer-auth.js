@@ -1,39 +1,43 @@
-import { defineEventHandler, setResponseHeader } from 'h3'
-import { getOrganizerApiKey } from './config.js'
-import { serviceUnavailable, unauthorized } from './errors.js'
-import { getBearerToken, safeEqual } from './tokens.js'
+import { defineEventHandler } from 'h3'
+import { resolveSession } from '../services/session-service.js'
+import { unauthorized } from './errors.js'
+import { clearSessionCookie, readSessionCookie } from './organizer-session-cookie.js'
 
 /**
- * Organizer authentication: `Authorization: Bearer <NUXT_ORGANIZER_API_KEY>`.
+ * Organizer authentication: a live server-side session, identified by the
+ * HttpOnly session cookie issued at sign-in. Bearer tokens (including the
+ * retired shared organizer key) are not accepted here.
  *
- * - Fails closed with 503 when no (sufficiently long) key is configured.
- * - Missing and wrong credentials get the same 401 response.
- * - Keys are compared in constant time.
+ * On success the organizer is available as `event.context.organizer` and
+ * the session as `event.context.organizerSession`. Missing, unknown,
+ * revoked and expired sessions all get the same 401, and a stale cookie is
+ * cleared.
+ *
+ * Authentication only proves who the organizer is. Whether they may touch a
+ * particular event is decided by utils/event-access.js.
  */
-export function requireOrganizer(event) {
-  if (event.context.organizer === true) return
+export async function requireOrganizer(event) {
+  if (event.context.organizer) return event.context.organizer
 
-  const expected = getOrganizerApiKey()
-  if (!expected) {
-    throw serviceUnavailable('Organizer access is not configured on this server')
+  const token = readSessionCookie(event)
+  const current = token ? await resolveSession(token) : null
+  if (!current) {
+    if (token) clearSessionCookie(event)
+    throw unauthorized('Organizer sign-in required')
   }
 
-  const provided = getBearerToken(event)
-  if (!provided || !safeEqual(provided, expected)) {
-    setResponseHeader(event, 'WWW-Authenticate', 'Bearer realm="organizer"')
-    throw unauthorized('Valid organizer credentials are required')
-  }
-
-  event.context.organizer = true
+  event.context.organizer = current.organizer
+  event.context.organizerSession = current.session
+  return current.organizer
 }
 
 /**
  * Wraps a handler so it always authenticates the organizer first.
- * This is defence in depth on top of server/middleware/organizer-auth.js.
+ * This is defence in depth on top of server/middleware/02.organizer-auth.js.
  */
 export function defineOrganizerHandler(handler) {
   return defineEventHandler(async (event) => {
-    requireOrganizer(event)
+    await requireOrganizer(event)
     return handler(event)
   })
 }

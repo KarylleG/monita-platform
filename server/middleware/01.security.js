@@ -1,15 +1,28 @@
-import { getRequestHeader, setResponseHeaders } from 'h3'
-import { payloadTooLarge, unsupportedMediaType } from '../utils/errors.js'
+import { getRequestHeader, getRequestHost, setResponseHeaders } from 'h3'
+import { forbidden, payloadTooLarge, unsupportedMediaType } from '../utils/errors.js'
 
 /**
  * Baseline hardening for every /api request (runs before organizer auth).
  *
  * - Security headers: no caching of private data, no MIME sniffing, no
  *   framing, no referrer leakage, and a locked-down CSP for JSON responses.
+ * - State-changing requests that carry an Origin header must come from this
+ *   site (403 otherwise). Organizer sessions use a cookie, so this backs up
+ *   SameSite=Lax as a second CSRF defence. Non-browser clients that send no
+ *   Origin (curl, Bruno) are unaffected.
  * - Request bodies are capped at MAX_BODY_BYTES (413 when exceeded).
  * - Requests with a body must be JSON (415 otherwise).
  */
 const MAX_BODY_BYTES = 16 * 1024
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+function isSameOrigin(event, origin) {
+  try {
+    return new URL(origin).host === getRequestHost(event)
+  } catch {
+    return false // includes the opaque origin "null"
+  }
+}
 const METHODS_WITH_BODY = new Set(['POST', 'PUT', 'PATCH'])
 
 const API_HEADERS = {
@@ -26,6 +39,13 @@ export default defineEventHandler((event) => {
   if (!path.startsWith('/api/') && path !== '/api') return
 
   setResponseHeaders(event, API_HEADERS)
+
+  if (STATE_CHANGING_METHODS.has(event.method)) {
+    const origin = getRequestHeader(event, 'origin')
+    if (origin !== undefined && !isSameOrigin(event, origin)) {
+      throw forbidden('Cross-site requests are not allowed')
+    }
+  }
 
   if (!METHODS_WITH_BODY.has(event.method)) return
 
