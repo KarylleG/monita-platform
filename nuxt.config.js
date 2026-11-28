@@ -44,7 +44,12 @@ export default defineNuxtConfig({
   // NUXT_* environment variable (e.g. NUXT_ORGANIZER_API_KEY).
   runtimeConfig: {
     organizerApiKey: '',
-    minParticipants: 3
+    minParticipants: 3,
+    public: {
+      // False while server/repositories/index.js uses the temporary in-memory
+      // adapters, so the UI can warn that accounts and events are not kept.
+      persistentStorage: false
+    }
   },
 
   nitro: {
