@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { KeyRound, Menu, X } from 'lucide-vue-next'
 
 /**
@@ -38,13 +38,13 @@ const isSignedIn = computed(() => auth.isParticipant.value || auth.isOrganizer.v
 
 // Mobile menu
 const menuOpen = ref(false)
-const toggleRef = ref(null)
-const navRef = ref(null)
+const toggleRef = ref<HTMLButtonElement | null>(null)
+const navRef = ref<HTMLElement | null>(null)
 const route = useRoute()
 
 watch(() => route.fullPath, () => { menuOpen.value = false })
 
-function onKeydown(event) {
+function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && menuOpen.value) {
     menuOpen.value = false
     toggleRef.value?.focus()
@@ -52,8 +52,8 @@ function onKeydown(event) {
 }
 
 // Tapping outside the open menu closes it.
-function onPointerDown(event) {
-  if (menuOpen.value && !navRef.value?.contains(event.target)) menuOpen.value = false
+function onPointerDown(event: PointerEvent) {
+  if (menuOpen.value && !navRef.value?.contains(event.target as Node | null)) menuOpen.value = false
 }
 
 onMounted(() => {

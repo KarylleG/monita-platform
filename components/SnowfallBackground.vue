@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Soft, decorative falling snow. Positions are fixed (not random) so server
  * and client render identical markup. Hidden for reduced-motion users.

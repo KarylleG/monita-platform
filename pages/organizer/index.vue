@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { EventSummary } from '~~/shared/types/api'
 import { CalendarDays, Check, Copy, KeyRound, Plus, RefreshCw, Settings2, Users } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer' })
@@ -13,7 +14,7 @@ const config = useRuntimeConfig()
 const loading = ref(true)
 const refreshing = ref(false)
 const errorMessage = ref('')
-const events = ref([])
+const events = ref<EventSummary[]>([])
 const copiedId = ref('')
 
 // Create-event dialog
@@ -21,15 +22,15 @@ const createOpen = ref(false)
 const creating = ref(false)
 const createError = ref('')
 const form = reactive({ name: '', description: '', exchangeDate: '' })
-const formErrors = ref({})
+const formErrors = ref<FormErrors<'name' | 'description' | 'exchangeDate'>>({})
 
 const temporaryStorage = computed(() => !config.public.persistentStorage)
 const greetingName = computed(() => (auth.organizer.value ? firstName(auth.organizer.value.fullName) : ''))
 
-function statusOf(event) {
-  if (event.assignmentsFinalized) return { tone: 'success', label: 'Names drawn' }
-  if (event.canGenerate) return { tone: 'neutral', label: 'Ready to draw' }
-  return { tone: 'warning', label: 'Collecting sign-ups' }
+function statusOf(event: EventSummary) {
+  if (event.assignmentsFinalized) return { tone: 'success', label: 'Names drawn' } as const
+  if (event.canGenerate) return { tone: 'neutral', label: 'Ready to draw' } as const
+  return { tone: 'warning', label: 'Collecting sign-ups' } as const
 }
 
 async function load({ quiet = false } = {}) {
@@ -39,7 +40,8 @@ async function load({ quiet = false } = {}) {
   try {
     events.value = (await api.organizer.events()).events
     if (quiet) notify.success('Events refreshed.')
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     errorMessage.value = error.message
   } finally {
@@ -48,7 +50,7 @@ async function load({ quiet = false } = {}) {
   }
 }
 
-async function copyInvite(event) {
+async function copyInvite(event: EventSummary) {
   try {
     await navigator.clipboard.writeText(joinEventUrl(event.joinCode, window.location.origin))
     copiedId.value = event.id
@@ -67,7 +69,7 @@ function openCreate() {
 }
 
 function validateForm() {
-  const errors = {}
+  const errors: FormErrors<'name' | 'description' | 'exchangeDate'> = {}
   const name = form.name.trim()
   if (!name) errors.name = 'Please give your event a name.'
   else if (name.length < 3) errors.name = 'Event name must be at least 3 characters.'
@@ -91,7 +93,8 @@ async function createEvent() {
     createOpen.value = false
     notify.success(`"${event.name}" is ready. Share the invite link to let people join.`, { title: 'Event created' })
     await router.push(organizerEventPath(event.id))
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     if (error.code === 'VALIDATION_ERROR') formErrors.value = fieldErrorsFromApi(error.details)
     else createError.value = error.message

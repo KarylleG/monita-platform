@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 /** Small pill describing a state, e.g. "Registration open". */
 defineProps({
   tone: {
-    type: String,
+    type: String as PropType<'neutral' | 'success' | 'warning' | 'danger'>,
     default: 'neutral',
-    validator: (value) => ['neutral', 'success', 'warning', 'danger'].includes(value)
+    validator: (value: string) => ['neutral', 'success', 'warning', 'danger'].includes(value)
   }
 })
 </script>

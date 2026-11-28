@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ArrowRight, Gift, Lock, Sparkles } from 'lucide-vue-next'
 
 useSeoMeta({
@@ -7,7 +7,7 @@ useSeoMeta({
   description: 'Register, share your wishlist and discover your Monito or Monita in a cozy Christmas gift exchange.'
 })
 
-const steps = [
+const steps: { art: 'stocking' | 'tree' | 'ornament' | 'gift', title: string, text: string }[] = [
   {
     art: 'stocking',
     title: 'Register & share your wishlist',
@@ -35,15 +35,16 @@ const steps = [
 // near a `data-sparkle` decoration wiggles it and pops sparkles; a click on
 // open background pops the nearest snowflake. Clicks on links, buttons and
 // form controls are left alone.
-const homeRef = ref(null)
-const snowRef = ref(null)
+const homeRef = ref<HTMLElement | null>(null)
+// The snowfall exposes popAt() (see ChristmasSnowfall.vue).
+const snowRef = ref<{ popAt: (x: number, y: number) => { x: number, y: number } | null } | null>(null)
 const sparkles = useSparkles()
 useOccasionalTwinkle(homeRef)
 
 const INTERACTIVE = 'a, button, input, textarea, select, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])'
 const DECORATION_REACH_PX = 8
 
-function decorationAt(x, y) {
+function decorationAt(x: number, y: number): Element | null {
   const decorations = homeRef.value?.querySelectorAll('[data-sparkle]') ?? []
   for (const element of decorations) {
     const rect = element.getBoundingClientRect()
@@ -54,7 +55,7 @@ function decorationAt(x, y) {
   return null
 }
 
-function onHomeClick(event) {
+function onHomeClick(event: MouseEvent) {
   const target = event.target
   if (!(target instanceof Element) || target.closest(INTERACTIVE)) return
   if (window.getSelection?.()?.toString()) return

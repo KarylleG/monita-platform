@@ -1,4 +1,6 @@
-<script setup>
+<script setup lang="ts">
+import type { Component, PropType } from 'vue'
+import type { FieldErrors } from '~~/shared/types/api'
 /**
  * Participant details form used for registration and for editing.
  * Validates on blur and on submit, shows backend field errors passed in via
@@ -6,12 +8,12 @@
  * The parent performs the request and controls `loading`.
  */
 const props = defineProps({
-  initialValues: { type: Object, default: () => ({}) },
-  serverErrors: { type: Object, default: () => ({}) },
+  initialValues: { type: Object as PropType<Partial<ParticipantFormValues>>, default: () => ({}) },
+  serverErrors: { type: Object as PropType<FieldErrors>, default: () => ({}) },
   loading: { type: Boolean, default: false },
   submitLabel: { type: String, default: 'Submit' },
   /** Optional Lucide icon component shown before the submit label. */
-  submitIcon: { type: [Object, Function], default: null },
+  submitIcon: { type: [Object, Function] as PropType<Component | null>, default: null },
   loadingLabel: { type: String, default: 'Saving…' },
   idPrefix: { type: String, default: 'participant' },
   /**
@@ -19,15 +21,18 @@ const props = defineProps({
    * PREFERENCE_FIELDS (wishlist, dislikes, notes): name and email belong to
    * the participant's account.
    */
-  fields: { type: Array, default: () => PARTICIPANT_FIELDS }
+  fields: { type: Array as PropType<readonly ParticipantField[]>, default: () => PARTICIPANT_FIELDS }
 })
 
-const emit = defineEmits(['submit', 'cancel'])
+const emit = defineEmits<{
+  submit: [payload: Partial<ParticipantFormValues>]
+  cancel: []
+}>()
 
-const values = reactive({ ...emptyParticipantForm(), ...props.initialValues })
-const errors = reactive({})
-const touched = reactive({})
-const formRef = ref(null)
+const values = reactive<ParticipantFormValues>({ ...emptyParticipantForm(), ...props.initialValues })
+const errors = reactive<FormErrors<ParticipantField>>({})
+const touched = reactive<Partial<Record<ParticipantField, boolean>>>({})
+const formRef = ref<HTMLFormElement | null>(null)
 const limits = PARTICIPANT_FIELD_LIMITS
 const showIdentity = computed(() => props.fields.includes('fullName'))
 
@@ -36,14 +41,14 @@ watch(
   () => props.serverErrors,
   (serverErrors) => {
     for (const [field, message] of Object.entries(serverErrors || {})) {
-      errors[field] = message
-      touched[field] = true
+      errors[field as ParticipantField] = message
+      touched[field as ParticipantField] = true
     }
     if (Object.keys(serverErrors || {}).length) focusFirstError()
   }
 )
 
-function validateField(field) {
+function validateField(field: ParticipantField) {
   touched[field] = true
   errors[field] = validateParticipantField(field, values[field])
 }
@@ -57,7 +62,7 @@ watch(values, () => {
 
 async function focusFirstError() {
   await nextTick()
-  const firstInvalid = formRef.value?.querySelector('[aria-invalid="true"]')
+  const firstInvalid = formRef.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
   firstInvalid?.focus()
 }
 

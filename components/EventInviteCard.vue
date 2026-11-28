@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Check, Copy, KeyRound, Link } from 'lucide-vue-next'
 
 /**
@@ -14,7 +14,8 @@ const props = defineProps({
 
 const notify = useNotify()
 const origin = ref('')
-const copied = ref('') // 'code' | 'link' | ''
+type CopyKind = 'code' | 'link'
+const copied = ref<CopyKind | ''>('')
 
 const link = computed(() => joinEventUrl(props.joinCode, origin.value))
 
@@ -22,7 +23,7 @@ onMounted(() => {
   origin.value = window.location.origin
 })
 
-async function copy(kind) {
+async function copy(kind: CopyKind) {
   const text = kind === 'code' ? props.joinCode : link.value
   try {
     await navigator.clipboard.writeText(text)
@@ -60,7 +61,7 @@ async function copy(kind) {
 
     <label for="invite-link" class="invite-label"><Link :size="16" /> Or share the invite link</label>
     <div class="invite-row">
-      <input id="invite-link" class="invite-input" :value="link" readonly @focus="$event.target.select()">
+      <input id="invite-link" class="invite-input" :value="link" readonly @focus="($event.target as HTMLInputElement).select()">
       <BaseButton variant="secondary" @click="copy('link')">
         <Check v-if="copied === 'link'" :size="18" />
         <Copy v-else :size="18" />

@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { EventParticipant } from '~~/shared/types/api'
 import { RefreshCw, Search } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer' })
@@ -15,15 +16,15 @@ const notFound = ref(false)
 const loading = ref(true)
 const refreshing = ref(false)
 const errorMessage = ref('')
-const participants = ref([])
+const participants = ref<EventParticipant[]>([])
 const search = ref('')
-const sortBy = ref('oldest')
+const sortBy = ref<'oldest' | 'newest' | 'name'>('oldest')
 
 // Details modal
 const detailsOpen = ref(false)
 const detailsLoading = ref(false)
 const detailsError = ref('')
-const selected = ref(null)
+const selected = ref<EventParticipant | null>(null)
 
 const filtered = computed(() => {
   const term = search.value.trim().toLowerCase()
@@ -51,7 +52,8 @@ async function load({ quiet = false } = {}) {
     eventName.value = eventResult.event.name
     participants.value = result.participants
     if (quiet) notify.success('Participant list refreshed.')
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     if (error.code === 'EVENT_NOT_FOUND') notFound.value = true
     else errorMessage.value = error.message
@@ -61,7 +63,7 @@ async function load({ quiet = false } = {}) {
   }
 }
 
-async function viewDetails(person) {
+async function viewDetails(person: EventParticipant) {
   selected.value = person
   detailsError.value = ''
   detailsOpen.value = true
@@ -70,7 +72,8 @@ async function viewDetails(person) {
     // Always show the latest record from the backend, not the cached list entry.
     const result = await api.organizer.participant(eventId.value, person.id)
     if (selected.value?.id === person.id) selected.value = result.participant
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     detailsError.value = error.status === 404
       ? 'This participant no longer exists. They may have withdrawn.'

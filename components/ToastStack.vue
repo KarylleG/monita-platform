@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Renders toasts from useNotify() in a polite live region.
  * The `festive` tone is a Christmas-themed card (used after signing out).
@@ -11,13 +11,13 @@ const ICONS = { success: CircleCheck, info: Info, error: TriangleAlert }
 
 // Keep the countdown paused while the pointer is over a toast OR focus is
 // inside it; resume only once both have left.
-function onPointerLeave(event, id) {
-  if (!event.currentTarget.contains(document.activeElement)) notify.resume(id)
+function onPointerLeave(event: PointerEvent, id: number) {
+  if (!(event.currentTarget as HTMLElement).contains(document.activeElement)) notify.resume(id)
 }
 
-function onFocusOut(event, id) {
-  const toast = event.currentTarget
-  if (toast.contains(event.relatedTarget) || toast.matches(':hover')) return
+function onFocusOut(event: FocusEvent, id: number) {
+  const toast = event.currentTarget as HTMLElement
+  if (toast.contains(event.relatedTarget as Node | null) || toast.matches(':hover')) return
   notify.resume(id)
 }
 </script>

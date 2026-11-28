@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 /** Dashboard statistic tile: label, prominent value and optional detail. */
 defineProps({
   label: { type: String, required: true },
@@ -6,7 +7,7 @@ defineProps({
   detail: { type: String, default: '' },
   /** A Lucide icon component, e.g. `Users` from lucide-vue-next. */
   icon: { type: [Object, Function], default: null },
-  tone: { type: String, default: 'pink', validator: (value) => ['pink', 'red', 'green', 'gold'].includes(value) }
+  tone: { type: String as PropType<'pink' | 'red' | 'green' | 'gold'>, default: 'pink', validator: (value: string) => ['pink', 'red', 'green', 'gold'].includes(value) }
 })
 </script>
 

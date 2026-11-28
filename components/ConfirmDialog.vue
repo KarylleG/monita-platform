@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 /**
  * Confirmation dialog for consequential actions (draw, reset, withdraw).
  * Emits `confirm`; the parent performs the action and controls `loading`.
@@ -12,11 +13,11 @@ defineProps({
   confirmLabel: { type: String, default: 'Confirm' },
   cancelLabel: { type: String, default: 'Cancel' },
   loadingLabel: { type: String, default: 'Working…' },
-  tone: { type: String, default: 'primary', validator: (value) => ['primary', 'danger'].includes(value) },
+  tone: { type: String as PropType<'primary' | 'danger'>, default: 'primary', validator: (value: string) => ['primary', 'danger'].includes(value) },
   loading: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['confirm', 'cancel'])
+const emit = defineEmits<{ confirm: [], cancel: [] }>()
 
 function cancel() {
   open.value = false

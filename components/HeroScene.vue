@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Decorative Christmas scene for the homepage hero.
  *
@@ -33,12 +33,12 @@ const stars = [
   { top: '84%', left: '62%', size: 10, delay: '0.3s' }
 ]
 
-const rootRef = ref(null)
-const giftRef = ref(null)
+const rootRef = ref<HTMLElement | null>(null)
+const giftRef = ref<HTMLButtonElement | null>(null)
 const greeting = ref('')
 const greetingIndex = ref(-1)
 const wiggling = ref(false)
-let greetingTimer = null
+let greetingTimer: ReturnType<typeof setTimeout> | undefined
 
 useMouseParallax(rootRef)
 

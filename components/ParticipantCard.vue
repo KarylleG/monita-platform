@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /** Compact participant summary for the organizer's participant list. */
 const props = defineProps({
   participant: { type: Object, required: true }

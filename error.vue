@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /** App-wide error page for unknown routes and unexpected page errors. */
 const props = defineProps({
   error: { type: Object, required: true }

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Read-only view of a participant's gift preferences. Text is rendered with
  * interpolation (never v-html), so user content can never inject markup.
@@ -10,9 +10,10 @@ defineProps({
   headingLevel: { type: Number, default: 3 }
 })
 
+import type { Component } from 'vue'
 import { Ban, Gift, NotebookPen } from 'lucide-vue-next'
 
-const sections = [
+const sections: { key: 'wishlist' | 'dislikes' | 'notes', label: string, icon: Component, empty: string }[] = [
   { key: 'wishlist', label: 'Wishlist & gift preferences', icon: Gift, empty: 'No wishlist shared yet.' },
   { key: 'dislikes', label: "Please don't give", icon: Ban, empty: 'Nothing listed.' },
   { key: 'notes', label: 'Additional notes', icon: NotebookPen, empty: 'No additional notes.' }

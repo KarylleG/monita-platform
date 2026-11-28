@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * One-shot festive confetti burst. Purely decorative and fully hidden for
  * users who prefer reduced motion. Pieces use fixed, deterministic values so

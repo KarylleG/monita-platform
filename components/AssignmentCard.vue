@@ -1,4 +1,6 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
+import type { AssignedRecipient } from '~~/shared/types/api'
 import { Lock } from 'lucide-vue-next'
 
 /**
@@ -6,8 +8,8 @@ import { Lock } from 'lucide-vue-next'
  * { fullName, wishlist, dislikes, notes }. Emails are never included.
  */
 defineProps({
-  recipient: { type: Object, required: true },
-  finalizedAt: { type: String, default: '' }
+  recipient: { type: Object as PropType<AssignedRecipient>, required: true },
+  finalizedAt: { type: String as PropType<string | null>, default: '' }
 })
 </script>
 

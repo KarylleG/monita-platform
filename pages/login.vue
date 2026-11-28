@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { LogIn } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'participant-guest' })
@@ -14,7 +14,7 @@ const password = ref('')
 const remember = ref(false)
 const showPassword = ref(false)
 const submitting = ref(false)
-const fieldErrors = ref({})
+const fieldErrors = ref<FormErrors<'email' | 'password'>>({})
 const formError = ref('')
 
 const redirectTo = computed(() => {
@@ -32,7 +32,7 @@ async function signIn() {
   formError.value = ''
 
   // Friendly checks only; the server verifies everything.
-  const errors = {}
+  const errors: FormErrors<'email' | 'password'> = {}
   const emailProblem = validateParticipantField('email', email.value)
   if (emailProblem) errors.email = emailProblem
   if (!password.value) errors.password = 'Please enter your password.'
@@ -45,14 +45,16 @@ async function signIn() {
     password.value = ''
     notify.success(`Welcome back, ${firstName(account.fullName)}!`)
     await router.replace(redirectTo.value)
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     password.value = ''
     if (error.code === 'INVALID_CREDENTIALS') {
       formError.value = 'That email and password combination is not correct.'
     } else if (error.status === 429) {
       formError.value = 'Too many attempts. For your security, sign-in is paused for a few minutes.'
     } else if (error.code === 'VALIDATION_ERROR') {
-      fieldErrors.value = { email: error.details?.email ?? '', password: error.details?.password ?? '' }
+      const details = (error.details ?? {}) as FormErrors<'email' | 'password'>
+      fieldErrors.value = { email: details.email ?? '', password: details.password ?? '' }
     } else {
       formError.value = error.message
     }

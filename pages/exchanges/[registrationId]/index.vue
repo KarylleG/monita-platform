@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { RegistrationView } from '~~/shared/types/api'
 import { ArrowLeft, CalendarDays, Gift, Pencil, RefreshCw } from 'lucide-vue-next'
 
 /**
@@ -19,7 +20,7 @@ const registrationId = computed(() => String(route.params.registrationId))
 const loading = ref(true)
 const loadError = ref('')
 const notFound = ref(false)
-const registration = ref(null) // { id, fullName, email, wishlist, ..., event: { name, namesDrawn, ... } }
+const registration = ref<RegistrationView | null>(null)
 
 useSeoMeta({ title: () => registration.value?.event?.name ?? 'My gift exchange' })
 
@@ -28,7 +29,7 @@ const namesDrawn = computed(() => Boolean(registration.value?.event?.namesDrawn)
 // Editing
 const editing = ref(false)
 const saving = ref(false)
-const editErrors = ref({})
+const editErrors = ref<FormErrors<PreferenceField>>({})
 const editError = ref('')
 
 // Withdrawal
@@ -41,7 +42,8 @@ async function load({ quiet = false } = {}) {
   try {
     registration.value = (await api.participant.registration(registrationId.value)).registration
     if (quiet) notify.success('Gift exchange refreshed.')
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'participant')) return
     if (error.code === 'REGISTRATION_NOT_FOUND') notFound.value = true
     else loadError.value = error.message
@@ -56,11 +58,11 @@ function startEditing() {
   editing.value = true
 }
 
-async function saveChanges(payload) {
+async function saveChanges(payload: Partial<ParticipantFormValues>) {
   if (saving.value) return
   // Send only what changed; the backend rejects empty updates.
   const changes = Object.fromEntries(
-    Object.entries(payload).filter(([field, value]) => value !== (registration.value[field] ?? ''))
+    Object.entries(payload).filter(([field, value]) => value !== (registration.value?.[field as PreferenceField] ?? ''))
   )
   if (Object.keys(changes).length === 0) {
     editing.value = false
@@ -74,8 +76,9 @@ async function saveChanges(payload) {
   try {
     registration.value = (await api.participant.update(registrationId.value, changes)).registration
     editing.value = false
-    notify.success(`Your wishlist for ${registration.value.event.name} has been updated.`)
-  } catch (error) {
+    notify.success(`Your wishlist for ${registration.value.event!.name} has been updated.`)
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'participant')) return
     if (error.code === 'VALIDATION_ERROR') {
       editErrors.value = fieldErrorsFromApi(error.details, PREFERENCE_FIELDS)
@@ -92,12 +95,13 @@ async function withdraw() {
   if (withdrawing.value) return
   withdrawing.value = true
   try {
-    const name = registration.value.event.name
+    const name = registration.value!.event!.name
     await api.participant.withdraw(registrationId.value)
     confirmWithdraw.value = false
     notify.info(`You have left ${name}. Your other gift exchanges are unchanged.`)
     await router.push('/dashboard')
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'participant')) return
     confirmWithdraw.value = false
     notify.error(
@@ -135,7 +139,7 @@ onMounted(load)
       </template>
     </AlertMessage>
 
-    <template v-else-if="registration">
+    <template v-else-if="registration?.event">
       <header class="page-header dash-header">
         <div>
           <span class="eyebrow">My gift exchange</span>

@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { EventSummary, OrganizerAssignments } from '~~/shared/types/api'
 import { ArrowRight, Dices, Gift } from 'lucide-vue-next'
 
 /**
@@ -19,8 +20,8 @@ const eventId = computed(() => String(route.params.eventId))
 const notFound = ref(false)
 const loading = ref(true)
 const errorMessage = ref('')
-const summary = ref(null)
-const draw = ref(null)
+const summary = ref<EventSummary | null>(null)
+const draw = ref<OrganizerAssignments | null>(null)
 
 const showPairs = ref(false)
 const pairSearch = ref('')
@@ -29,7 +30,7 @@ const confirmGenerate = ref(false)
 const generating = ref(false)
 const confirmReset = ref(false)
 const resetting = ref(false)
-const actionError = ref(null)
+const actionError = ref<FormAlert | null>(null)
 
 const finalized = computed(() => Boolean(draw.value?.finalized))
 
@@ -53,7 +54,8 @@ async function load() {
     ])
     summary.value = eventResult.event
     draw.value = drawResult
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     if (error.code === 'EVENT_NOT_FOUND') notFound.value = true
     else errorMessage.value = error.message
@@ -71,10 +73,11 @@ async function generate() {
     confirmGenerate.value = false
     notify.success('Names have been drawn!')
     await router.push(organizerEventPath(eventId.value, '/complete'))
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     confirmGenerate.value = false
-    const messages = {
+    const messages: Record<string, string> = {
       ASSIGNMENTS_ALREADY_FINALIZED: 'Names were already drawn (perhaps in another tab). The page has been refreshed.',
       INSUFFICIENT_PARTICIPANTS: error.message,
       ASSIGNMENT_GENERATION_IN_PROGRESS: 'A draw is already running. Please wait a moment and refresh.'
@@ -96,7 +99,8 @@ async function reset() {
     showPairs.value = false
     notify.success(`Assignments reset. ${result.removedAssignments} pairings removed and registration is open again.`)
     await load()
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     confirmReset.value = false
     actionError.value = {
@@ -161,7 +165,7 @@ onMounted(load)
               </StatusBadge>
             </div>
             <p v-if="finalized" class="muted">
-              {{ draw.assignmentCount }} assignments were generated on {{ formatDateTime(draw.finalizedAt) }}.
+              {{ draw?.assignmentCount }} assignments were generated on {{ formatDateTime(draw?.finalizedAt) }}.
               Registration and withdrawals are closed until you reset.
             </p>
             <p v-else-if="summary.canGenerate" class="muted">

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Check, Circle, UserPlus } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'participant-guest' })
@@ -15,8 +15,8 @@ const showPassword = ref(false)
 const showConfirm = ref(false)
 const submitting = ref(false)
 const attempted = ref(false)
-const fieldErrors = ref({})
-const formError = ref(null)
+const fieldErrors = ref<FormErrors<AccountField>>({})
+const formError = ref<FormAlert | null>(null)
 
 const temporaryStorage = computed(() => !config.public.persistentStorage)
 const checks = computed(() => passwordChecks(form.password))
@@ -57,9 +57,10 @@ async function register() {
     Object.assign(form, emptyAccountForm())
     notify.success(`Welcome, ${firstName(account.fullName)}! Now join your first gift exchange.`, { title: 'Account created' })
     await router.replace(nextStep.value)
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (error.code === 'VALIDATION_ERROR') {
-      fieldErrors.value = fieldErrorsFromApi(error.details, ['fullName', 'email', 'password', 'confirmPassword'])
+      fieldErrors.value = fieldErrorsFromApi<AccountField>(error.details, ['fullName', 'email', 'password', 'confirmPassword'])
       formError.value = { title: 'Please check the highlighted fields', message: 'A few details need fixing before we can create your account.' }
     } else if (error.code === 'EMAIL_ALREADY_REGISTERED') {
       fieldErrors.value = { email: 'An account already uses this email address.' }

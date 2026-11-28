@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { EventParticipant, EventSummary } from '~~/shared/types/api'
 import { CalendarDays, ClipboardList, Dices, Gift, Pencil, RefreshCw, Save, Trash2, Users } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer' })
@@ -14,8 +15,8 @@ const loading = ref(true)
 const refreshing = ref(false)
 const errorMessage = ref('')
 const notFound = ref(false)
-const summary = ref(null) // GET /api/organizer/events/:eventId
-const recent = ref([])
+const summary = ref<EventSummary | null>(null)
+const recent = ref<EventParticipant[]>([])
 
 const confirmDelete = ref(false)
 const deleting = ref(false)
@@ -24,14 +25,16 @@ const deleting = ref(false)
 const editOpen = ref(false)
 const saving = ref(false)
 const editError = ref('')
-const editErrors = ref({})
+const editErrors = ref<FormErrors<'name' | 'description' | 'exchangeDate'>>({})
 const editForm = reactive({ name: '', description: '', exchangeDate: '' })
 
 function openEdit() {
+  const current = summary.value
+  if (!current) return
   Object.assign(editForm, {
-    name: summary.value.name,
-    description: summary.value.description,
-    exchangeDate: summary.value.exchangeDate
+    name: current.name,
+    description: current.description,
+    exchangeDate: current.exchangeDate
   })
   editErrors.value = {}
   editError.value = ''
@@ -39,7 +42,7 @@ function openEdit() {
 }
 
 function validateEdit() {
-  const errors = {}
+  const errors: FormErrors<'name' | 'description' | 'exchangeDate'> = {}
   const name = editForm.name.trim()
   if (!name) errors.name = 'Please give your event a name.'
   else if (name.length < 3) errors.name = 'Event name must be at least 3 characters.'
@@ -62,7 +65,8 @@ async function saveDetails() {
     summary.value = event
     editOpen.value = false
     notify.success(`Event details saved. The code is still ${event.joinCode}.`)
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     if (error.code === 'VALIDATION_ERROR') editErrors.value = fieldErrorsFromApi(error.details)
     else editError.value = error.message
@@ -81,14 +85,14 @@ const progress = computed(() => {
 const nextStep = computed(() => {
   if (!summary.value) return null
   if (summary.value.assignmentsFinalized) {
-    return { tone: 'success', title: 'Names have been drawn', text: 'Participants can now sign in and reveal their Monito or Monita.' }
+    return { tone: 'success' as const, title: 'Names have been drawn', text: 'Participants can now sign in and reveal their Monito or Monita.' }
   }
   if (summary.value.canGenerate) {
-    return { tone: 'info', title: 'Ready for the draw', text: 'Enough people have registered. Run the draw whenever registration should close.' }
+    return { tone: 'info' as const, title: 'Ready for the draw', text: 'Enough people have registered. Run the draw whenever registration should close.' }
   }
   const missing = summary.value.minimumRequired - summary.value.participantCount
   return {
-    tone: 'warning',
+    tone: 'warning' as const,
     title: 'Waiting for more participants',
     text: `${missing} more ${missing === 1 ? 'participant is' : 'participants are'} needed before names can be drawn.`
   }
@@ -106,7 +110,8 @@ async function load({ quiet = false } = {}) {
     summary.value = eventResult.event
     recent.value = [...listResult.participants].reverse().slice(0, 5)
     if (quiet) notify.success('Event refreshed.')
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     if (error.code === 'EVENT_NOT_FOUND') notFound.value = true
     else errorMessage.value = error.message
@@ -122,9 +127,10 @@ async function deleteEvent() {
   try {
     await api.organizer.deleteEvent(eventId.value)
     confirmDelete.value = false
-    notify.success(`"${summary.value.name}" was deleted.`)
+    notify.success(`"${summary.value?.name}" was deleted.`)
     await router.replace('/organizer')
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     confirmDelete.value = false
     errorMessage.value = error.message
@@ -216,7 +222,7 @@ onMounted(load)
         <BaseCard padding="md">
           <template #header>
             <h2 class="card-title">Draw readiness</h2>
-            <StatusBadge :tone="nextStep.tone === 'warning' ? 'warning' : 'success'">
+            <StatusBadge :tone="nextStep?.tone === 'warning' ? 'warning' : 'success'">
               {{ summary.assignmentsFinalized ? 'Finalized' : summary.canGenerate ? 'Ready' : 'Not ready' }}
             </StatusBadge>
           </template>
@@ -234,7 +240,7 @@ onMounted(load)
             {{ summary.participantCount }} of {{ summary.minimumRequired }} minimum participants registered
           </p>
 
-          <AlertMessage :tone="nextStep.tone" :title="nextStep.title">{{ nextStep.text }}</AlertMessage>
+          <AlertMessage :tone="nextStep?.tone" :title="nextStep?.title">{{ nextStep?.text }}</AlertMessage>
 
           <template #footer>
             <BaseButton :to="organizerEventPath(eventId, '/assignments')">Manage assignments</BaseButton>

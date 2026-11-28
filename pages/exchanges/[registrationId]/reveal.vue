@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { GiverAssignment } from '~~/shared/types/api'
 import { Sparkle, Sparkles } from 'lucide-vue-next'
 
 /**
@@ -18,13 +19,13 @@ const registrationId = computed(() => String(route.params.registrationId))
 const exchangePath = computed(() => `/exchanges/${registrationId.value}`)
 
 // 'loading' | 'pending' | 'ready' | 'error'
-const state = ref('loading')
-const assignment = ref(null)
+const state = ref<'loading' | 'pending' | 'ready' | 'error'>('loading')
+const assignment = ref<GiverAssignment | null>(null)
 const errorMessage = ref('')
 const unwrapped = ref(false)
 const unwrapping = ref(false)
-const revealedRef = ref(null)
-let unwrapTimer = null
+const revealedRef = ref<HTMLElement | null>(null)
+let unwrapTimer: ReturnType<typeof setTimeout> | undefined
 
 const UNWRAP_DURATION_MS = 900
 
@@ -34,7 +35,8 @@ async function load() {
   try {
     assignment.value = await api.participant.assignment(registrationId.value)
     state.value = 'ready'
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'participant')) return
     if (error.code === 'REGISTRATION_NOT_FOUND') {
       errorMessage.value = 'This gift exchange is not in your account.'
@@ -53,7 +55,7 @@ async function finishUnwrap() {
   unwrapped.value = true
   await nextTick()
   // Move focus to the recipient's name so keyboard and screen reader users land on the reveal.
-  revealedRef.value?.querySelector('#recipient-name')?.focus()
+  revealedRef.value?.querySelector<HTMLElement>('#recipient-name')?.focus()
 }
 
 function unwrap() {
@@ -122,7 +124,7 @@ onBeforeUnmount(() => clearTimeout(unwrapTimer))
         </button>
       </section>
 
-      <section v-else ref="revealedRef" class="revealed">
+      <section v-else-if="assignment" ref="revealedRef" class="revealed">
         <ConfettiBurst />
         <AssignmentCard :recipient="assignment.recipient" :finalized-at="assignment.finalizedAt" />
         <div class="center-actions">

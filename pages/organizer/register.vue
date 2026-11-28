@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Check, Circle, UserPlus } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer-guest' })
@@ -13,8 +13,8 @@ const form = reactive(emptyOrganizerForm())
 const showPassword = ref(false)
 const submitting = ref(false)
 const attempted = ref(false)
-const fieldErrors = ref({})
-const formError = ref(null)
+const fieldErrors = ref<FormErrors<AccountField>>({})
+const formError = ref<FormAlert | null>(null)
 
 const temporaryStorage = computed(() => !config.public.persistentStorage)
 const checks = computed(() => passwordChecks(form.password))
@@ -45,9 +45,10 @@ async function register() {
     Object.assign(form, emptyOrganizerForm())
     notify.success(`Welcome, ${firstName(organizer.fullName)}! Create your first gift exchange.`, { title: 'Account created' })
     await router.replace('/organizer')
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (error.code === 'VALIDATION_ERROR') {
-      fieldErrors.value = fieldErrorsFromApi(error.details)
+      fieldErrors.value = fieldErrorsFromApi<AccountField>(error.details, ['fullName', 'email'])
       formError.value = { title: 'Please check the highlighted fields', message: 'A few details need fixing before we can create your account.' }
     } else if (error.code === 'EMAIL_ALREADY_REGISTERED') {
       fieldErrors.value = { email: 'An organizer account already uses this email address.' }

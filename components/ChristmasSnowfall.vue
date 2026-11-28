@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Gently falling snow drawn on a canvas that fills its positioned parent.
  *
@@ -25,15 +25,32 @@ const props = defineProps({
   crystalShare: { type: Number, default: 0.35 }
 })
 
-const canvasRef = ref(null)
+interface Flake {
+  x: number
+  y: number
+  radius: number
+  /** Drawn as a six-armed crystal instead of a soft dot. */
+  crystal: boolean
+  /** Pixels per second. */
+  speed: number
+  drift: number
+  phase: number
+  swaySpeed: number
+  swayWidth: number
+  rotation: number
+  spin: number
+  opacity: number
+}
+
+const canvasRef = ref<HTMLCanvasElement | null>(null)
 const reducedMotion = usePrefersReducedMotion()
 
 const CRYSTAL_MIN_RADIUS = 3.6
 
-let context = null
-let dotSprite = null
-let crystalSprite = null
-let flakes = []
+let context: CanvasRenderingContext2D | null = null
+let dotSprite: HTMLCanvasElement | null = null
+let crystalSprite: HTMLCanvasElement | null = null
+let flakes: Flake[] = []
 let width = 0
 let height = 0
 let frameId = 0
@@ -41,12 +58,12 @@ let lastTime = 0
 let onScreen = true
 let wind = 0
 let targetWind = 0
-let resizeObserver = null
-let visibilityObserver = null
+let resizeObserver: ResizeObserver | null = null
+let visibilityObserver: IntersectionObserver | null = null
 
-const random = (min, max) => min + Math.random() * (max - min)
+const random = (min: number, max: number): number => min + Math.random() * (max - min)
 
-function createCanvas(size) {
+function createCanvas(size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
@@ -54,10 +71,10 @@ function createCanvas(size) {
 }
 
 /** Soft white dot with a faint pink halo, drawn once and reused for every flake. */
-function createDotSprite() {
+function createDotSprite(): HTMLCanvasElement {
   const size = 32
   const canvas = createCanvas(size)
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas.getContext('2d')!
   const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
   gradient.addColorStop(0, 'rgba(255, 255, 255, 1)')
   gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.95)')
@@ -69,10 +86,10 @@ function createDotSprite() {
 }
 
 /** Six-armed snow crystal: white strokes with a soft pink outline. */
-function createCrystalSprite() {
+function createCrystalSprite(): HTMLCanvasElement {
   const size = 48
   const canvas = createCanvas(size)
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas.getContext('2d')!
   const centre = size / 2
   const arm = size * 0.4
   ctx.translate(centre, centre)
@@ -103,7 +120,7 @@ function createCrystalSprite() {
   return canvas
 }
 
-function createFlake(anywhere) {
+function createFlake(anywhere: boolean): Flake {
   // Squaring the random value favours small flakes, with a few larger ones.
   const radius = 1.5 + Math.random() ** 2 * 4
   const crystal = radius >= CRYSTAL_MIN_RADIUS && Math.random() < props.crystalShare
@@ -124,12 +141,12 @@ function createFlake(anywhere) {
   }
 }
 
-function targetCount() {
+function targetCount(): number {
   const cap = window.innerWidth < 640 ? Math.min(props.smallScreenMax, props.maxFlakes) : props.maxFlakes
   return Math.min(cap, Math.round((width * height) / 100000 * props.density))
 }
 
-function resize() {
+function resize(): void {
   const canvas = canvasRef.value
   if (!canvas || !context) return
   const rect = canvas.getBoundingClientRect()
@@ -149,11 +166,12 @@ function resize() {
 }
 
 /** Where a flake is actually drawn this frame (its x includes the sway). */
-function drawnX(flake) {
+function drawnX(flake: Flake): number {
   return flake.x + Math.sin(flake.phase) * flake.swayWidth
 }
 
-function draw() {
+function draw(): void {
+  if (!context || !dotSprite || !crystalSprite) return
   context.clearRect(0, 0, width, height)
   for (const flake of flakes) {
     const x = drawnX(flake)
@@ -173,7 +191,7 @@ function draw() {
   context.globalAlpha = 1
 }
 
-function step(time) {
+function step(time: number): void {
   // Clamp the time step so a long pause (e.g. a background tab) does not make flakes jump.
   const delta = Math.min((time - (lastTime || time)) / 1000, 0.05)
   lastTime = time
@@ -194,24 +212,24 @@ function step(time) {
   frameId = requestAnimationFrame(step)
 }
 
-function start() {
+function start(): void {
   if (frameId || reducedMotion.value || !onScreen || document.hidden || !context) return
   lastTime = 0
   frameId = requestAnimationFrame(step)
 }
 
-function stop() {
+function stop(): void {
   if (frameId) cancelAnimationFrame(frameId)
   frameId = 0
 }
 
-function onVisibilityChange() {
+function onVisibilityChange(): void {
   if (document.hidden) stop()
   else start()
 }
 
 // A breeze that follows the mouse, at most a few pixels per second.
-function onPointerMove(event) {
+function onPointerMove(event: PointerEvent): void {
   if (event.pointerType !== 'mouse' || !width) return
   targetWind = (event.clientX / window.innerWidth - 0.5) * 30
 }
@@ -221,13 +239,13 @@ function onPointerMove(event) {
  * close enough, and sends it back to the top. Returns the flake's viewport
  * position so the caller can show a sparkle there, or null.
  */
-function popAt(clientX, clientY) {
+function popAt(clientX: number, clientY: number): { x: number, y: number } | null {
   const canvas = canvasRef.value
   if (!canvas || !context || !flakes.length) return null
   const rect = canvas.getBoundingClientRect()
   const x = clientX - rect.left
   const y = clientY - rect.top
-  let best = null
+  let best: Flake | null = null
   let bestDistance = Infinity
   for (const flake of flakes) {
     const distance = Math.hypot(drawnX(flake) - x, flake.y - y)
@@ -265,14 +283,14 @@ onMounted(() => {
   resize()
 
   resizeObserver = new ResizeObserver(resize)
-  resizeObserver.observe(canvas)
+  resizeObserver.observe(canvas!)
 
   visibilityObserver = new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting
+    onScreen = Boolean(entry?.isIntersecting)
     if (onScreen) start()
     else stop()
   })
-  visibilityObserver.observe(canvas)
+  visibilityObserver.observe(canvas!)
 
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('pointermove', onPointerMove, { passive: true })

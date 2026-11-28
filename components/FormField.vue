@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Labelled text input or textarea with required indicator, hint, character
  * counter and an accessible error message (linked via aria-describedby).

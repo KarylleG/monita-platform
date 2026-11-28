@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { LogIn } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer-guest' })
@@ -13,8 +13,8 @@ const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const submitting = ref(false)
-const fieldErrors = ref({})
-const formError = ref(null)
+const fieldErrors = ref<FormErrors<'email' | 'password'>>({})
+const formError = ref<FormAlert | null>(null)
 
 const redirectTo = computed(() => {
   const target = safeRedirect(route.query.redirect, '/organizer')
@@ -23,7 +23,7 @@ const redirectTo = computed(() => {
 const expired = computed(() => route.query.reason === 'expired')
 
 function validate() {
-  const errors = {}
+  const errors: FormErrors<'email' | 'password'> = {}
   const emailProblem = validateParticipantField('email', email.value)
   if (emailProblem) errors.email = emailProblem
   if (!password.value) errors.password = 'Please enter your password.'
@@ -31,7 +31,7 @@ function validate() {
   return Object.keys(errors).length === 0
 }
 
-function minutesFrom(seconds) {
+function minutesFrom(seconds: unknown): string {
   const minutes = Math.max(1, Math.ceil(Number(seconds || 60) / 60))
   return `${minutes} minute${minutes === 1 ? '' : 's'}`
 }
@@ -47,17 +47,18 @@ async function signIn() {
     password.value = ''
     notify.success(`Welcome back, ${firstName(organizer.fullName)}!`)
     await router.replace(redirectTo.value)
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     password.value = ''
     if (error.code === 'INVALID_CREDENTIALS') {
       formError.value = { title: 'Sign in failed', message: 'That email and password combination is not correct.' }
     } else if (error.status === 429) {
       formError.value = {
         title: 'Too many attempts',
-        message: `For your security, sign-in is paused. Please try again in ${minutesFrom(error.details?.retryAfterSeconds)}.`
+        message: `For your security, sign-in is paused. Please try again in ${minutesFrom((error.details as { retryAfterSeconds?: number } | null)?.retryAfterSeconds)}.`
       }
     } else if (error.code === 'VALIDATION_ERROR') {
-      fieldErrors.value = fieldErrorsFromApi(error.details)
+      fieldErrors.value = fieldErrorsFromApi<'email' | 'password'>(error.details, ['email'])
     } else {
       formError.value = { title: 'Sign in failed', message: error.message }
     }

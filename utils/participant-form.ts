@@ -86,6 +86,16 @@ export function toParticipantPayload<F extends ParticipantField>(
   return Object.fromEntries(fields.map((field) => [field, String(values[field] ?? '').trim()])) as Record<F, string>
 }
 
+/** A message shown above a form. */
+export interface FormAlert {
+  title: string
+  message: string
+  /** Offer a sign-in link (the email already has an account). */
+  signIn?: boolean
+  /** Id of the registration the account already has for this event. */
+  existing?: string | null
+}
+
 /**
  * Maps a backend VALIDATION_ERROR `details` object onto form fields.
  * Keys that are not fields of this form are ignored.

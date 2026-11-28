@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 import { X } from 'lucide-vue-next'
 
 /**
@@ -11,20 +12,20 @@ const open = defineModel('open', { type: Boolean, default: false })
 
 const props = defineProps({
   title: { type: String, required: true },
-  size: { type: String, default: 'md', validator: (value) => ['sm', 'md', 'lg'].includes(value) },
+  size: { type: String as PropType<'sm' | 'md' | 'lg'>, default: 'md', validator: (value: string) => ['sm', 'md', 'lg'].includes(value) },
   persistent: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits<{ close: [] }>()
 
-const dialogRef = ref(null)
+const dialogRef = ref<HTMLElement | null>(null)
 const titleId = `modal-title-${useId()}`
-let previouslyFocused = null
+let previouslyFocused: HTMLElement | null = null
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-function focusables() {
-  return dialogRef.value ? [...dialogRef.value.querySelectorAll(FOCUSABLE)] : []
+function focusables(): HTMLElement[] {
+  return dialogRef.value ? [...dialogRef.value.querySelectorAll<HTMLElement>(FOCUSABLE)] : []
 }
 
 function close() {
@@ -33,7 +34,7 @@ function close() {
   emit('close')
 }
 
-function onKeydown(event) {
+function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     event.stopPropagation()
     close()
@@ -46,8 +47,8 @@ function onKeydown(event) {
     dialogRef.value?.focus()
     return
   }
-  const first = items[0]
-  const last = items[items.length - 1]
+  const first = items[0]!
+  const last = items[items.length - 1]!
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault()
     last.focus()
@@ -60,10 +61,10 @@ function onKeydown(event) {
 watch(open, async (isOpen) => {
   if (import.meta.server) return
   if (isOpen) {
-    previouslyFocused = document.activeElement
+    previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     document.body.style.overflow = 'hidden'
     await nextTick()
-    const target = dialogRef.value?.querySelector('[autofocus]') || focusables()[0] || dialogRef.value
+    const target = dialogRef.value?.querySelector<HTMLElement>('[autofocus]') || focusables()[0] || dialogRef.value
     target?.focus()
   } else {
     document.body.style.overflow = ''

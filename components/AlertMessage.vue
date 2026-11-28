@@ -1,13 +1,14 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 /**
  * Inline message box. Errors use role="alert" so they are announced
  * immediately; other tones use role="status".
  */
 const props = defineProps({
   tone: {
-    type: String,
+    type: String as PropType<'info' | 'success' | 'warning' | 'error'>,
     default: 'info',
-    validator: (value) => ['info', 'success', 'warning', 'error'].includes(value)
+    validator: (value: string) => ['info', 'success', 'warning', 'error'].includes(value)
   },
   title: { type: String, default: '' }
 })

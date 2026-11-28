@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /** Section tabs shared by the pages of one organizer event. */
 import { ArrowLeft, Gift, LayoutDashboard, Users } from 'lucide-vue-next'
 

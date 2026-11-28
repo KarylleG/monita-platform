@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { PublicEventPreview } from '~~/shared/types/api'
 import { CalendarDays, Gift, Search } from 'lucide-vue-next'
 
 /**
@@ -24,14 +25,14 @@ const code = computed(() => {
 })
 const codeInput = ref('')
 const codeError = ref('')
-const eventState = ref('idle') // idle | loading | ready | not-found | error
-const preview = ref(null) // { name, description, exchangeDate, registrationOpen }
+const eventState = ref<'idle' | 'loading' | 'ready' | 'not-found' | 'error'>('idle')
+const preview = ref<PublicEventPreview | null>(null)
 const previewError = ref('')
 const previewStatus = ref(0)
 
 const submitting = ref(false)
-const serverErrors = ref({})
-const formError = ref(null)
+const serverErrors = ref<FormErrors<PreferenceField>>({})
+const formError = ref<FormAlert | null>(null)
 
 const firstNameOfAccount = computed(() => (auth.participantAccount.value ? firstName(auth.participantAccount.value.fullName) : ''))
 
@@ -47,7 +48,8 @@ async function loadPreview() {
   try {
     preview.value = (await api.events.byCode(code.value)).event
     eventState.value = 'ready'
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     preview.value = null
     codeInput.value = code.value
     if (error.code === 'EVENT_NOT_FOUND') {
@@ -70,7 +72,7 @@ async function findEvent() {
   await router.replace({ query: { code: value } })
 }
 
-async function join(payload) {
+async function join(payload: Partial<ParticipantFormValues>) {
   if (submitting.value) return
   submitting.value = true
   formError.value = null
@@ -78,9 +80,10 @@ async function join(payload) {
 
   try {
     const { registration } = await api.participant.join({ ...payload, eventCode: code.value })
-    notify.success(`You joined ${registration.event.name}!`, { title: 'Welcome to the exchange' })
+    notify.success(`You joined ${registration.event!.name}!`, { title: 'Welcome to the exchange' })
     await router.push(`/exchanges/${registration.id}`)
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'participant')) return
     if (error.code === 'VALIDATION_ERROR') {
       serverErrors.value = fieldErrorsFromApi(error.details, PREFERENCE_FIELDS)
@@ -89,7 +92,7 @@ async function join(payload) {
       formError.value = {
         title: 'You already joined this exchange',
         message: 'Your account is already registered for this gift exchange.',
-        existing: error.details?.registrationId ?? null
+        existing: (error.details as { registrationId?: string | null } | null)?.registrationId ?? null
       }
     } else if (error.code === 'REGISTRATION_CLOSED') {
       formError.value = { title: 'Registration is closed', message: 'Names have already been drawn for this exchange. Please ask the organizer if you would like to join.' }
@@ -161,7 +164,7 @@ onMounted(loadPreview)
           </form>
         </template>
 
-        <template v-else-if="eventState === 'ready' && !preview.registrationOpen">
+        <template v-else-if="eventState === 'ready' && preview && !preview.registrationOpen">
           <h2 class="card-title">Registration is closed</h2>
           <AlertMessage tone="info" title="Names have already been drawn">
             The organizer has already drawn names for {{ preview.name }}. Please ask them if you would still like to join.

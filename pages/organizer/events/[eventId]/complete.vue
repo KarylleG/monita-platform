@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { OrganizerAssignments } from '~~/shared/types/api'
 import { TreePine } from 'lucide-vue-next'
 
 /**
@@ -17,7 +18,7 @@ const eventId = computed(() => String(route.params.eventId))
 const notFound = ref(false)
 const loading = ref(true)
 const errorMessage = ref('')
-const draw = ref(null)
+const draw = ref<OrganizerAssignments | null>(null)
 const signInUrl = ref('/login')
 
 const steps = [
@@ -32,7 +33,8 @@ async function load() {
   errorMessage.value = ''
   try {
     draw.value = await api.organizer.assignments(eventId.value)
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
     if (error.code === 'EVENT_NOT_FOUND') notFound.value = true
     else errorMessage.value = error.message
@@ -126,7 +128,7 @@ onMounted(() => {
           </template>
           <p class="muted">Share the sign-in link with your participants so they can reveal their assignment.</p>
           <label for="share-link" class="share-label">Participant sign-in link</label>
-          <input id="share-link" class="share-input" :value="signInUrl" readonly @focus="$event.target.select()">
+          <input id="share-link" class="share-input" :value="signInUrl" readonly @focus="($event.target as HTMLInputElement).select()">
           <div class="share-actions">
             <BaseButton @click="copyLink">Copy link</BaseButton>
             <BaseButton :to="organizerEventPath(eventId)" variant="secondary">Back to overview</BaseButton>

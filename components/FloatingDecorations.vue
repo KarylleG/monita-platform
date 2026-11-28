@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 /**
  * Small floating Christmas decorations (snowflakes, stars, ornaments, tiny
  * sparkles) scattered around a section. Place it inside a positioned section
@@ -11,11 +12,30 @@
  */
 const props = defineProps({
   /** Which preset layout to use. */
-  preset: { type: String, required: true, validator: (value) => ['steps', 'cta'].includes(value) }
+  preset: { type: String as PropType<'steps' | 'cta'>, required: true, validator: (value: string) => ['steps', 'cta'].includes(value) }
 })
 
+type DecorationPreset = 'steps' | 'cta'
+
+interface Decoration {
+  kind: 'snowflake' | 'star' | 'ornament' | 'sparkle' | 'gift'
+  /** Pixels. */
+  size: number
+  top?: string
+  bottom?: string
+  left?: string
+  right?: string
+  /** Parallax shift in pixels at full mouse offset. */
+  depth: number
+  motion: 'float' | 'sway' | 'spin'
+  /** Animation delay in seconds. */
+  delay: number
+  /** Also shown on narrow screens. */
+  small?: boolean
+}
+
 // Positions are fixed so server and client render the same markup.
-const PRESETS = {
+const PRESETS: Record<DecorationPreset, Decoration[]> = {
   steps: [
     { kind: 'snowflake', size: 34, top: '2%', left: '3%', depth: 16, motion: 'spin', delay: 0 },
     { kind: 'star', size: 16, top: '16%', left: '15%', depth: 22, motion: 'float', delay: 0.8, small: true },
@@ -34,7 +54,7 @@ const PRESETS = {
 
 const items = computed(() => PRESETS[props.preset])
 
-const rootRef = ref(null)
+const rootRef = ref<HTMLElement | null>(null)
 useMouseParallax(rootRef)
 </script>
 

@@ -1,13 +1,14 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 /**
  * Hand-drawn style Christmas illustrations as inline SVG.
  * Decorative by default; pass `label` to expose it as an image.
  */
 defineProps({
   name: {
-    type: String,
+    type: String as PropType<'gift' | 'tree' | 'ornament' | 'snowflake' | 'stocking'>,
     required: true,
-    validator: (value) => ['gift', 'tree', 'ornament', 'snowflake', 'stocking'].includes(value)
+    validator: (value: string) => ['gift', 'tree', 'ornament', 'snowflake', 'stocking'].includes(value)
   },
   size: { type: [Number, String], default: 120 },
   label: { type: String, default: '' },

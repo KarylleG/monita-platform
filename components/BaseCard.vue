@@ -1,8 +1,9 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 /** Rounded white card with an optional festive ribbon accent. */
 defineProps({
   as: { type: String, default: 'section' },
-  padding: { type: String, default: 'md', validator: (value) => ['sm', 'md', 'lg'].includes(value) },
+  padding: { type: String as PropType<'sm' | 'md' | 'lg'>, default: 'md', validator: (value: string) => ['sm', 'md', 'lg'].includes(value) },
   ribbon: { type: Boolean, default: false }
 })
 </script>

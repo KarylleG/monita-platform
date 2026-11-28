@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { CalendarPlus, CircleHelp, KeyRound, LogIn, TreePine, UserPlus } from 'lucide-vue-next'
 
 const year = new Date().getFullYear()

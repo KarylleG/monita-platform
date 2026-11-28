@@ -1,18 +1,20 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 /**
  * Button or link styled as a button.
  * Pass `to` for internal navigation; otherwise a native <button> is rendered.
  * While `loading` is true the button is disabled and announces it is busy.
  */
 const props = defineProps({
-  to: { type: [String, Object], default: null },
-  type: { type: String, default: 'button' },
+  to: { type: [String, Object] as PropType<RouteLocationRaw | null>, default: null },
+  type: { type: String as PropType<'button' | 'submit' | 'reset'>, default: 'button' },
   variant: {
-    type: String,
+    type: String as PropType<'primary' | 'secondary' | 'ghost' | 'danger' | 'success'>,
     default: 'primary',
-    validator: (value) => ['primary', 'secondary', 'ghost', 'danger', 'success'].includes(value)
+    validator: (value: string) => ['primary', 'secondary', 'ghost', 'danger', 'success'].includes(value)
   },
-  size: { type: String, default: 'md', validator: (value) => ['sm', 'md', 'lg'].includes(value) },
+  size: { type: String as PropType<'sm' | 'md' | 'lg'>, default: 'md', validator: (value: string) => ['sm', 'md', 'lg'].includes(value) },
   block: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },

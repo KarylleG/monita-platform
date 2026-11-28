@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Draws the sparkle bursts requested through useSparkles(). Fixed over the
  * viewport, below the navbar and notifications, and never takes the pointer.

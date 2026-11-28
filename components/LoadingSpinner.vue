@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
 /**
  * Candy-cane style spinner. With a `label` it is announced to screen
  * readers as a status; with `decorative` it is hidden from them.
  */
 defineProps({
-  size: { type: String, default: 'md', validator: (value) => ['sm', 'md', 'lg'].includes(value) },
+  size: { type: String as PropType<'sm' | 'md' | 'lg'>, default: 'md', validator: (value: string) => ['sm', 'md', 'lg'].includes(value) },
   label: { type: String, default: '' },
   decorative: { type: Boolean, default: false }
 })

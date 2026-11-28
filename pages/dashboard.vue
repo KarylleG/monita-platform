@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import type { RegistrationView } from '~~/shared/types/api'
 import { CalendarDays, Eye, Gift, Hand, Plus, RefreshCw, Search } from 'lucide-vue-next'
 
 /**
@@ -17,7 +18,7 @@ const config = useRuntimeConfig()
 const loading = ref(true)
 const refreshing = ref(false)
 const loadError = ref('')
-const registrations = ref([])
+const registrations = ref<RegistrationView[]>([])
 
 const codeInput = ref('')
 const codeError = ref('')
@@ -25,13 +26,13 @@ const codeError = ref('')
 const greetingName = computed(() => (auth.participantAccount.value ? firstName(auth.participantAccount.value.fullName) : ''))
 const temporaryStorage = computed(() => !config.public.persistentStorage)
 
-function eventStatus(registration) {
+function eventStatus(registration: RegistrationView) {
   return registration.event?.namesDrawn
-    ? { tone: 'success', label: 'Names drawn' }
-    : { tone: 'warning', label: 'Waiting for the draw' }
+    ? { tone: 'success', label: 'Names drawn' } as const
+    : { tone: 'warning', label: 'Waiting for the draw' } as const
 }
 
-function registrationStatus(registration) {
+function registrationStatus(registration: RegistrationView): string {
   return registration.event?.namesDrawn ? 'Your Monito/Monita is ready' : 'Registered'
 }
 
@@ -42,7 +43,8 @@ async function load({ quiet = false } = {}) {
   try {
     registrations.value = (await api.participant.registrations()).registrations
     if (quiet) notify.success('Gift exchanges refreshed.')
-  } catch (error) {
+  } catch (caught) {
+    const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'participant')) return
     loadError.value = error.message
   } finally {
