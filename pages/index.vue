@@ -172,6 +172,9 @@ function onHomeClick(event: MouseEvent) {
 .home {
   position: relative;
   isolation: isolate;
+  /* Spinning and drifting decorations near the edges must not widen the page.
+     clip (unlike hidden) creates no scroll container, so the sticky snow works. */
+  overflow-x: clip;
 }
 
 .snow-layer {
