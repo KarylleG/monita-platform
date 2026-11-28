@@ -1,0 +1,30 @@
+meta {
+  name: 11 Reject an invalid rename
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+body:json {
+  {
+    "name": "x"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("explains the name problem", function () {
+    expect(res.body.data.details.name).to.match(/at least 3/);
+  });
+}

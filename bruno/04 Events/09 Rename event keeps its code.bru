@@ -1,0 +1,41 @@
+meta {
+  name: 09 Rename event keeps its code
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+body:json {
+  {
+    "name": "Santos Noche Buena {{runId}}",
+    "description": "Budget 500 pesos, wrap it nicely"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) bru.setVar("eventName", res.body.event.name);
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("changes the display name and note", function () {
+    expect(res.body.event.name).to.equal("Santos Noche Buena " + bru.getVar("runId"));
+    expect(res.body.event.description).to.equal("Budget 500 pesos, wrap it nicely");
+  });
+  test("keeps the access code, id and date", function () {
+    expect(res.body.event.joinCode).to.equal(bru.getVar("eventCode"));
+    expect(res.body.event.id).to.equal(bru.getVar("eventId"));
+    expect(res.body.event.exchangeDate).to.equal("2026-12-19");
+  });
+}

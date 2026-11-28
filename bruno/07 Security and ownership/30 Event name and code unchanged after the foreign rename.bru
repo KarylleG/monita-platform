@@ -1,0 +1,25 @@
+meta {
+  name: 30 Event name and code unchanged after the foreign rename
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("still has the owner's name and the original code", function () {
+    expect(res.body.event.name).to.equal(bru.getVar("eventName"));
+    expect(res.body.event.joinCode).to.equal(bru.getVar("eventCode"));
+  });
+}

@@ -34,12 +34,17 @@ tests {
   test("responds 201 Created", function () {
     expect(res.status).to.equal(201);
   });
-  test("returns the event with a server-generated join code", function () {
+  test("returns the event with a server-generated access code", function () {
     const e = res.body.event;
     expect(e.id).to.be.a("string");
     expect(e.name).to.equal("Office Party " + bru.getVar("runId"));
     expect(e.exchangeDate).to.equal("2026-12-19");
-    expect(e.joinCode).to.match(/^[A-HJ-NP-Z2-9]{10}$/);
+  });
+  test("uses the memorable WORD-4DIGITS format", function () {
+    expect(res.body.event.joinCode).to.match(/^[A-Z]{3,8}-[0-9]{4}$/);
+  });
+  test("does not derive the code from the event name", function () {
+    expect(res.body.event.joinCode).to.not.include("OFFICE");
   });
   test("starts empty and open", function () {
     expect(res.body.event.participantCount).to.equal(0);
@@ -49,4 +54,8 @@ tests {
   test("does not echo the owner id", function () {
     expect(res.body.event).to.not.have.property("organizerId");
   });
+}
+
+docs {
+  Codes look like MERRY-4821: a word from a fixed festive list plus four random digits. The server checks existing events before saving and redraws on a collision. Storage: TEMPORARY in-memory adapter. Passes today; data is gone after a server restart.
 }

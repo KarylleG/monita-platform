@@ -1,5 +1,5 @@
 meta {
-  name: 06 Same email may join another event
+  name: 06 Same email may join another event with a loosely typed code
   type: http
   seq: 6
 }
@@ -12,10 +12,15 @@ post {
 
 body:json {
   {
-    "eventCode": "{{otherEventCode}}",
+    "eventCode": "{{otherEventCodeLoose}}",
     "fullName": "Ana Cruz",
     "email": "ana.{{runId}}@example.com"
   }
+}
+
+script:pre-request {
+  // The code as someone might type it: lower case, a space instead of the hyphen, extra spaces.
+  bru.setVar("otherEventCodeLoose", "  " + bru.getVar("otherEventCode").replace("-", " ").toLowerCase() + " ");
 }
 
 script:post-response {
@@ -26,10 +31,10 @@ script:post-response {
 }
 
 tests {
-  test("responds 201 because emails are unique per event", function () {
+  test("responds 201 because emails are unique per event and codes are normalised", function () {
     expect(res.status).to.equal(201);
   });
-  test("creates a separate registration", function () {
+  test("creates a separate registration in the other event", function () {
     expect(res.body.participant.id).to.not.equal(bru.getVar("anaId"));
     expect(res.body.participant.eventId).to.equal(bru.getVar("otherEventId"));
   });

@@ -1,0 +1,32 @@
+meta {
+  name: 10 Reject changing the event code
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/organizer/events/{{eventId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{orgACookie}}
+}
+
+body:json {
+  {
+    "joinCode": "MERRY-0000",
+    "organizerId": "someone-else"
+  }
+}
+
+tests {
+  test("responds 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("the code and owner are not editable fields", function () {
+    expect(res.body.data.details.joinCode).to.equal("Unknown field");
+    expect(res.body.data.details.organizerId).to.equal("Unknown field");
+  });
+}

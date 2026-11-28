@@ -1,0 +1,26 @@
+meta {
+  name: 07 Event code ignores case, spaces and the hyphen
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/events/{{eventCodeLoose}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  // " merry 4821 " as a participant might type it.
+  const c = bru.getVar("eventCode");
+  bru.setVar("eventCodeLoose", encodeURIComponent(" " + c.replace("-", " ").toLowerCase() + " "));
+}
+
+tests {
+  test("responds 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("finds the same event", function () {
+    expect(res.body.event.name).to.equal(bru.getVar("eventName"));
+  });
+}

@@ -12,7 +12,7 @@ post {
 
 body:json {
   {
-    "eventCode": "ZZZZZZZZZZ",
+    "eventCode": "NOTAWORD-1234",
     "fullName": "Lost Person",
     "email": "lost.{{runId}}@example.com"
   }
@@ -24,5 +24,9 @@ tests {
   });
   test("reports EVENT_NOT_FOUND", function () {
     expect(res.body.data.code).to.equal("EVENT_NOT_FOUND");
+  });
+  test("reveals nothing about events or organizers", function () {
+    expect(res.body).to.not.have.property("event");
+    expect(JSON.stringify(res.body)).to.not.include("organizer");
   });
 }
