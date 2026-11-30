@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 12 104 104">
+  <!-- The gift logo from components/FestiveIllustration.vue, cropped for the browser tab. -->
+  <ellipse cx="60" cy="108" rx="40" ry="6" fill="#f6c9d5" opacity="0.6" />
+  <rect x="20" y="50" width="80" height="56" rx="10" fill="#ffd0dc" />
+  <rect x="14" y="38" width="92" height="20" rx="8" fill="#f78fab" />
+  <rect x="52" y="38" width="16" height="68" fill="#c8203a" />
+  <path d="M60 38 C44 18 26 24 34 36 C38 42 52 40 60 38 Z" fill="#c8203a" />
+  <path d="M60 38 C76 18 94 24 86 36 C82 42 68 40 60 38 Z" fill="#a91a31" />
+  <circle cx="60" cy="38" r="6" fill="#8a1428" />
+  <circle cx="34" cy="76" r="3" fill="#fff" />
+  <circle cx="84" cy="88" r="3" fill="#fff" />
+  <circle cx="40" cy="94" r="2" fill="#fff" />
+</svg>

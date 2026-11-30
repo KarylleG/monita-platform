@@ -24,8 +24,8 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'en' },
-      title: 'Monita Platform',
-      titleTemplate: '%s · Monita Platform',
+      // The "Page · Monita" title template lives in app.vue.
+      title: 'Monita',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         {
@@ -35,6 +35,7 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#c8203a' }
       ],
       link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {

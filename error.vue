@@ -6,6 +6,7 @@ const props = defineProps({
 
 const notFound = computed(() => Number(props.error?.statusCode) === 404)
 
+useHead({ titleTemplate: siteTitle })
 useSeoMeta({ title: () => (notFound.value ? 'Page not found' : 'Something went wrong') })
 
 function goHome() {

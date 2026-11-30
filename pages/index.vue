@@ -2,8 +2,8 @@
 import { ArrowRight, Gift, Lock, Sparkles } from 'lucide-vue-next'
 
 useSeoMeta({
-  title: 'Holiday gift exchange made merry',
-  ogTitle: 'Monita Platform',
+  // No page title: the tab shows the site name, "Monita".
+  ogTitle: 'Monita',
   description: 'Register, share your wishlist and discover your Monito or Monita in a cozy Christmas gift exchange.'
 })
 
