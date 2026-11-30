@@ -9,6 +9,7 @@ import { assignmentRepository, participantRepository, UniqueConstraintError } fr
 import { conflict, notFound } from '../utils/errors.ts'
 import type { JoinEventData } from '../utils/participant-validation.ts'
 import { isDrawFinalized } from './assignment-service.ts'
+import type { RegistrationClosedReason } from '../../shared/types/api.ts'
 import { findEventById, findEventByJoinCode, registrationState } from './event-service.ts'
 
 /**
@@ -24,6 +25,12 @@ import { findEventById, findEventByJoinCode, registrationState } from './event-s
  */
 
 const eventNotFound = () => notFound('No gift exchange matches this event code', 'EVENT_NOT_FOUND')
+
+const CLOSED_MESSAGES: Record<RegistrationClosedReason, string> = {
+  'names-drawn': 'Registration is closed because assignments have been finalized',
+  'closed-by-organizer': 'The organizer has closed registration for this gift exchange',
+  'deadline-passed': 'The registration deadline for this gift exchange has passed'
+}
 
 /** What an organizer sees about a registration (no account link). */
 export function toPublicParticipant(record: ParticipantRecord): EventParticipant {
@@ -69,9 +76,11 @@ export async function joinEvent(
     conflict('ALREADY_JOINED', 'You have already joined this gift exchange', { registrationId })
   if (existing) throw alreadyJoined(existing.id)
 
-  // A finalized draw must stay complete: nobody may join until it is reset.
-  if (await isDrawFinalized(event.id)) {
-    throw conflict('REGISTRATION_CLOSED', 'Registration is closed because assignments have been finalized')
+  // A finalized draw must stay complete (nobody may join until it is reset);
+  // organizers can also close registration or set a deadline.
+  const { registrationOpen, registrationClosedReason } = registrationState(event, await assignmentRepository.getStatus(event.id))
+  if (!registrationOpen && registrationClosedReason) {
+    throw conflict('REGISTRATION_CLOSED', CLOSED_MESSAGES[registrationClosedReason], { reason: registrationClosedReason })
   }
 
   try {

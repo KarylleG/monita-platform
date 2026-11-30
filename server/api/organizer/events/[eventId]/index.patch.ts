@@ -12,7 +12,7 @@ import { validateEventUpdate } from '../../../../utils/event-validation.ts'
  * unknown field) is a 400 validation error.
  */
 export default defineOwnedEventHandler(async (event, { ownedEvent, minimumRequired }): Promise<EventResponse> => {
-  const changes = validateEventUpdate(await readBody<unknown>(event))
+  const changes = validateEventUpdate(await readBody<unknown>(event), ownedEvent)
   const updated = await updateEventDetails(ownedEvent.id, changes)
   // Deleted by a concurrent request after the ownership check.
   if (!updated) throw notFound('Event not found', 'EVENT_NOT_FOUND')
