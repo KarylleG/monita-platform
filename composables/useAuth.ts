@@ -129,6 +129,13 @@ export function useAuth() {
     return result.account
   }
 
+  /** Saves the signed-in participant's name (stored in MongoDB) and updates the local account. */
+  async function updateParticipantProfile(fullName: string): Promise<PublicParticipantAccount> {
+    const { account } = await api.participant.updateProfile({ fullName: fullName.trim() })
+    setSession('participant', account)
+    return account
+  }
+
   /** Ends the server session. Local state is cleared even if the request fails. */
   async function logoutParticipant(): Promise<void> {
     try {
@@ -186,6 +193,7 @@ export function useAuth() {
     ensureParticipantSession,
     registerParticipant,
     loginParticipant,
+    updateParticipantProfile,
     logoutParticipant,
     ensureOrganizerSession,
     registerOrganizer,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RegistrationView } from '~~/shared/types/api'
-import { CalendarDays, Eye, Gift, Hand, Plus, RefreshCw, Search } from 'lucide-vue-next'
+import { CalendarDays, Eye, Gift, Hand, Plus, RefreshCw, Save, Search, UserRound, Wallet } from 'lucide-vue-next'
 
 /**
  * "My Gift Exchanges": every event the signed-in participant has joined with
@@ -35,13 +35,13 @@ function registrationStatus(registration: RegistrationView): string {
   return registration.event?.namesDrawn ? 'Your Monito/Monita is ready' : 'Registered'
 }
 
-async function load({ quiet = false } = {}) {
+async function load({ quiet = false, silent = false } = {}) {
   if (quiet) refreshing.value = true
   else loading.value = true
   loadError.value = ''
   try {
     registrations.value = (await api.participant.registrations()).registrations
-    if (quiet) notify.success('Gift exchanges refreshed.')
+    if (quiet && !silent) notify.success('Gift exchanges refreshed.')
   } catch (caught) {
     const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'participant')) return
@@ -60,6 +60,43 @@ async function goJoin() {
   if (!codeError.value) await router.push({ path: '/join', query: { code: value } })
 }
 
+// Profile: the account's name (the email is fixed). Saved to the server, so
+// it survives refreshes and shows on every exchange the account joined.
+const profileOpen = ref(false)
+const profileSaving = ref(false)
+const profileName = ref('')
+const profileError = ref('')
+const profileFieldError = ref('')
+
+function openProfile() {
+  profileName.value = auth.participantAccount.value?.fullName ?? ''
+  profileError.value = ''
+  profileFieldError.value = ''
+  profileOpen.value = true
+}
+
+async function saveProfile() {
+  if (profileSaving.value) return
+  profileFieldError.value = validateParticipantField('fullName', profileName.value)
+  if (profileFieldError.value) return
+  profileSaving.value = true
+  profileError.value = ''
+  try {
+    const account = await auth.updateParticipantProfile(profileName.value)
+    profileOpen.value = false
+    notify.success(`Saved. Organizers will now see you as ${account.fullName}.`, { title: 'Profile updated' })
+    await load({ quiet: true, silent: true })
+  } catch (caught) {
+    const error = toApiError(caught)
+    if (await auth.handleAuthError(error, 'participant')) return
+    const details = (error.details ?? {}) as FormErrors<'fullName'>
+    if (error.code === 'VALIDATION_ERROR' && details.fullName) profileFieldError.value = details.fullName
+    else profileError.value = error.message
+  } finally {
+    profileSaving.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -70,8 +107,15 @@ onMounted(load)
         <span class="eyebrow">My dashboard</span>
         <h1>{{ greetingName ? `Hi, ${greetingName}!` : 'Welcome!' }} <Hand class="inline-icon" /></h1>
         <p>All your Monito-Monita exchanges in one place, each with its own wishlist and draw.</p>
+        <p v-if="auth.participantAccount.value" class="account-line muted">
+          <UserRound :size="16" /> {{ auth.participantAccount.value.fullName }} · {{ auth.participantAccount.value.email }}
+        </p>
       </div>
       <div class="header-actions">
+        <BaseButton variant="secondary" size="sm" @click="openProfile">
+          <UserRound :size="16" />
+          Edit profile
+        </BaseButton>
         <BaseButton variant="ghost" size="sm" :loading="refreshing" loading-label="Refreshing…" @click="load({ quiet: true })">
           <RefreshCw :size="16" />
           Refresh
@@ -134,6 +178,9 @@ onMounted(load)
             <p v-if="registration.event?.exchangeDate" class="exchange-meta">
               <CalendarDays :size="16" /> {{ formatEventDate(registration.event.exchangeDate) }}
             </p>
+            <p v-if="registration.event?.giftBudget" class="exchange-meta">
+              <Wallet :size="16" /> Budget {{ registration.event.giftBudget }}
+            </p>
             <p class="exchange-meta">
               <Gift :size="16" /> {{ registrationStatus(registration) }}
             </p>
@@ -156,10 +203,48 @@ onMounted(load)
         </li>
       </ul>
     </template>
+
+    <BaseModal v-model:open="profileOpen" title="Edit profile" size="sm" :persistent="profileSaving">
+      <AlertMessage v-if="profileError" tone="error" class="spaced">{{ profileError }}</AlertMessage>
+      <form id="profile-form" novalidate @submit.prevent="saveProfile">
+        <FormField
+          id="profile-name"
+          v-model="profileName"
+          label="Full name"
+          required
+          autocomplete="name"
+          :maxlength="100"
+          hint="Shown to your organizers and to the person who draws your name."
+          :error="profileFieldError"
+          :disabled="profileSaving"
+        />
+        <p class="muted profile-email">
+          Email: <strong>{{ auth.participantAccount.value?.email }}</strong> (used to sign in; it can't be changed here)
+        </p>
+      </form>
+      <template #footer>
+        <BaseButton variant="secondary" :disabled="profileSaving" @click="profileOpen = false">Cancel</BaseButton>
+        <BaseButton type="submit" form="profile-form" :loading="profileSaving" loading-label="Saving…">
+          <Save :size="18" />
+          Save profile
+        </BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
 <style scoped>
+.account-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.account-line .lucide { color: var(--red-500); }
+.profile-email { margin: 12px 0 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+
 .dash-header {
   display: flex;
   align-items: flex-end;
