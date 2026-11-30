@@ -32,7 +32,20 @@ export default defineNuxtConfig({
           name: 'description',
           content: 'Organize a cozy Monito-Monita (Secret Santa) gift exchange: register, share your wishlist and reveal who you are gifting.'
         },
-        { name: 'theme-color', content: '#c8203a' }
+        { name: 'theme-color', content: '#c8203a' },
+        // Link previews (Facebook, Messenger, Slack, X...). Pages may
+        // override og:title / og:description with useSeoMeta.
+        { property: 'og:site_name', content: 'Monita' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:locale', content: 'en_US' },
+        { property: 'og:title', content: 'Monita' },
+        {
+          property: 'og:description',
+          content: 'Organize a cozy Monito-Monita (Secret Santa) gift exchange: register, share your wishlist and reveal who you are gifting.'
+        },
+        { name: 'twitter:card', content: 'summary' },
+        { name: 'application-name', content: 'Monita' },
+        { name: 'apple-mobile-web-app-title', content: 'Monita' }
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
