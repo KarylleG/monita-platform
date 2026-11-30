@@ -2,7 +2,12 @@
 import { Check, Circle, UserPlus } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer-guest' })
-useSeoMeta({ title: 'Create an organizer account' })
+useSeoMeta({
+  title: 'Create an organizer account',
+  ogTitle: 'Host a gift exchange on Monita',
+  description: 'Create a free organizer account to set up a Monito-Monita gift exchange, invite participants and draw names.',
+  ogDescription: 'Create a free organizer account to set up a Monito-Monita gift exchange, invite participants and draw names.'
+})
 
 const auth = useAuth()
 const router = useRouter()

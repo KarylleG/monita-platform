@@ -2,7 +2,12 @@
 import { LogIn } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'participant-guest' })
-useSeoMeta({ title: 'Participant sign in' })
+useSeoMeta({
+  title: 'Participant sign in',
+  ogTitle: 'Participant sign in · Monita',
+  description: 'Sign in to Monita to see your gift exchanges, update your wishlist and reveal your Monito or Monita.',
+  ogDescription: 'Sign in to Monita to see your gift exchanges, update your wishlist and reveal your Monito or Monita.'
+})
 
 const auth = useAuth()
 const route = useRoute()

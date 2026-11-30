@@ -2,7 +2,12 @@
 import { Check, Circle, UserPlus } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'participant-guest' })
-useSeoMeta({ title: 'Create your participant account' })
+useSeoMeta({
+  title: 'Create your participant account',
+  ogTitle: 'Join the fun on Monita',
+  description: 'Create a free Monita account to join gift exchanges, share your wishlist and find out who you are gifting.',
+  ogDescription: 'Create a free Monita account to join gift exchanges, share your wishlist and find out who you are gifting.'
+})
 
 const auth = useAuth()
 const route = useRoute()

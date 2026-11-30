@@ -2,7 +2,12 @@
 import { LogIn } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer-guest' })
-useSeoMeta({ title: 'Organizer sign in' })
+useSeoMeta({
+  title: 'Organizer sign in',
+  ogTitle: 'Organizer sign in · Monita',
+  description: 'Sign in as an organizer to manage your gift exchanges, track who has joined and draw names.',
+  ogDescription: 'Sign in as an organizer to manage your gift exchanges, track who has joined and draw names.'
+})
 
 const auth = useAuth()
 const route = useRoute()

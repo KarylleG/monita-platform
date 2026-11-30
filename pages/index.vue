@@ -4,7 +4,8 @@ import { ArrowRight, Gift, Lock, Sparkles } from 'lucide-vue-next'
 useSeoMeta({
   // No page title: the tab shows the site name, "Monita".
   ogTitle: 'Monita',
-  description: 'Register, share your wishlist and discover your Monito or Monita in a cozy Christmas gift exchange.'
+  description: 'Register, share your wishlist and discover your Monito or Monita in a cozy Christmas gift exchange.',
+  ogDescription: 'Register, share your wishlist and discover your Monito or Monita in a cozy Christmas gift exchange.'
 })
 
 const steps: { art: 'stocking' | 'tree' | 'ornament' | 'gift', title: string, text: string }[] = [
