@@ -1,30 +1,47 @@
 /**
  * The single place where storage adapters are chosen.
  *
- * Every repository below is currently a TEMPORARY, development-only
- * in-memory adapter. Nothing is persisted: organizer accounts, sessions,
- * events, participants and draws are all lost when the server restarts.
+ * With MONGODB_URI set (see server/utils/mongodb.ts) every repository is the
+ * MongoDB adapter in ./mongo, and all data is kept in the database.
  *
- * Database integration: implement the interfaces in ./contracts.ts (for
- * example in ./database/*.ts), export those here instead, and set
- * `persistent: true`. Services import only from this module, so no service,
- * route or page needs to change.
+ * Without it, the TEMPORARY in-memory adapters in ./memory are used (handy
+ * for unit tests and quick local tries): nothing is persisted, and the
+ * server and UI warn about it. Both implement the interfaces in
+ * ./contracts.ts, so no service, route or page depends on the choice.
  */
-export { organizerRepository } from './memory/organizer-repository.ts'
-export { sessionRepository } from './memory/session-repository.ts'
-export { eventRepository } from './memory/event-repository.ts'
-export { participantAccountRepository } from './memory/participant-account-repository.ts'
-export { participantRepository } from './memory/participant-repository.ts'
-export { participantSessionRepository } from './memory/participant-session-repository.ts'
-export { assignmentRepository } from './memory/assignment-repository.ts'
+import { isMongoConfigured } from '../utils/mongodb.ts'
+import { assignmentRepository as memoryAssignments } from './memory/assignment-repository.ts'
+import { eventRepository as memoryEvents } from './memory/event-repository.ts'
+import { organizerRepository as memoryOrganizers } from './memory/organizer-repository.ts'
+import { participantAccountRepository as memoryParticipantAccounts } from './memory/participant-account-repository.ts'
+import { participantRepository as memoryParticipants } from './memory/participant-repository.ts'
+import { participantSessionRepository as memoryParticipantSessions } from './memory/participant-session-repository.ts'
+import { sessionRepository as memorySessions } from './memory/session-repository.ts'
+import { mongoAssignmentRepository } from './mongo/assignment-repository.ts'
+import { mongoEventRepository } from './mongo/event-repository.ts'
+import { mongoOrganizerRepository } from './mongo/organizer-repository.ts'
+import { mongoParticipantAccountRepository } from './mongo/participant-account-repository.ts'
+import { mongoParticipantRepository } from './mongo/participant-repository.ts'
+import { mongoParticipantSessionRepository } from './mongo/participant-session-repository.ts'
+import { mongoSessionRepository } from './mongo/session-repository.ts'
+
 export { DrawAlreadyFinalizedError, UniqueConstraintError } from './errors.ts'
 
 export interface StorageDescriptor {
-  readonly adapter: 'memory' | 'database'
+  readonly adapter: 'memory' | 'mongodb'
   readonly persistent: boolean
 }
 
-export const STORAGE: StorageDescriptor = Object.freeze({
-  adapter: 'memory',
-  persistent: false
-})
+const useMongo = isMongoConfigured()
+
+export const STORAGE: StorageDescriptor = Object.freeze(
+  useMongo ? { adapter: 'mongodb', persistent: true } : { adapter: 'memory', persistent: false }
+)
+
+export const organizerRepository = useMongo ? mongoOrganizerRepository : memoryOrganizers
+export const sessionRepository = useMongo ? mongoSessionRepository : memorySessions
+export const eventRepository = useMongo ? mongoEventRepository : memoryEvents
+export const participantAccountRepository = useMongo ? mongoParticipantAccountRepository : memoryParticipantAccounts
+export const participantRepository = useMongo ? mongoParticipantRepository : memoryParticipants
+export const participantSessionRepository = useMongo ? mongoParticipantSessionRepository : memoryParticipantSessions
+export const assignmentRepository = useMongo ? mongoAssignmentRepository : memoryAssignments

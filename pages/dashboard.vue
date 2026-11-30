@@ -13,7 +13,6 @@ const api = useApi()
 const auth = useAuth()
 const notify = useNotify()
 const router = useRouter()
-const config = useRuntimeConfig()
 
 const loading = ref(true)
 const refreshing = ref(false)
@@ -24,7 +23,7 @@ const codeInput = ref('')
 const codeError = ref('')
 
 const greetingName = computed(() => (auth.participantAccount.value ? firstName(auth.participantAccount.value.fullName) : ''))
-const temporaryStorage = computed(() => !config.public.persistentStorage)
+const { temporaryStorage } = useStorageStatus()
 
 function eventStatus(registration: RegistrationView) {
   return registration.event?.namesDrawn

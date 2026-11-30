@@ -11,6 +11,7 @@
     "dev": "nuxt dev",
     "build": "nuxt build",
     "preview": "nuxt preview",
+    "start": "node --env-file-if-exists=.env .output/server/index.mjs",
     "generate": "nuxt generate",
     "postinstall": "nuxt prepare",
     "test:unit": "node --test tests/",

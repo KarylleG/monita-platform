@@ -7,7 +7,6 @@ useSeoMeta({ title: 'Create an organizer account' })
 const auth = useAuth()
 const router = useRouter()
 const notify = useNotify()
-const config = useRuntimeConfig()
 
 const form = reactive(emptyOrganizerForm())
 const showPassword = ref(false)
@@ -16,7 +15,7 @@ const attempted = ref(false)
 const fieldErrors = ref<FormErrors<AccountField>>({})
 const formError = ref<FormAlert | null>(null)
 
-const temporaryStorage = computed(() => !config.public.persistentStorage)
+const { temporaryStorage } = useStorageStatus()
 const checks = computed(() => passwordChecks(form.password))
 
 // After the first submit, keep feedback live as people fix their input.

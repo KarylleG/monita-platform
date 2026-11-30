@@ -1,6 +1,7 @@
 import { send, setResponseHeaders, setResponseStatus } from 'h3'
 import type { H3Error, H3Event } from 'h3'
 import type { ApiErrorBody } from '../shared/types/api.ts'
+import { isMongoUnavailable } from './utils/mongodb.ts'
 
 /**
  * Error handler for /api routes, registered ahead of Nuxt's own handler
@@ -25,6 +26,16 @@ export default async function apiErrorHandler(
   event: H3Event
 ): Promise<void> {
   if (!isApiRequest(event)) return
+
+  // The database could not be reached: a temporary condition, not a bug.
+  if (isMongoUnavailable(error) || isMongoUnavailable(error?.cause)) {
+    console.error(`[api] ${event.method} ${event.path}: database unavailable:`, (error?.cause as Error | undefined)?.message ?? error?.message)
+    error = {
+      statusCode: 503,
+      message: 'The database is temporarily unavailable. Please try again shortly.',
+      data: { code: 'SERVICE_UNAVAILABLE' }
+    }
+  }
 
   const status = Number(error?.statusCode)
   const statusCode = Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500

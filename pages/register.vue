@@ -8,7 +8,6 @@ const auth = useAuth()
 const route = useRoute()
 const router = useRouter()
 const notify = useNotify()
-const config = useRuntimeConfig()
 
 const form = reactive(emptyAccountForm())
 const showPassword = ref(false)
@@ -18,7 +17,7 @@ const attempted = ref(false)
 const fieldErrors = ref<FormErrors<AccountField>>({})
 const formError = ref<FormAlert | null>(null)
 
-const temporaryStorage = computed(() => !config.public.persistentStorage)
+const { temporaryStorage } = useStorageStatus()
 const checks = computed(() => passwordChecks(form.password))
 
 // After creating the account: continue to the event they were invited to

@@ -9,7 +9,6 @@ const api = useApi()
 const auth = useAuth()
 const notify = useNotify()
 const router = useRouter()
-const config = useRuntimeConfig()
 
 const loading = ref(true)
 const refreshing = ref(false)
@@ -24,7 +23,7 @@ const createError = ref('')
 const form = reactive({ name: '', description: '', exchangeDate: '' })
 const formErrors = ref<FormErrors<'name' | 'description' | 'exchangeDate'>>({})
 
-const temporaryStorage = computed(() => !config.public.persistentStorage)
+const { temporaryStorage } = useStorageStatus()
 const greetingName = computed(() => (auth.organizer.value ? firstName(auth.organizer.value.fullName) : ''))
 
 function statusOf(event: EventSummary) {

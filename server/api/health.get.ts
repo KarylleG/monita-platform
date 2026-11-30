@@ -10,6 +10,6 @@ export default defineEventHandler((): HealthResponse => {
   return {
     status: 'ok',
     timestamp: new Date().toISOString(),
-    storage: { persistent: STORAGE.persistent, adapter: STORAGE.adapter === 'memory' ? 'memory' : 'mongodb' }
+    storage: { persistent: STORAGE.persistent, adapter: STORAGE.adapter }
   }
 })
