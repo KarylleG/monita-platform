@@ -16,7 +16,15 @@ export default defineNuxtConfig({
     '/dashboard': { ssr: false },
     '/join': { ssr: false },
     '/exchanges/**': { ssr: false },
-    '/organizer/**': { ssr: false }
+    '/organizer/**': { ssr: false },
+
+    // Keep signed-in pages out of search results. The sign-in and sign-up
+    // pages stay indexable.
+    '/dashboard': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/join': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/exchanges/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/organizer': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/organizer/events/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } }
   },
 
   css: ['~/assets/css/main.css'],

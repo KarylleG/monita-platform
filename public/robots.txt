@@ -1,0 +1,5 @@
+# Signed-in pages are kept out of search results with an
+# "X-Robots-Tag: noindex" header (see routeRules in nuxt.config.ts), so they
+# are not blocked here: crawlers must be able to fetch them to see it.
+User-agent: *
+Disallow: /api/
