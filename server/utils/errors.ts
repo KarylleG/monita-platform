@@ -44,6 +44,10 @@ export const invalidCredentials = (message?: string) =>
 export const forbidden = (message = 'You are not allowed to perform this action') =>
   httpError(403, 'FORBIDDEN', message)
 
+// Only ever sent after the correct password, so it reveals nothing to guessers.
+export const accountDisabled = (message = 'This account has been disabled. Please contact the organizer.') =>
+  httpError(403, 'ACCOUNT_DISABLED', message)
+
 export const notFound = (message = 'Resource not found', code: ApiErrorCode = 'NOT_FOUND') =>
   httpError(404, code, message)
 

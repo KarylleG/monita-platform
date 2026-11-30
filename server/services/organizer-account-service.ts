@@ -2,7 +2,7 @@ import type { PublicOrganizer } from '../../shared/types/api.ts'
 import type { OrganizerRecord } from '../repositories/contracts.ts'
 import { organizerRepository, UniqueConstraintError } from '../repositories/index.ts'
 import type { AccountRegistration } from '../utils/account-validation.ts'
-import { conflict } from '../utils/errors.ts'
+import { accountDisabled, conflict } from '../utils/errors.ts'
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../utils/passwords.ts'
 
 /**
@@ -16,9 +16,9 @@ import { hashPassword, verifyAgainstDummy, verifyPassword } from '../utils/passw
 const emailTaken = () =>
   conflict('EMAIL_ALREADY_REGISTERED', 'An organizer account with this email address already exists')
 
-/** Strips server-only fields before organizer data leaves the service. */
+/** Strips server-only fields (password hash, role, status) before organizer data leaves the service. */
 export function toPublicOrganizer(record: OrganizerRecord): PublicOrganizer {
-  const { passwordHash: _passwordHash, ...publicFields } = record
+  const { passwordHash: _passwordHash, role: _role, status: _status, ...publicFields } = record
   return publicFields
 }
 
@@ -42,15 +42,18 @@ export async function registerOrganizer({ fullName, email, password }: AccountRe
  * Checks an email and password. Returns the public organizer, or null when
  * either is wrong. Unknown emails still pay the cost of one hash so timing
  * does not reveal which emails have accounts.
+ * @throws 403 ACCOUNT_DISABLED for a disabled account with the right password.
  */
 export async function authenticateOrganizer(email: string, password: string): Promise<PublicOrganizer | null> {
   const record = await organizerRepository.findByEmail(email)
   if (!record) return verifyAgainstDummy(password).then(() => null)
-  return (await verifyPassword(password, record.passwordHash)) ? toPublicOrganizer(record) : null
+  if (!(await verifyPassword(password, record.passwordHash))) return null
+  if (record.status !== 'active') throw accountDisabled()
+  return toPublicOrganizer(record)
 }
 
-/** The public organizer for an id, or null. */
+/** The public organizer for an id, or null (also for disabled accounts, ending their sessions). */
 export async function findOrganizer(id: string): Promise<PublicOrganizer | null> {
   const record = await organizerRepository.findById(id)
-  return record ? toPublicOrganizer(record) : null
+  return record && record.status === 'active' ? toPublicOrganizer(record) : null
 }

@@ -2,7 +2,7 @@ import type { PublicParticipantAccount } from '../../shared/types/api.ts'
 import type { ParticipantAccountRecord } from '../repositories/contracts.ts'
 import { participantAccountRepository, UniqueConstraintError } from '../repositories/index.ts'
 import type { AccountRegistration } from '../utils/account-validation.ts'
-import { conflict } from '../utils/errors.ts'
+import { accountDisabled, conflict } from '../utils/errors.ts'
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../utils/passwords.ts'
 
 /**
@@ -21,9 +21,9 @@ import { hashPassword, verifyAgainstDummy, verifyPassword } from '../utils/passw
 const emailTaken = () =>
   conflict('EMAIL_ALREADY_REGISTERED', 'A participant account with this email address already exists')
 
-/** Strips server-only fields before account data leaves the service. */
+/** Strips server-only fields (password hash, status) before account data leaves the service. */
 export function toPublicParticipantAccount(record: ParticipantAccountRecord): PublicParticipantAccount {
-  const { passwordHash: _passwordHash, ...publicFields } = record
+  const { passwordHash: _passwordHash, status: _status, ...publicFields } = record
   return publicFields
 }
 
@@ -47,6 +47,7 @@ export async function registerParticipantAccount(
 /**
  * Returns the public account when email and password match, otherwise null.
  * Unknown emails still pay for one hash so timing does not reveal accounts.
+ * @throws 403 ACCOUNT_DISABLED for a disabled account with the right password.
  */
 export async function authenticateParticipantAccount(
   email: string,
@@ -54,10 +55,13 @@ export async function authenticateParticipantAccount(
 ): Promise<PublicParticipantAccount | null> {
   const record = await participantAccountRepository.findByEmail(email)
   if (!record) return verifyAgainstDummy(password).then(() => null)
-  return (await verifyPassword(password, record.passwordHash)) ? toPublicParticipantAccount(record) : null
+  if (!(await verifyPassword(password, record.passwordHash))) return null
+  if (record.status !== 'active') throw accountDisabled()
+  return toPublicParticipantAccount(record)
 }
 
+/** The public account for an id, or null (also for disabled accounts, ending their sessions). */
 export async function findParticipantAccount(id: string): Promise<PublicParticipantAccount | null> {
   const record = await participantAccountRepository.findById(id)
-  return record ? toPublicParticipantAccount(record) : null
+  return record && record.status === 'active' ? toPublicParticipantAccount(record) : null
 }
