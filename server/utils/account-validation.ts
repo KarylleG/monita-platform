@@ -81,9 +81,18 @@ const registrationSchema = {
   confirmPassword: passwordRule('Password confirmation', { checkStrength: false })
 }
 
+const profileSchema = {
+  fullName: stringRule({ label: 'Full name', required: true, min: 2, max: 100 })
+}
+
 const loginSchema = {
   email: emailRule({ label: 'Email address' }),
   password: passwordRule('Password', { checkStrength: false })
+}
+
+/** Validates a participant profile update; only the full name can change. */
+export function validateProfileUpdate(body: unknown): { fullName: string } {
+  return validate(body, profileSchema)
 }
 
 /** Validates a registration body and returns { fullName, email, password }. */

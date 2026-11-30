@@ -1,8 +1,8 @@
 import type { PublicParticipantAccount } from '../../shared/types/api.ts'
 import type { ParticipantAccountRecord } from '../repositories/contracts.ts'
-import { participantAccountRepository, UniqueConstraintError } from '../repositories/index.ts'
+import { participantAccountRepository, participantRepository, UniqueConstraintError } from '../repositories/index.ts'
 import type { AccountRegistration } from '../utils/account-validation.ts'
-import { accountDisabled, conflict } from '../utils/errors.ts'
+import { accountDisabled, conflict, notFound } from '../utils/errors.ts'
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../utils/passwords.ts'
 
 /**
@@ -57,6 +57,20 @@ export async function authenticateParticipantAccount(
   if (!record) return verifyAgainstDummy(password).then(() => null)
   if (!(await verifyPassword(password, record.passwordHash))) return null
   if (record.status !== 'active') throw accountDisabled()
+  return toPublicParticipantAccount(record)
+}
+
+/**
+ * Updates the signed-in participant's own profile. The new name is also
+ * copied onto their event registrations, so organizers see it.
+ */
+export async function updateParticipantProfile(
+  accountId: string,
+  { fullName }: { fullName: string }
+): Promise<PublicParticipantAccount> {
+  const record = await participantAccountRepository.update(accountId, { fullName })
+  if (!record) throw notFound('Account not found')
+  await participantRepository.renameAccount(accountId, record.fullName)
   return toPublicParticipantAccount(record)
 }
 

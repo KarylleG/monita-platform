@@ -18,6 +18,8 @@ import type {
   ParticipantRegistrationResponse,
   ParticipantResponse,
   ParticipantSessionResponse,
+  ProfileResponse,
+  ProfileUpdateInput,
   RegistrationListResponse,
   RegistrationResponse,
   RegistrationUpdateInput
@@ -152,6 +154,9 @@ export function useApi() {
     },
     // The signed-in participant's own gift exchanges (one registration per event).
     participant: {
+      profile: () => apiRequest<ProfileResponse>('/api/participant/profile'),
+      updateProfile: (changes: ProfileUpdateInput) =>
+        apiRequest<ProfileResponse>('/api/participant/profile', { method: 'PATCH', body: changes }),
       registrations: () => apiRequest<RegistrationListResponse>('/api/participant/events'),
       join: (payload: JoinEventInput) =>
         apiRequest<RegistrationResponse>('/api/participant/events', { method: 'POST', body: payload }),
