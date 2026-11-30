@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RegistrationView } from '~~/shared/types/api'
-import { ArrowLeft, CalendarDays, Gift, Pencil, RefreshCw } from 'lucide-vue-next'
+import { ArrowLeft, CalendarDays, Gift, Pencil, RefreshCw, Wallet } from 'lucide-vue-next'
 
 /**
  * One gift exchange the signed-in participant has joined: event status,
@@ -148,6 +148,9 @@ onMounted(load)
             <CalendarDays :size="18" /> Exchange on {{ formatEventDate(registration.event.exchangeDate) }}
           </p>
           <p v-else>Here's what your Monito or Monita will see for this exchange, plus the status of the draw.</p>
+          <p v-if="registration.event.giftBudget" class="event-date">
+            <Wallet :size="18" /> Gift budget {{ registration.event.giftBudget }}
+          </p>
         </div>
         <BaseButton variant="ghost" size="sm" @click="load({ quiet: true })"><RefreshCw :size="16" /> Refresh</BaseButton>
       </header>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PublicEventPreview } from '~~/shared/types/api'
-import { CalendarDays, Gift, Search } from 'lucide-vue-next'
+import { CalendarClock, CalendarDays, Gift, Search, Wallet } from 'lucide-vue-next'
 
 /**
  * Join a gift exchange with an event access code (e.g. MERRY-4821), using
@@ -95,7 +95,7 @@ async function join(payload: Partial<ParticipantFormValues>) {
         existing: (error.details as { registrationId?: string | null } | null)?.registrationId ?? null
       }
     } else if (error.code === 'REGISTRATION_CLOSED') {
-      formError.value = { title: 'Registration is closed', message: 'Names have already been drawn for this exchange. Please ask the organizer if you would like to join.' }
+      formError.value = { title: 'Registration is closed', message: error.message }
     } else if (error.code === 'EVENT_NOT_FOUND') {
       eventState.value = 'not-found'
       codeInput.value = code.value
@@ -119,6 +119,12 @@ onMounted(loadPreview)
         <h1>{{ preview ? preview.name : 'Which exchange are you joining?' }}</h1>
         <p v-if="preview?.exchangeDate" class="aside-date">
           <CalendarDays :size="18" /> Gift exchange on {{ formatEventDate(preview.exchangeDate) }}
+        </p>
+        <p v-if="preview?.giftBudget" class="aside-date">
+          <Wallet :size="18" /> Gift budget {{ preview.giftBudget }}
+        </p>
+        <p v-if="preview?.registrationDeadline && preview.registrationOpen" class="aside-date">
+          <CalendarClock :size="18" /> Join by {{ formatEventDate(preview.registrationDeadline) }}
         </p>
         <p v-if="preview?.description" class="aside-note">{{ preview.description }}</p>
         <p class="muted">
@@ -166,8 +172,8 @@ onMounted(loadPreview)
 
         <template v-else-if="eventState === 'ready' && preview && !preview.registrationOpen">
           <h2 class="card-title">Registration is closed</h2>
-          <AlertMessage tone="info" title="Names have already been drawn">
-            The organizer has already drawn names for {{ preview.name }}. Please ask them if you would still like to join.
+          <AlertMessage tone="info" :title="closedRegistrationTitle(preview.registrationClosedReason)">
+            {{ closedRegistrationMessage(preview.registrationClosedReason, preview.name) }}
           </AlertMessage>
           <p class="closed-hint muted">Already joined? <NuxtLink to="/dashboard">See my gift exchanges</NuxtLink>.</p>
         </template>

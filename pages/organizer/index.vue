@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EventSummary } from '~~/shared/types/api'
-import { CalendarDays, Check, Copy, KeyRound, Plus, RefreshCw, Settings2, Users } from 'lucide-vue-next'
+import { CalendarClock, CalendarDays, Check, Copy, KeyRound, Plus, RefreshCw, Settings2, Users, Wallet } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer' })
 useSeoMeta({ title: 'My events' })
@@ -20,8 +20,8 @@ const copiedId = ref('')
 const createOpen = ref(false)
 const creating = ref(false)
 const createError = ref('')
-const form = reactive({ name: '', description: '', exchangeDate: '' })
-const formErrors = ref<FormErrors<'name' | 'description' | 'exchangeDate'>>({})
+const form = reactive({ name: '', description: '', exchangeDate: '', giftBudget: '', registrationDeadline: '' })
+const formErrors = ref<FormErrors<'name' | 'description' | 'exchangeDate' | 'giftBudget' | 'registrationDeadline'>>({})
 
 const { temporaryStorage } = useStorageStatus()
 const greetingName = computed(() => (auth.organizer.value ? firstName(auth.organizer.value.fullName) : ''))
@@ -61,20 +61,24 @@ async function copyInvite(event: EventSummary) {
 }
 
 function openCreate() {
-  Object.assign(form, { name: '', description: '', exchangeDate: '' })
+  Object.assign(form, { name: '', description: '', exchangeDate: '', giftBudget: '', registrationDeadline: '' })
   formErrors.value = {}
   createError.value = ''
   createOpen.value = true
 }
 
 function validateForm() {
-  const errors: FormErrors<'name' | 'description' | 'exchangeDate'> = {}
+  const errors: FormErrors<'name' | 'description' | 'exchangeDate' | 'giftBudget' | 'registrationDeadline'> = {}
   const name = form.name.trim()
   if (!name) errors.name = 'Please give your event a name.'
   else if (name.length < 3) errors.name = 'Event name must be at least 3 characters.'
   else if (name.length > 80) errors.name = 'Event name must be at most 80 characters.'
   if (form.description.trim().length > 500) errors.description = 'Description must be at most 500 characters.'
   if (form.exchangeDate && !/^\d{4}-\d{2}-\d{2}$/.test(form.exchangeDate)) errors.exchangeDate = 'Please pick a valid date.'
+  if (form.giftBudget.trim().length > 40) errors.giftBudget = 'Gift budget must be at most 40 characters.'
+  if (form.registrationDeadline && form.exchangeDate && form.registrationDeadline > form.exchangeDate) {
+    errors.registrationDeadline = 'The deadline must be on or before the exchange date.'
+  }
   formErrors.value = errors
   return Object.keys(errors).length === 0
 }
@@ -87,7 +91,9 @@ async function createEvent() {
     const { event } = await api.organizer.createEvent({
       name: form.name.trim(),
       description: form.description.trim(),
-      exchangeDate: form.exchangeDate
+      exchangeDate: form.exchangeDate,
+      giftBudget: form.giftBudget.trim(),
+      registrationDeadline: form.registrationDeadline
     })
     createOpen.value = false
     notify.success(`"${event.name}" is ready. Share the invite link to let people join.`, { title: 'Event created' })
@@ -95,7 +101,7 @@ async function createEvent() {
   } catch (caught) {
     const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
-    if (error.code === 'VALIDATION_ERROR') formErrors.value = fieldErrorsFromApi(error.details)
+    if (error.code === 'VALIDATION_ERROR') formErrors.value = fieldErrorsFromApi(error.details, ['name', 'description', 'exchangeDate', 'giftBudget', 'registrationDeadline'])
     else createError.value = error.message
   } finally {
     creating.value = false
@@ -163,6 +169,12 @@ onMounted(load)
           <p v-if="event.exchangeDate" class="event-meta">
             <CalendarDays :size="16" /> {{ formatEventDate(event.exchangeDate) }}
           </p>
+          <p v-if="event.giftBudget" class="event-meta">
+            <Wallet :size="16" /> Budget {{ event.giftBudget }}
+          </p>
+          <p v-if="event.registrationDeadline && event.registrationOpen" class="event-meta">
+            <CalendarClock :size="16" /> Join by {{ formatEventDate(event.registrationDeadline) }}
+          </p>
           <p class="event-meta">
             <Users :size="16" />
             {{ event.participantCount }} {{ event.participantCount === 1 ? 'participant' : 'participants' }}
@@ -218,8 +230,27 @@ onMounted(load)
           multiline
           :rows="3"
           :maxlength="500"
-          placeholder="Budget around 500 pesos. Bring gifts wrapped!"
+          placeholder="Bring gifts wrapped!"
           :error="formErrors.description"
+          :disabled="creating"
+        />
+        <FormField
+          id="event-budget"
+          v-model="form.giftBudget"
+          label="Gift budget"
+          :maxlength="40"
+          placeholder="₱500"
+          hint="Optional. A spending guide everyone sees, like ₱500 or Up to $25."
+          :error="formErrors.giftBudget"
+          :disabled="creating"
+        />
+        <FormField
+          id="event-deadline"
+          v-model="form.registrationDeadline"
+          label="Registration deadline"
+          type="date"
+          hint="Optional. The last day people can join."
+          :error="formErrors.registrationDeadline"
           :disabled="creating"
         />
       </form>

@@ -1,6 +1,20 @@
 <script setup lang="ts">
-import type { EventParticipant, EventSummary } from '~~/shared/types/api'
-import { CalendarDays, ClipboardList, Dices, Gift, Pencil, RefreshCw, Save, Trash2, Users } from 'lucide-vue-next'
+import type { EventParticipant, EventSummary, RegistrationStatus } from '~~/shared/types/api'
+import {
+  CalendarClock,
+  CalendarDays,
+  ClipboardList,
+  Dices,
+  Gift,
+  Lock,
+  LockOpen,
+  Pencil,
+  RefreshCw,
+  Save,
+  Trash2,
+  Users,
+  Wallet
+} from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'organizer' })
 
@@ -21,12 +35,12 @@ const recent = ref<EventParticipant[]>([])
 const confirmDelete = ref(false)
 const deleting = ref(false)
 
-// Edit details dialog (name, note, date). The access code never changes.
+// Edit details dialog (name, note, dates, budget). The access code never changes.
 const editOpen = ref(false)
 const saving = ref(false)
 const editError = ref('')
-const editErrors = ref<FormErrors<'name' | 'description' | 'exchangeDate'>>({})
-const editForm = reactive({ name: '', description: '', exchangeDate: '' })
+const editErrors = ref<FormErrors<'name' | 'description' | 'exchangeDate' | 'giftBudget' | 'registrationDeadline'>>({})
+const editForm = reactive({ name: '', description: '', exchangeDate: '', giftBudget: '', registrationDeadline: '' })
 
 function openEdit() {
   const current = summary.value
@@ -34,7 +48,9 @@ function openEdit() {
   Object.assign(editForm, {
     name: current.name,
     description: current.description,
-    exchangeDate: current.exchangeDate
+    exchangeDate: current.exchangeDate,
+    giftBudget: current.giftBudget,
+    registrationDeadline: current.registrationDeadline
   })
   editErrors.value = {}
   editError.value = ''
@@ -42,12 +58,16 @@ function openEdit() {
 }
 
 function validateEdit() {
-  const errors: FormErrors<'name' | 'description' | 'exchangeDate'> = {}
+  const errors: FormErrors<'name' | 'description' | 'exchangeDate' | 'giftBudget' | 'registrationDeadline'> = {}
   const name = editForm.name.trim()
   if (!name) errors.name = 'Please give your event a name.'
   else if (name.length < 3) errors.name = 'Event name must be at least 3 characters.'
   else if (name.length > 80) errors.name = 'Event name must be at most 80 characters.'
   if (editForm.description.trim().length > 500) errors.description = 'Note must be at most 500 characters.'
+  if (editForm.giftBudget.trim().length > 40) errors.giftBudget = 'Gift budget must be at most 40 characters.'
+  if (editForm.registrationDeadline && editForm.exchangeDate && editForm.registrationDeadline > editForm.exchangeDate) {
+    errors.registrationDeadline = 'The deadline must be on or before the exchange date.'
+  }
   editErrors.value = errors
   return Object.keys(errors).length === 0
 }
@@ -60,7 +80,9 @@ async function saveDetails() {
     const { event } = await api.organizer.updateEvent(eventId.value, {
       name: editForm.name.trim(),
       description: editForm.description.trim(),
-      exchangeDate: editForm.exchangeDate
+      exchangeDate: editForm.exchangeDate,
+      giftBudget: editForm.giftBudget.trim(),
+      registrationDeadline: editForm.registrationDeadline
     })
     summary.value = event
     editOpen.value = false
@@ -68,7 +90,7 @@ async function saveDetails() {
   } catch (caught) {
     const error = toApiError(caught)
     if (await auth.handleAuthError(error, 'organizer')) return
-    if (error.code === 'VALIDATION_ERROR') editErrors.value = fieldErrorsFromApi(error.details)
+    if (error.code === 'VALIDATION_ERROR') editErrors.value = fieldErrorsFromApi(error.details, ['name', 'description', 'exchangeDate', 'giftBudget', 'registrationDeadline'])
     else editError.value = error.message
   } finally {
     saving.value = false
@@ -139,6 +161,27 @@ async function deleteEvent() {
   }
 }
 
+// Open or close registration without changing anything else.
+const togglingRegistration = ref(false)
+
+async function setRegistrationStatus(status: RegistrationStatus) {
+  if (togglingRegistration.value) return
+  togglingRegistration.value = true
+  try {
+    const { event } = await api.organizer.updateEvent(eventId.value, { registrationStatus: status })
+    summary.value = event
+    notify.success(status === 'open'
+      ? 'Registration is open again. People can join with the event code.'
+      : 'Registration is closed. Nobody new can join until you reopen it.')
+  } catch (caught) {
+    const error = toApiError(caught)
+    if (await auth.handleAuthError(error, 'organizer')) return
+    notify.error(error.message)
+  } finally {
+    togglingRegistration.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -197,10 +240,10 @@ onMounted(load)
         />
         <StatCard
           label="Registration"
-          :value="summary.assignmentsFinalized ? 'Closed' : 'Open'"
-          :detail="summary.assignmentsFinalized ? 'Closed while names are drawn' : 'New participants can join'"
+          :value="summary.registrationOpen ? 'Open' : 'Closed'"
+          :detail="organizerRegistrationDetail(summary)"
           :icon="ClipboardList"
-          :tone="summary.assignmentsFinalized ? 'red' : 'green'"
+          :tone="summary.registrationOpen ? 'green' : 'red'"
         />
         <StatCard
           label="Assignment status"
@@ -248,7 +291,53 @@ onMounted(load)
           </template>
         </BaseCard>
 
-        <EventInviteCard :join-code="summary.joinCode" :registration-open="!summary.assignmentsFinalized" />
+        <EventInviteCard :join-code="summary.joinCode" :registration-open="summary.registrationOpen" />
+
+        <BaseCard padding="md">
+          <template #header>
+            <h2 class="card-title">Registration &amp; budget</h2>
+            <StatusBadge :tone="summary.registrationOpen ? 'success' : 'warning'">
+              {{ summary.registrationOpen ? 'Open' : 'Closed' }}
+            </StatusBadge>
+          </template>
+          <dl class="details-list">
+            <div class="details-row">
+              <dt><Wallet :size="16" /> Gift budget</dt>
+              <dd>{{ summary.giftBudget || 'Not set' }}</dd>
+            </div>
+            <div class="details-row">
+              <dt><CalendarClock :size="16" /> Join by</dt>
+              <dd>{{ summary.registrationDeadline ? formatEventDate(summary.registrationDeadline) : 'No deadline' }}</dd>
+            </div>
+            <div class="details-row">
+              <dt><ClipboardList :size="16" /> Status</dt>
+              <dd>{{ organizerRegistrationDetail(summary) }}</dd>
+            </div>
+          </dl>
+          <template v-if="!summary.assignmentsFinalized" #footer>
+            <BaseButton
+              v-if="summary.registrationStatus === 'open'"
+              variant="secondary"
+              size="sm"
+              :loading="togglingRegistration"
+              loading-label="Closing…"
+              @click="setRegistrationStatus('closed')"
+            >
+              <Lock :size="16" />
+              Close registration
+            </BaseButton>
+            <BaseButton
+              v-else
+              size="sm"
+              :loading="togglingRegistration"
+              loading-label="Opening…"
+              @click="setRegistrationStatus('open')"
+            >
+              <LockOpen :size="16" />
+              Reopen registration
+            </BaseButton>
+          </template>
+        </BaseCard>
 
         <BaseCard padding="md">
           <template #header>
@@ -313,6 +402,24 @@ onMounted(load)
           :rows="3"
           :maxlength="500"
           :error="editErrors.description"
+          :disabled="saving"
+        />
+        <FormField
+          id="edit-event-budget"
+          v-model="editForm.giftBudget"
+          label="Gift budget"
+          :maxlength="40"
+          placeholder="₱500"
+          :error="editErrors.giftBudget"
+          :disabled="saving"
+        />
+        <FormField
+          id="edit-event-deadline"
+          v-model="editForm.registrationDeadline"
+          label="Registration deadline"
+          type="date"
+          hint="The last day people can join. Leave empty for no deadline."
+          :error="editErrors.registrationDeadline"
           :disabled="saving"
         />
       </form>
@@ -401,6 +508,30 @@ onMounted(load)
 }
 
 .card-title { font-size: 1.3rem; }
+
+.details-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.details-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.details-row dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.details-row dt .lucide { color: var(--red-500); }
+.details-row dd { margin: 0; color: var(--ink-muted); text-align: right; }
 
 .progress {
   display: block;
