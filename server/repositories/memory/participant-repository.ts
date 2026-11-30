@@ -86,6 +86,18 @@ export const participantRepository: ParticipantRepository = {
     return { ...updated }
   },
 
+  async renameAccount(accountId, fullName) {
+    let changed = 0
+    const now = new Date().toISOString()
+    for (const [id, record] of byId) {
+      if (record.accountId === accountId && record.fullName !== fullName) {
+        byId.set(id, { ...record, fullName, updatedAt: now })
+        changed++
+      }
+    }
+    return changed
+  },
+
   async delete(id) {
     return byId.delete(id)
   },

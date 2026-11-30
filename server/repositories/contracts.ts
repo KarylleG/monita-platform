@@ -17,7 +17,8 @@
  * Records extend the public API shapes in shared/types/api.ts with the
  * fields that must never leave the server.
  *
- * This file contains type definitions only and has no runtime behaviour.
+ * This file contains type definitions (plus one constant listing the event
+ * fields organizers may edit) and has no other runtime behaviour.
  */
 import type {
   DrawStatus,
@@ -34,11 +35,17 @@ export type { DrawStatus }
 /** Fields every repository sets itself on create. */
 type GeneratedFields = 'id' | 'createdAt' | 'updatedAt'
 
+/** Disabled accounts cannot sign in and their sessions stop working. */
+export type AccountStatus = 'active' | 'disabled'
+
 // ----- Organizers -----------------------------------------------------------
 
 export interface OrganizerRecord extends PublicOrganizer {
   /** Argon2id PHC string. Never leaves the server. */
   passwordHash: string
+  /** Every organizer account has this role today; kept explicit for future roles. */
+  role: 'organizer'
+  status: AccountStatus
 }
 
 export interface NewAccountData {
@@ -85,6 +92,12 @@ export interface SessionRepository {
 export interface ParticipantAccountRecord extends PublicParticipantAccount {
   /** Argon2id PHC string. Never leaves the server. */
   passwordHash: string
+  status: AccountStatus
+}
+
+/** Profile fields a participant may change on their own account. */
+export interface ParticipantAccountChanges {
+  fullName?: string
 }
 
 export interface ParticipantAccountRepository {
@@ -92,6 +105,8 @@ export interface ParticipantAccountRepository {
   create(data: NewAccountData): Promise<ParticipantAccountRecord>
   findById(id: string): Promise<ParticipantAccountRecord | null>
   findByEmail(email: string): Promise<ParticipantAccountRecord | null>
+  /** Changes profile fields only; never the email, password hash or status. */
+  update(id: string, changes: ParticipantAccountChanges): Promise<ParticipantAccountRecord | null>
 }
 
 // ----- Participant sessions -------------------------------------------------
@@ -123,8 +138,21 @@ export interface EventRecord extends OrganizerEvent {
   organizerId: string
 }
 
-/** Display fields an organizer may change; never id, organizerId or joinCode. */
-export type EventDetailsChanges = Partial<Pick<EventRecord, 'name' | 'description' | 'exchangeDate'>>
+/** Fields an organizer may change; never id, organizerId or joinCode. */
+export type EventDetailsChanges = Partial<Pick<
+  EventRecord,
+  'name' | 'description' | 'exchangeDate' | 'giftBudget' | 'registrationDeadline' | 'registrationStatus'
+>>
+
+/** The event fields an organizer may change, in a fixed order (used by adapters). */
+export const EVENT_DETAIL_FIELDS = [
+  'name',
+  'description',
+  'exchangeDate',
+  'giftBudget',
+  'registrationDeadline',
+  'registrationStatus'
+] as const satisfies ReadonlyArray<keyof EventDetailsChanges>
 
 export interface EventRepository {
   /** Throws UniqueConstraintError('joinCode') on a join code collision. */
@@ -160,6 +188,8 @@ export interface ParticipantRepository {
   findByEventId(eventId: string): Promise<ParticipantRecord[]>
   countByEventId(eventId: string): Promise<number>
   update(id: string, changes: RegistrationChanges): Promise<ParticipantRecord | null>
+  /** Copies a renamed account's new name onto all of its registrations; returns how many changed. */
+  renameAccount(accountId: string, fullName: string): Promise<number>
   delete(id: string): Promise<boolean>
   deleteByEventId(eventId: string): Promise<number>
 }

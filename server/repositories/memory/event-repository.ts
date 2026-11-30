@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { EventDetailsChanges, EventRecord, EventRepository } from '../contracts.ts'
+import { EVENT_DETAIL_FIELDS } from '../contracts.ts'
+import type { EventRecord, EventRepository } from '../contracts.ts'
 import { UniqueConstraintError } from '../errors.ts'
 
 /**
@@ -16,8 +17,6 @@ const idByJoinCode = new Map<string, string>()
 
 const copy = (record: EventRecord | undefined): EventRecord | null => (record ? { ...record } : null)
 
-const DISPLAY_FIELDS = ['name', 'description', 'exchangeDate'] as const satisfies ReadonlyArray<keyof EventDetailsChanges>
-
 export const eventRepository: EventRepository = {
   async create(data) {
     if (idByJoinCode.has(data.joinCode)) throw new UniqueConstraintError('joinCode')
@@ -28,6 +27,9 @@ export const eventRepository: EventRepository = {
       name: data.name,
       description: data.description ?? '',
       exchangeDate: data.exchangeDate ?? '',
+      giftBudget: data.giftBudget ?? '',
+      registrationDeadline: data.registrationDeadline ?? '',
+      registrationStatus: data.registrationStatus ?? 'open',
       joinCode: data.joinCode,
       createdAt: now,
       updatedAt: now
@@ -53,14 +55,14 @@ export const eventRepository: EventRepository = {
       .map((record) => ({ ...record }))
   },
 
-  /** Only display fields can change; id, owner and access code are fixed. */
+  /** Only organizer-editable fields can change; id, owner and access code are fixed. */
   async update(id, changes) {
     const existing = byId.get(id)
     if (!existing) return null
     const updated: EventRecord = { ...existing, updatedAt: new Date().toISOString() }
-    for (const field of DISPLAY_FIELDS) {
+    for (const field of EVENT_DETAIL_FIELDS) {
       const value = changes[field]
-      if (value !== undefined) updated[field] = value
+      if (value !== undefined) Object.assign(updated, { [field]: value })
     }
     byId.set(id, updated)
     return { ...updated }

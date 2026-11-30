@@ -9,7 +9,7 @@ import { assignmentRepository, participantRepository, UniqueConstraintError } fr
 import { conflict, notFound } from '../utils/errors.ts'
 import type { JoinEventData } from '../utils/participant-validation.ts'
 import { isDrawFinalized } from './assignment-service.ts'
-import { findEventById, findEventByJoinCode } from './event-service.ts'
+import { findEventById, findEventByJoinCode, registrationState } from './event-service.ts'
 
 /**
  * Event registrations: a participant ACCOUNT taking part in one event.
@@ -39,7 +39,9 @@ async function eventFacts(eventId: string): Promise<RegistrationEventFacts | nul
     name: event.name,
     description: event.description,
     exchangeDate: event.exchangeDate,
-    registrationOpen: !status.finalized,
+    giftBudget: event.giftBudget,
+    registrationDeadline: event.registrationDeadline,
+    ...registrationState(event, status),
     namesDrawn: status.finalized,
     drawnAt: status.finalizedAt
   }

@@ -1,4 +1,10 @@
-import type { EventSummary, OrganizerEvent, PublicEventPreview } from '../../shared/types/api.ts'
+import type {
+  DrawStatus,
+  EventSummary,
+  OrganizerEvent,
+  PublicEventPreview,
+  RegistrationClosedReason
+} from '../../shared/types/api.ts'
 import type { EventDetailsChanges, EventRecord } from '../repositories/contracts.ts'
 import {
   assignmentRepository,
@@ -29,6 +35,34 @@ export interface DrawRequirement {
   minimumRequired: number
 }
 
+/** Whether people may join an event right now, and if not, why. */
+export interface RegistrationState {
+  registrationOpen: boolean
+  registrationClosedReason: RegistrationClosedReason | null
+}
+
+/** Today's date in UTC as 'YYYY-MM-DD' (registration deadlines are UTC calendar days). */
+export function todayUtc(now = new Date()): string {
+  return now.toISOString().slice(0, 10)
+}
+
+/**
+ * The joining rule: open unless names were drawn, the organizer closed
+ * registration, or the deadline day (inclusive, UTC) has passed.
+ */
+export function registrationState(
+  record: Pick<EventRecord, 'registrationStatus' | 'registrationDeadline'>,
+  draw: Pick<DrawStatus, 'finalized'>,
+  today = todayUtc()
+): RegistrationState {
+  if (draw.finalized) return { registrationOpen: false, registrationClosedReason: 'names-drawn' }
+  if (record.registrationStatus === 'closed') return { registrationOpen: false, registrationClosedReason: 'closed-by-organizer' }
+  if (record.registrationDeadline && record.registrationDeadline < today) {
+    return { registrationOpen: false, registrationClosedReason: 'deadline-passed' }
+  }
+  return { registrationOpen: true, registrationClosedReason: null }
+}
+
 /** The event as its owner sees it (the owner id is implied). */
 export function toOrganizerEvent(record: EventRecord): OrganizerEvent {
   const { organizerId: _organizerId, ...fields } = record
@@ -51,7 +85,13 @@ async function generateUnusedEventCode(): Promise<string> {
 /** Creates an event owned by `organizerId` with a fresh access code. */
 export async function createEvent(
   organizerId: string,
-  { name, description = '', exchangeDate = '' }: Pick<EventCreation, 'name'> & Partial<EventCreation>
+  {
+    name,
+    description = '',
+    exchangeDate = '',
+    giftBudget = '',
+    registrationDeadline = ''
+  }: Pick<EventCreation, 'name'> & Partial<EventCreation> & Partial<Pick<EventRecord, 'giftBudget' | 'registrationDeadline'>>
 ): Promise<OrganizerEvent> {
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
     try {
@@ -60,6 +100,9 @@ export async function createEvent(
         name,
         description,
         exchangeDate,
+        giftBudget,
+        registrationDeadline,
+        registrationStatus: 'open',
         joinCode: await generateUnusedEventCode()
       })
       return toOrganizerEvent(record)
@@ -103,7 +146,8 @@ export async function getEventSummary(record: EventRecord, { minimumRequired }: 
     assignmentsFinalized: status.finalized,
     finalizedAt: status.finalizedAt,
     assignmentCount: status.assignmentCount,
-    canGenerate: !status.finalized && participantCount >= minimumRequired
+    canGenerate: !status.finalized && participantCount >= minimumRequired,
+    ...registrationState(record, status)
   }
 }
 
@@ -123,7 +167,9 @@ export async function getPublicEventPreview(record: EventRecord): Promise<Public
     name: record.name,
     description: record.description,
     exchangeDate: record.exchangeDate,
-    registrationOpen: !status.finalized
+    giftBudget: record.giftBudget,
+    registrationDeadline: record.registrationDeadline,
+    ...registrationState(record, status)
   }
 }
 

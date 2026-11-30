@@ -75,7 +75,10 @@ describe('event ownership', () => {
       name: 'Preview me',
       description: 'Bring cocoa',
       exchangeDate: '2026-12-20',
-      registrationOpen: true
+      giftBudget: '',
+      registrationDeadline: '',
+      registrationOpen: true,
+      registrationClosedReason: null
     })
   })
 

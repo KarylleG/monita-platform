@@ -21,7 +21,9 @@ export const organizerRepository: OrganizerRepository = {
   async create({ fullName, email, passwordHash }) {
     if (idByEmail.has(email)) throw new UniqueConstraintError('email')
     const now = new Date().toISOString()
-    const record: OrganizerRecord = { id: randomUUID(), fullName, email, passwordHash, createdAt: now, updatedAt: now }
+    const record: OrganizerRecord = {
+      id: randomUUID(), fullName, email, passwordHash, role: 'organizer', status: 'active', createdAt: now, updatedAt: now
+    }
     byId.set(record.id, record)
     idByEmail.set(email, record.id)
     return { ...record }

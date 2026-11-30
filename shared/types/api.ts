@@ -46,9 +46,17 @@ export interface ParticipantSessionInfo extends OrganizerSessionInfo {
 export interface StorageInfo {
   /** False while the server uses the temporary in-memory adapters. */
   persistent: boolean
+  /** 'mongodb' when data is stored in MongoDB. */
+  adapter?: 'memory' | 'mongodb'
 }
 
 // ----- Events ---------------------------------------------------------------
+
+/** Whether the organizer currently lets people join (independent of the draw and deadline). */
+export type RegistrationStatus = 'open' | 'closed'
+
+/** Why joining is not possible right now. */
+export type RegistrationClosedReason = 'names-drawn' | 'closed-by-organizer' | 'deadline-passed'
 
 /** An event as its owner sees it (the owner id is implied). */
 export interface OrganizerEvent {
@@ -56,6 +64,11 @@ export interface OrganizerEvent {
   name: string
   description: string
   exchangeDate: CalendarDate
+  /** Free-text spending guide, e.g. "₱500" or "Up to $25"; '' when not set. */
+  giftBudget: string
+  /** Last day to join ('YYYY-MM-DD', inclusive, UTC) or '' for no deadline. */
+  registrationDeadline: CalendarDate
+  registrationStatus: RegistrationStatus
   /** WORD-4DIGITS access code participants use to join, e.g. MERRY-4821. Never changes. */
   joinCode: string
   createdAt: IsoDateTime
@@ -77,6 +90,9 @@ export interface EventSummary extends OrganizerEvent {
   finalizedAt: IsoDateTime | null
   assignmentCount: number
   canGenerate: boolean
+  /** Whether participants can join right now, and why not. */
+  registrationOpen: boolean
+  registrationClosedReason: RegistrationClosedReason | null
 }
 
 /** What anyone holding the join code may see. */
@@ -84,7 +100,10 @@ export interface PublicEventPreview {
   name: string
   description: string
   exchangeDate: CalendarDate
+  giftBudget: string
+  registrationDeadline: CalendarDate
   registrationOpen: boolean
+  registrationClosedReason: RegistrationClosedReason | null
 }
 
 // ----- Registrations (a participant account in one event) -------------------
@@ -175,9 +194,18 @@ export interface EventCreateInput {
   name: string
   description?: string
   exchangeDate?: CalendarDate
+  giftBudget?: string
+  registrationDeadline?: CalendarDate
 }
 
-export type EventUpdateInput = Partial<EventCreateInput>
+export interface EventUpdateInput extends Partial<EventCreateInput> {
+  registrationStatus?: RegistrationStatus
+}
+
+/** A participant's own account details that they may change. */
+export interface ProfileUpdateInput {
+  fullName: string
+}
 
 export interface JoinEventInput extends Partial<PreferenceFields> {
   eventCode: string
@@ -203,6 +231,10 @@ export interface ParticipantSessionResponse {
 
 export interface ParticipantRegistrationResponse extends ParticipantSessionResponse {
   storage: StorageInfo
+}
+
+export interface ProfileResponse {
+  account: PublicParticipantAccount
 }
 
 export interface EventPreviewResponse {
@@ -239,6 +271,8 @@ export interface RegistrationListResponse {
 export interface HealthResponse {
   status: 'ok'
   timestamp: IsoDateTime
+  /** Which storage the server uses (never any connection details). */
+  storage: StorageInfo
 }
 
 /** Error codes the API puts in `data.code`. */
@@ -247,6 +281,7 @@ export type ApiErrorCode =
   | 'VALIDATION_ERROR'
   | 'UNAUTHORIZED'
   | 'INVALID_CREDENTIALS'
+  | 'ACCOUNT_DISABLED'
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'EVENT_NOT_FOUND'

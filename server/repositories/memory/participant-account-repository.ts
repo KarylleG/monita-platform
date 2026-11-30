@@ -29,7 +29,9 @@ export const participantAccountRepository: ParticipantAccountRepository = {
   async create({ fullName, email, passwordHash }) {
     if (idByEmail.has(email)) throw new UniqueConstraintError('email')
     const now = new Date().toISOString()
-    const record: ParticipantAccountRecord = { id: randomUUID(), fullName, email, passwordHash, createdAt: now, updatedAt: now }
+    const record: ParticipantAccountRecord = {
+      id: randomUUID(), fullName, email, passwordHash, status: 'active', createdAt: now, updatedAt: now
+    }
     byId.set(record.id, record)
     idByEmail.set(email, record.id)
     return { ...record }
@@ -42,5 +44,14 @@ export const participantAccountRepository: ParticipantAccountRepository = {
   async findByEmail(email) {
     const id = idByEmail.get(email)
     return id ? copy(byId.get(id)) : null
+  },
+
+  async update(id, { fullName }) {
+    const existing = byId.get(id)
+    if (!existing) return null
+    const updated: ParticipantAccountRecord = { ...existing, updatedAt: new Date().toISOString() }
+    if (fullName !== undefined) updated.fullName = fullName
+    byId.set(id, updated)
+    return { ...updated }
   }
 }
