@@ -22,7 +22,7 @@ tests {
     expect(res.body.data.code).to.equal("INSUFFICIENT_PARTICIPANTS");
   });
   test("explains how many participants are required", function () {
-    expect(res.body.data.details.required).to.equal(3);
+    expect(res.body.data.details.required).to.equal(4);
     expect(res.body.data.details.registered).to.equal(1);
   });
 }

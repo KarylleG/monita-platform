@@ -4,18 +4,23 @@
  * Environment overrides arrive as strings, so every value is parsed here.
  */
 
-export const ABSOLUTE_MIN_PARTICIPANTS = 3
+export const ABSOLUTE_MIN_PARTICIPANTS = 4
 
 /**
- * Minimum participants required to generate assignments.
- * Misconfigured or too-small values fall back to the safe minimum of 3:
- * with only two people each would trivially know who drew them.
+ * Parses the configured draw minimum. Misconfigured or too-small values fall
+ * back to the safe minimum of 4: with three people the only possible draws
+ * are A -> B -> C -> A or the reverse, so everyone can work out who drew them.
  */
-export function getMinParticipants(): number {
-  const configured = Number.parseInt(String(useRuntimeConfig().minParticipants), 10)
+export function resolveMinParticipants(value: unknown): number {
+  const configured = Number.parseInt(String(value), 10)
   return Number.isInteger(configured) && configured >= ABSOLUTE_MIN_PARTICIPANTS
     ? configured
     : ABSOLUTE_MIN_PARTICIPANTS
+}
+
+/** Minimum participants required to generate assignments. */
+export function getMinParticipants(): number {
+  return resolveMinParticipants(useRuntimeConfig().minParticipants)
 }
 
 export const DEFAULT_SESSION_TTL_MINUTES = 8 * 60

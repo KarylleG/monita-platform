@@ -68,7 +68,7 @@ export default defineNuxtConfig({
   // Server-only settings. Every key can be overridden with a NUXT_*
   // environment variable (e.g. NUXT_MIN_PARTICIPANTS).
   runtimeConfig: {
-    minParticipants: 3,
+    minParticipants: 4,
     // Organizer session lifetime (NUXT_ORGANIZER_SESSION_TTL_MINUTES).
     organizerSessionTtlMinutes: 480,
     // 'true' / 'false' (NUXT_SESSION_COOKIE_SECURE); empty means "production only".

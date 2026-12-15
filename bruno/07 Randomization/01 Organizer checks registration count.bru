@@ -20,7 +20,7 @@ tests {
   });
   test("counts only this event's participants", function () {
     expect(res.body.event.participantCount).to.equal(1);
-    expect(res.body.event.minimumRequired).to.equal(3);
+    expect(res.body.event.minimumRequired).to.equal(4);
     expect(res.body.event.canGenerate).to.equal(false);
   });
 }

@@ -21,7 +21,7 @@ tests {
   test("reports registration and draw status", function () {
     const e = res.body.event;
     expect(e.participantCount).to.equal(0);
-    expect(e.minimumRequired).to.equal(3);
+    expect(e.minimumRequired).to.equal(4);
     expect(e.assignmentsFinalized).to.equal(false);
     expect(e.canGenerate).to.equal(false);
   });
