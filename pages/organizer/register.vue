@@ -159,6 +159,10 @@ async function register() {
           <UserPlus :size="20" />
           Create account
         </BaseButton>
+        <p class="auth-legal muted">
+          By creating an account, you agree to the <NuxtLink to="/terms" target="_blank">Terms of Use</NuxtLink> and
+          confirm you have read the <NuxtLink to="/privacy" target="_blank">Privacy Policy</NuxtLink>.
+        </p>
       </form>
 
       <template #footer>
@@ -231,6 +235,7 @@ async function register() {
 .password-checks li.is-met { color: var(--green-700); font-weight: 700; }
 
 .auth-footer { margin: 0; }
+.auth-legal { margin: 0; font-size: 0.9rem; }
 
 @media (max-width: 520px) {
   .auth-head { flex-direction: column; align-items: flex-start; }
