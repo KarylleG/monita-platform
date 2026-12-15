@@ -6,10 +6,12 @@
  *
  * Without it, the TEMPORARY in-memory adapters in ./memory are used (handy
  * for unit tests and quick local tries): nothing is persisted, and the
- * server and UI warn about it. Both implement the interfaces in
+ * server and UI warn about it. A production server refuses to start that way
+ * unless ALLOW_MEMORY_STORAGE=true (see ./storage-choice.ts). Both implement the interfaces in
  * ./contracts.ts, so no service, route or page depends on the choice.
  */
 import { isMongoConfigured } from '../utils/mongodb.ts'
+import { chooseStorage } from './storage-choice.ts'
 import { assignmentRepository as memoryAssignments } from './memory/assignment-repository.ts'
 import { eventRepository as memoryEvents } from './memory/event-repository.ts'
 import { organizerRepository as memoryOrganizers } from './memory/organizer-repository.ts'
@@ -32,7 +34,11 @@ export interface StorageDescriptor {
   readonly persistent: boolean
 }
 
-const useMongo = isMongoConfigured()
+const useMongo = chooseStorage({
+  mongoConfigured: isMongoConfigured(),
+  production: process.env.NODE_ENV === 'production',
+  allowMemoryStorage: process.env.ALLOW_MEMORY_STORAGE
+}) === 'mongodb'
 
 export const STORAGE: StorageDescriptor = Object.freeze(
   useMongo ? { adapter: 'mongodb', persistent: true } : { adapter: 'memory', persistent: false }
