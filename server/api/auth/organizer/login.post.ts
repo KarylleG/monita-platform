@@ -1,18 +1,11 @@
 import type { OrganizerSessionResponse } from '../../../../shared/types/api.ts'
 import { authenticateOrganizer } from '../../../services/organizer-account-service.ts'
 import { createSession, revokeSession } from '../../../services/session-service.ts'
-import {
-  clientAddress,
-  loginAccountLimiter,
-  loginIpLimiter,
-  rejectRateLimited
-} from '../../../utils/auth-rate-limits.ts'
+import { loginAccountLimiter, loginIpLimiter, withLoginLimits } from '../../../utils/auth-rate-limits.ts'
 import { getSessionTtlSeconds } from '../../../utils/config.ts'
 import { invalidCredentials } from '../../../utils/errors.ts'
 import { readSessionCookie, writeSessionCookie } from '../../../utils/organizer-session-cookie.ts'
 import { validateOrganizerLogin } from '../../../utils/organizer-validation.ts'
-
-const TOO_MANY = 'Too many failed sign-in attempts. Please wait a few minutes and try again.'
 
 /**
  * POST /api/auth/organizer/login
@@ -26,21 +19,13 @@ const TOO_MANY = 'Too many failed sign-in attempts. Please wait a few minutes an
  */
 export default defineEventHandler(async (event): Promise<OrganizerSessionResponse> => {
   const { email, password } = validateOrganizerLogin(await readBody<unknown>(event))
-  const address = clientAddress(event)
-  const accountKey = `${email}|${address}`
-
-  for (const [limiter, key] of [[loginAccountLimiter, accountKey], [loginIpLimiter, address]] as const) {
-    const status = limiter.check(key)
-    if (status.limited) rejectRateLimited(event, status.retryAfterSeconds, TOO_MANY)
-  }
-
-  const organizer = await authenticateOrganizer(email, password)
-  if (!organizer) {
-    loginAccountLimiter.hit(accountKey)
-    loginIpLimiter.hit(address)
-    throw invalidCredentials()
-  }
-  loginAccountLimiter.reset(accountKey)
+  const organizer = await withLoginLimits(
+    event,
+    { account: loginAccountLimiter, ip: loginIpLimiter },
+    email,
+    () => authenticateOrganizer(email, password)
+  )
+  if (!organizer) throw invalidCredentials()
 
   const previous = readSessionCookie(event)
   if (previous) await revokeSession(previous)

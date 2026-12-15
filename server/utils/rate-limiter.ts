@@ -28,6 +28,8 @@ export interface RateLimiter {
   check(key: string): RateLimitStatus
   /** Counts one attempt for `key` and reports whether it is now blocked. */
   hit(key: string): RateLimitHit
+  /** Takes back one counted attempt, e.g. one that turned out to be legitimate. */
+  release(key: string): void
   /** Forgets `key`, e.g. after a successful login. */
   reset(key: string): void
 }
@@ -82,6 +84,11 @@ export function createRateLimiter({ limit, windowMs, maxKeys = 10_000 }: RateLim
         remaining: Math.max(0, limit - window.count),
         retryAfterSeconds: retryAfter(window, now)
       }
+    },
+
+    release(key) {
+      const window = current(key, Date.now())
+      if (window && window.count > 0) window.count--
     },
 
     reset(key) {

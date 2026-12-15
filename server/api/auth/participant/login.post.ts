@@ -2,19 +2,12 @@ import type { ParticipantSessionResponse } from '../../../../shared/types/api.ts
 import { authenticateParticipantAccount } from '../../../services/participant-account-service.ts'
 import { createParticipantSession, revokeParticipantSession } from '../../../services/participant-session-service.ts'
 import { validateAccountLogin } from '../../../utils/account-validation.ts'
-import {
-  clientAddress,
-  participantLoginAccountLimiter,
-  participantLoginIpLimiter,
-  rejectRateLimited
-} from '../../../utils/auth-rate-limits.ts'
+import { participantLoginAccountLimiter, participantLoginIpLimiter, withLoginLimits } from '../../../utils/auth-rate-limits.ts'
 import { invalidCredentials } from '../../../utils/errors.ts'
 import {
   readParticipantSessionCookie,
   writeParticipantSessionCookie
 } from '../../../utils/participant-session-cookie.ts'
-
-const TOO_MANY = 'Too many failed sign-in attempts. Please wait a few minutes and try again.'
 
 /**
  * POST /api/auth/participant/login   { email, password, remember? }
@@ -28,21 +21,13 @@ const TOO_MANY = 'Too many failed sign-in attempts. Please wait a few minutes an
  */
 export default defineEventHandler(async (event): Promise<ParticipantSessionResponse> => {
   const { email, password, remember } = validateAccountLogin(await readBody<unknown>(event), { allowRemember: true })
-  const address = clientAddress(event)
-  const accountKey = `${email}|${address}`
-
-  for (const [limiter, key] of [[participantLoginAccountLimiter, accountKey], [participantLoginIpLimiter, address]] as const) {
-    const status = limiter.check(key)
-    if (status.limited) rejectRateLimited(event, status.retryAfterSeconds, TOO_MANY)
-  }
-
-  const account = await authenticateParticipantAccount(email, password)
-  if (!account) {
-    participantLoginAccountLimiter.hit(accountKey)
-    participantLoginIpLimiter.hit(address)
-    throw invalidCredentials()
-  }
-  participantLoginAccountLimiter.reset(accountKey)
+  const account = await withLoginLimits(
+    event,
+    { account: participantLoginAccountLimiter, ip: participantLoginIpLimiter },
+    email,
+    () => authenticateParticipantAccount(email, password)
+  )
+  if (!account) throw invalidCredentials()
 
   const previous = readParticipantSessionCookie(event)
   if (previous) await revokeParticipantSession(previous)
