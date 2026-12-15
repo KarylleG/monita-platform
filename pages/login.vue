@@ -134,10 +134,12 @@ async function signIn() {
       </form>
 
       <template #footer>
-        <p class="auth-footer muted">
-          New here? <NuxtLink :to="registerLink">Create a participant account</NuxtLink>.
-          Organizing an exchange? <NuxtLink to="/organizer/login">Visit the organizer portal</NuxtLink>.
-        </p>
+        <AuthLinks
+          :links="[
+            { question: 'New here?', label: 'Create an account', to: registerLink },
+            { question: 'Organizing an exchange?', label: 'Organizer portal', to: '/organizer/login' }
+          ]"
+        />
       </template>
     </BaseCard>
   </div>
@@ -200,5 +202,4 @@ async function signIn() {
   accent-color: var(--red-500);
 }
 
-.auth-footer { margin: 0; }
 </style>

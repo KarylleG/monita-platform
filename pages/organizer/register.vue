@@ -166,9 +166,11 @@ async function register() {
       </form>
 
       <template #footer>
-        <p class="auth-footer muted">
-          Already have an account? <NuxtLink to="/organizer/login">Sign in</NuxtLink>
-        </p>
+        <AuthLinks
+          :links="[
+            { question: 'Already have an account?', label: 'Sign in', to: '/organizer/login' }
+          ]"
+        />
       </template>
     </BaseCard>
   </div>
@@ -234,7 +236,6 @@ async function register() {
 
 .password-checks li.is-met { color: var(--green-700); font-weight: 700; }
 
-.auth-footer { margin: 0; }
 .auth-legal { margin: 0; font-size: 0.9rem; }
 
 @media (max-width: 520px) {
