@@ -38,6 +38,7 @@ Open `/organizer/register` to create an organizer account, create an event, and 
 | `NUXT_MIN_PARTICIPANTS`              | `3`     | Minimum participants needed to draw an event. Values below 3 become 3.       |
 | `NUXT_ORGANIZER_SESSION_TTL_MINUTES` | `480`   | Organizer session lifetime (absolute), 1 minute to 7 days.                   |
 | `NUXT_SESSION_COOKIE_SECURE`         | (empty) | `true`/`false`; empty means the session cookie is `Secure` in production only. |
+| `NUXT_PUBLIC_CONTACT_EMAIL`          | (empty) | Contact address shown on `/privacy` and `/terms`; visible to everyone.        |
 
 The shared `NUXT_ORGANIZER_API_KEY` is no longer used and can be removed from existing `.env` files.
 

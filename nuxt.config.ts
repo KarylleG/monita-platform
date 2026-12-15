@@ -72,7 +72,11 @@ export default defineNuxtConfig({
     // Organizer session lifetime (NUXT_ORGANIZER_SESSION_TTL_MINUTES).
     organizerSessionTtlMinutes: 480,
     // 'true' / 'false' (NUXT_SESSION_COOKIE_SECURE); empty means "production only".
-    sessionCookieSecure: ''
+    sessionCookieSecure: '',
+    public: {
+      // Contact address shown on /privacy and /terms (NUXT_PUBLIC_CONTACT_EMAIL).
+      contactEmail: ''
+    }
     // MongoDB: MONGODB_URI (and optionally MONGODB_DATABASE) are read by
     // server/utils/mongodb.ts at runtime only, so the connection string is
     // never copied into the build output or sent to the browser.
