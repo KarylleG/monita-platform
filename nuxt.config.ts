@@ -10,19 +10,17 @@ export default defineNuxtConfig({
   // who is signed in from the browser, so they render on the client only.
   // That includes the participant sign-in and sign-up pages, which send
   // signed-in visitors straight to their dashboard.
+  //
+  // Signed-in pages also send "noindex" to stay out of search results; the
+  // sign-in and sign-up pages stay indexable. Keep one entry per path: a
+  // repeated key silently replaces the earlier one.
   routeRules: {
     '/login': { ssr: false },
     '/register': { ssr: false },
-    '/dashboard': { ssr: false },
-    '/join': { ssr: false },
-    '/exchanges/**': { ssr: false },
+    '/dashboard': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/join': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/exchanges/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
     '/organizer/**': { ssr: false },
-
-    // Keep signed-in pages out of search results. The sign-in and sign-up
-    // pages stay indexable.
-    '/dashboard': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
-    '/join': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
-    '/exchanges/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
     '/organizer': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
     '/organizer/events/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } }
   },
