@@ -129,7 +129,7 @@ onMounted(loadPreview)
         <p v-if="preview?.description" class="aside-note">{{ preview.description }}</p>
         <p class="muted">
           Signed in as <strong>{{ auth.participantAccount.value?.email }}</strong>. Your wishlist here is only for this
-          exchange and is only shown to the person who draws your name.
+          exchange. The organizer and the person who draws your name can see it.
         </p>
         <div class="aside-art" aria-hidden="true">
           <FestiveIllustration name="gift" :size="140" />
@@ -186,7 +186,7 @@ onMounted(loadPreview)
               <BaseButton :to="`/exchanges/${formError.existing}`" size="sm" variant="secondary">Open it</BaseButton>
             </template>
           </AlertMessage>
-          <p class="muted form-intro">All optional, and you can change them later. Only your Monito or Monita sees them.</p>
+          <p class="muted form-intro">All optional, and you can change them later. The organizer and the person who draws your name can see them.</p>
           <ParticipantForm
             id-prefix="join"
             :fields="PREFERENCE_FIELDS"

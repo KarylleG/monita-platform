@@ -209,7 +209,7 @@ onMounted(load)
         </template>
 
         <template v-else>
-          <p class="muted wishlist-hint">Only used for this exchange. Your other exchanges keep their own wishlists.</p>
+          <p class="muted wishlist-hint">Only used for this exchange. The organizer and the person who draws your name can see it.</p>
           <PreferenceDetails
             :wishlist="registration.wishlist"
             :dislikes="registration.dislikes"
