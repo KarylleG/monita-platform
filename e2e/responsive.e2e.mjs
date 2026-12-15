@@ -13,7 +13,7 @@ const DEVICES = [
 const organizer = await api.createOrganizer('Layout Organizer')
 const event = await api.createEvent(organizer, 'A deliberately long gift exchange name that has to wrap on phones')
 const eventPath = `/organizer/events/${event.id}`
-const PUBLIC_PAGES = ['/', '/register', `/register?code=${event.joinCode}`, '/login', '/organizer/login', '/organizer/register']
+const PUBLIC_PAGES = ['/', '/register', `/register?code=${event.joinCode}`, '/login', '/organizer/login', '/organizer/register', '/privacy', '/terms']
 const ORGANIZER_PAGES = ['/organizer', eventPath, `${eventPath}/participants`, `${eventPath}/assignments`]
 
 const person = await api.register(event, 'Layout Tester', {

@@ -59,6 +59,10 @@ const groups = [
     <div class="container">
       <div class="footer-bottom">
         <p class="footer-meta">&copy; {{ year }} Monita Platform. All rights reserved.</p>
+        <ul class="footer-legal" aria-label="Legal">
+          <li><NuxtLink to="/privacy">Privacy Policy</NuxtLink></li>
+          <li><NuxtLink to="/terms">Terms of Use</NuxtLink></li>
+        </ul>
         <p class="footer-meta footer-made">
           Made with
           <TreePine :size="16" class="footer-tree" role="img" aria-label="Christmas cheer" />
@@ -204,6 +208,18 @@ const groups = [
   font-size: 0.9rem;
   color: var(--ink-muted);
 }
+
+.footer-legal {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  font-size: 0.9rem;
+}
+
+.footer-legal a { display: inline-block; padding-block: 8px; }
 
 .footer-made {
   display: inline-flex;
